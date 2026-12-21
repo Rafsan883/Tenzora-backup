@@ -6,7 +6,7 @@ compatibility_date = "2026-12-01"
 #   JWT_SECRET               (same value as backend-core / Render online-server)
 #   INTERNAL_SERVICE_SECRET  (same value as backend-core)
 [vars]
-BACKEND_API_URL = "https://anixo-mhz5.onrender.com"
+BACKEND_API_URL = "https://tenzora-backend.hossainrafsan046.workers.dev"
 
 [[durable_objects.bindings]]
 name = "ONLINE_PRESENCE"

@@ -160,7 +160,7 @@ export class OnlinePresence {
       try {
         await verifyJwt(data.token, this.env.JWT_SECRET);
         // original: Mongo lookup by decoded.id; here: backend /auth/me
-        const base = (this.env.BACKEND_API_URL || 'https://anixo-mhz5.onrender.com').replace(/\/$/, '');
+        const base = (this.env.BACKEND_API_URL || 'https://tenzora-backend.hossainrafsan046.workers.dev').replace(/\/$/, '');
         const res = await fetch(`${base}/auth/me`, {
           headers: { Authorization: `Bearer ${data.token}` },
           signal: AbortSignal.timeout(10000),
