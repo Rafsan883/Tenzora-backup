@@ -1,65 +1,53 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Check } from 'lucide-react';
 import AnikotoCatalog from './AnikotoCatalog';
+import AVATAR_DATA from '../../data/avatarSections.json';
 
-const getImages = (folder, count) => Array.from({length: count}, (_, i) => `/avatars/${folder}/img_${i + 1}.jpg`);
+const LEGACY_CATEGORY_RULES = [
+  { test: (url) => /^\/avatars\/bleach\/img_\d+\.jpg$/i.test(url), category: 'Bleach' },
+  { test: (url) => /seed=(Natsu|Lucy|Erza)\b/i.test(url), category: 'FairyTail' },
+  { test: (url) => /seed=(Inu1|Kagome)\b/i.test(url), category: 'Inuyasha' },
+  { test: (url) => /seed=(Gojo|Itadori|Megumi)\b/i.test(url), category: 'JujutsuKaisen' },
+  { test: (url) => /seed=(Naruto1|Sasuke|Kakashi)\b/i.test(url), category: 'Naruto' },
+  { test: (url) => /seed=(Luffy|Zoro|Nami)\b/i.test(url), category: 'OnePiece' },
+  { test: (url) => /seed=(Saitama|Genos)\b/i.test(url), category: 'OnePunchMan' },
+  { test: (url) => /seed=(Pika|Ash)\b/i.test(url), category: 'Pokemon' },
+  { test: (url) => /seed=(Moon1|Mars)\b/i.test(url), category: 'SailorMoon' },
+  { test: (url) => /seed=(Kaneki|Touka)\b/i.test(url), category: 'TokyoGhoul' },
+];
 
-const AVATAR_DATA = {
-  "Bleach": getImages('bleach', 23),
-
-  "Boruto": getImages('baruto', 17),
-  "ChainsawMan": getImages('csm', 24),
-  "DemonSlayer": getImages('demon_slayer', 27),
-  "Eyes": getImages('eye', 15),
-  "FairyTail": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Natsu",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Lucy",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Erza"
-  ],
-  "Inuyasha": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Inu1",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Kagome"
-  ],
-  "JujutsuKaisen": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Gojo",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Itadori",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Megumi"
-  ],
-  "Naruto": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Naruto1",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Sasuke",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Kakashi"
-  ],
-  "OnePiece": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Luffy",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Zoro",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Nami"
-  ],
-  "OnePunchMan": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Saitama",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Genos"
-  ],
-  "Pokemon": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Pika",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Ash"
-  ],
-  "SailorMoon": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Moon1",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Mars"
-  ],
-  "TokyoGhoul": [
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Kaneki",
-    "https://api.dicebear.com/7.x/avataaars/svg?seed=Touka"
-  ]
+const findCategoryForAvatar = (avatarUrl) => {
+  const categories = Object.keys(AVATAR_DATA);
+  if (!avatarUrl) return categories[0];
+  const match = Object.entries(AVATAR_DATA).find(([, list]) =>
+    list.some((item) => item.url === avatarUrl)
+  );
+  if (match) return match[0];
+  const legacy = LEGACY_CATEGORY_RULES.find((rule) => rule.test(avatarUrl));
+  return legacy ? legacy.category : categories[0];
 };
 
 export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '', currentFrame = null, currentTitle = null, decorations = [], titles = [], isLoading = false, catalogError = null }) {
   const [activeTab, setActiveTab] = useState('avatars');
-  const [activeCategory, setActiveCategory] = useState(Object.keys(AVATAR_DATA)[0]);
+  const [activeCategory, setActiveCategory] = useState(() => findCategoryForAvatar(currentAvatar));
   const [selectedAvatar, setSelectedAvatar] = useState(currentAvatar);
   const [selectedDecoration, setSelectedDecoration] = useState(currentFrame);
   const [selectedTitle, setSelectedTitle] = useState(currentTitle);
+  const wasOpenRef = useRef(isOpen);
+
+  // Sync draft state only when the modal transitions from closed to open so
+  // background re-renders (e.g. notification polling creating new frame/title
+  // object references) do not reset the active category or unsaved selection.
+  useEffect(() => {
+    if (isOpen && !wasOpenRef.current) {
+      setSelectedAvatar(currentAvatar);
+      setSelectedDecoration(currentFrame);
+      setSelectedTitle(currentTitle);
+      setActiveCategory(findCategoryForAvatar(currentAvatar));
+    }
+    wasOpenRef.current = isOpen;
+  }, [isOpen, currentAvatar, currentFrame, currentTitle]);
 
   // Lock body scroll when modal is open
   useEffect(() => {
@@ -135,6 +123,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               {categories.map((cat) => (
                 <button
                   key={cat}
+                  type="button"
                   onClick={() => setActiveCategory(cat)}
                   className={`text-[13px] font-medium transition-colors px-2 py-1 ${activeCategory === cat
                      ? 'text-cyan-300'
@@ -149,26 +138,27 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
 
           <div className="space-y-4">
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
-              {filteredAvatars.map((url, index) => (
+              {filteredAvatars.map((item, index) => (
                 <div
-                  key={index}
-                  onClick={() => setSelectedAvatar(url)}
+                  key={item.url}
+                  onClick={() => setSelectedAvatar(item.url)}
                   className="relative cursor-pointer group"
                 >
-                  <div className={`aspect-square rounded-full overflow-hidden border-2 transition-all duration-500 ${selectedAvatar === url
+                  <div className={`relative aspect-square rounded-full overflow-hidden border-2 transition-all duration-500 ${selectedAvatar === item.url
                      ? 'border-cyan-300 ring-4 ring-cyan-300/20 scale-105'
                     : 'border-white/15 group-hover:border-white/20 group-hover:scale-105'
                     }`}>
                     <img
-                      src={url}
-                      alt={`Avatar ${index}`}
+                      src={item.url}
+                      alt={item.name || `Avatar ${index}`}
                       loading="lazy"
                       onError={(e) => {
-                        e.target.src = `https://ui-avatars.com/api/?name=${activeCategory}&background=random`;
+                        e.currentTarget.onerror = null;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || activeCategory)}&background=random`;
                       }}
                       className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
-                    {selectedAvatar === url && (
+                    {selectedAvatar === item.url && (
                       <div className="absolute inset-0 bg-discord-600/10 flex items-center justify-center animate-in fade-in duration-300">
                          <div className="rounded-full bg-cyan-400 p-0.5 shadow-lg">
                           <Check className="text-white" size={12} strokeWidth={5} />
@@ -176,6 +166,14 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
                       </div>
                     )}
                   </div>
+                  {item.name && (
+                    <p
+                      title={item.name}
+                      className="mt-1.5 text-center text-[11px] leading-tight text-white/75 line-clamp-2 break-words"
+                    >
+                      {item.name}
+                    </p>
+                  )}
                 </div>
               ))}
             </div>

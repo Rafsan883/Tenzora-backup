@@ -20,7 +20,7 @@ import {
 import AvatarModal from "../components/user/AvatarModal";
 import { updateMetaTags } from "../utils/seo";
 import AccountShell from "../components/account/AccountShell";
-import { getCurrentProfileAppearance, getProfileCustomization, getProfileCustomizationKey } from "../utils/profileCustomization";
+import { getCurrentProfileAppearance, getProfileCustomization, getProfileCustomizationKey, PROFILE_CUSTOMIZATION_PREFIX } from "../utils/profileCustomization";
 
 const cleanTypography = (str) => {
   if (typeof str !== "string") return "";
