@@ -59,7 +59,7 @@ const OnlineUsers = () => {
       // Identify user type on connect (and auto-reconnect)
       const currentUser = userRef.current;
       const isRegistered = !!currentUser;
-      const isAdmin = !!currentUser && (currentUser.role === 'admin');
+      const isAdmin = !!currentUser && (currentUser.role?.toLowerCase() === 'admin');
       socket.emit('identify-user', {
         token: localStorage.getItem('token'),
         isRegistered,
@@ -111,7 +111,7 @@ const OnlineUsers = () => {
     userRef.current = user;
     if (socketRef.current && socketRef.current.connected) {
       const isRegistered = !!user;
-      const isAdmin = !!user && (user.role === 'admin');
+      const isAdmin = !!user && (user.role?.toLowerCase() === 'admin');
       socketRef.current.emit('identify-user', {
         token: localStorage.getItem('token'),
         isRegistered,
@@ -199,8 +199,8 @@ const OnlineUsers = () => {
                 <span className="text-lg font-bold text-white">{onlineStats.guests}</span>
               </div>
 
-              {/* Registered Users Online (visible to everyone) */}
-              {onlineStats.users?.length > 0 ? (
+              {/* Registered Users Online (admin only) */}
+              {isAdmin && (onlineStats.users?.length > 0 ? (
                 <div className="mt-3 space-y-3">
                   <h3 className="text-xs font-medium text-white flex items-center gap-2">
                     <span className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
@@ -257,7 +257,7 @@ const OnlineUsers = () => {
                 <div className="mt-4 text-center py-8">
                   <p className="text-white/40 text-xs">No registered users online right now</p>
                 </div>
-              )}
+              ))}
             </div>
           </div>
         </div>

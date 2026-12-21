@@ -76,9 +76,20 @@ export class OnlinePresence {
     return { uniqueRegistered: registered.size, guests: guests.size, total: registered.size + guests.size };
   }
 
-  getCountsForUser() {
+  getCountsForKind(kind) {
     const c = this.getUniqueCounts();
-    return { total: c.total, registered: c.uniqueRegistered, guests: c.guests, users: this.getRegisteredUsers() };
+    const isAdmin = kind === 'admin';
+    return {
+      total: c.total,
+      registered: c.uniqueRegistered,
+      guests: c.guests,
+      users: isAdmin ? this.getRegisteredUsers() : [],
+    };
+  }
+
+  getCountsForSocket(ws) {
+    const rec = ws.deserializeAttachment();
+    return this.getCountsForKind(rec?.kind);
   }
 
   send(ws, event, data) {
@@ -86,8 +97,18 @@ export class OnlinePresence {
   }
 
   broadcastCounts() {
-    const counts = this.getCountsForUser();
-    for (const ws of this.state.getWebSockets()) this.send(ws, 'online-count', counts);
+    const c = this.getUniqueCounts();
+    const nonAdminPayload = { total: c.total, registered: c.uniqueRegistered, guests: c.guests, users: [] };
+    let adminPayload = null;
+    for (const ws of this.state.getWebSockets()) {
+      const rec = ws.deserializeAttachment();
+      if (rec?.kind === 'admin') {
+        adminPayload ??= { total: c.total, registered: c.uniqueRegistered, guests: c.guests, users: this.getRegisteredUsers() };
+        this.send(ws, 'online-count', adminPayload);
+      } else {
+        this.send(ws, 'online-count', nonAdminPayload);
+      }
+    }
   }
 
   async fetch(request) {
@@ -105,7 +126,7 @@ export class OnlinePresence {
       this.state.acceptWebSocket(server);
       server.serializeAttachment({ kind: 'pending', ip });
       // original: emit initial counts on connect
-      this.send(server, 'online-count', this.getCountsForUser());
+      this.send(server, 'online-count', this.getCountsForKind('pending'));
       await this.ensureAlarm();
       return new Response(null, { status: 101, webSocket: client });
     }
@@ -149,7 +170,7 @@ export class OnlinePresence {
         const account = body?.user || body; // backend getMe: { success, user }
         if (!account || account.isBot) throw new Error('Session expired');
         isRegistered = true;
-        isAdminSocket = account.role === 'admin';
+        isAdminSocket = String(account.role || '').toLowerCase() === 'admin';
         userInfo = {
           username: account.username,
           displayName: account.displayName || account.username,
@@ -167,7 +188,7 @@ export class OnlinePresence {
     else if (isRegistered) ws.serializeAttachment({ kind: 'registered', user: userInfo, ip: prev.ip });
     else ws.serializeAttachment({ kind: 'guest', ip: prev.ip });
 
-    this.send(ws, 'online-count', this.getCountsForUser());
+    this.send(ws, 'online-count', this.getCountsForSocket(ws));
     this.broadcastCounts();
   }
 
@@ -213,7 +234,9 @@ export class OnlinePresence {
       }
       if (updated) {
         for (const ws of this.state.getWebSockets()) {
-          this.send(ws, 'user-updated', { username, displayName, avatar, profileId, userFrame, userTitle });
+          if (ws.deserializeAttachment()?.kind === 'admin') {
+            this.send(ws, 'user-updated', { username, displayName, avatar, profileId, userFrame, userTitle });
+          }
         }
         this.broadcastCounts();
         return Response.json({ success: true, message: 'User updated successfully' });

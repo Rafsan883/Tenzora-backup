@@ -28,15 +28,26 @@ export class BackendCore extends DurableObject {
       // block boot forever if Atlas is slow (app middleware retries).
       connectDB().catch((err) => console.error('warm connect failed:', err.message));
       await new Promise((resolve, reject) => {
-        const srv = app.listen(PORT, resolve);
-        srv.once('error', (err) => {
+        const isAddrInUse = (err) =>
+          Boolean(err) && (err.code === 'EADDRINUSE' || /EADDRINUSE/i.test(String(err.message || err)));
+        const onListenError = (err) => {
           // DO restart in same isolate: previous instance's server may still
           // hold the port. That server serves the same app, so reuse it
           // instead of crashing every request with EADDRINUSE (1101).
-          if (err && err.code === 'EADDRINUSE') { console.warn('port already bound, reusing existing server'); resolve(); }
-          else reject(err);
-        });
-        this.server = srv;
+          if (isAddrInUse(err)) {
+            console.warn('port already bound, reusing existing server');
+            resolve();
+          } else {
+            reject(err);
+          }
+        };
+        try {
+          const srv = app.listen(PORT, resolve);
+          if (srv && typeof srv.once === 'function') srv.once('error', onListenError);
+          this.server = srv;
+        } catch (err) {
+          onListenError(err);
+        }
       });
     })().catch((err) => { this.ready = null; throw err; });
     return this.ready;

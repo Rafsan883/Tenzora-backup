@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { AuthContext } from "../context/AuthContext";
 import { getMe } from "../services/authService";
 import { getWatchlist } from "../services/watchlistService";
@@ -39,6 +39,60 @@ const LOCAL_MOCK_USER = {
   sideCharacterProgress: 0,
 };
 
+const CACHED_PROGRESS_PREFIX = "cached_progress";
+
+const getProgressCacheKey = (u) => {
+  const uid = u?.id || u?._id || u?.profileId;
+  return uid ? `${CACHED_PROGRESS_PREFIX}:${uid}` : CACHED_PROGRESS_PREFIX;
+};
+
+const readStoredArray = (key) => {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeCachedServerProgress = (u, list) => {
+  if (!Array.isArray(list)) return;
+  try {
+    localStorage.setItem(getProgressCacheKey(u), JSON.stringify(list));
+  } catch (e) {
+    console.warn("Failed to cache server progress:", e.message);
+  }
+};
+
+const removeCachedServerProgress = (u) => {
+  try {
+    localStorage.removeItem(getProgressCacheKey(u));
+  } catch {
+    // Ignore storage errors
+  }
+};
+
+const getInitialProgress = () => {
+  if (LOCAL_AUTH_BYPASS) {
+    return readStoredArray("guest_watch_history") ?? [];
+  }
+  try {
+    const token = localStorage.getItem("token");
+    if (token) {
+      const cachedUserRaw = localStorage.getItem("cached_user");
+      const cachedUser = cachedUserRaw ? JSON.parse(cachedUserRaw) : null;
+      return (cachedUser ? readStoredArray(getProgressCacheKey(cachedUser)) : null)
+        ?? readStoredArray(CACHED_PROGRESS_PREFIX)
+        ?? [];
+    }
+  } catch {
+    // Fall through to guest history
+  }
+  return readStoredArray("guest_watch_history") ?? [];
+};
+
 export const AuthProvider = ({ children }) => {
   // FIX 3: Instantly restore cached user from localStorage (no flicker on reload)
   const [user, setUser] = useState(() => {
@@ -57,12 +111,7 @@ export const AuthProvider = ({ children }) => {
     } catch { return null; }
   });
   const [globalWatchlist, setGlobalWatchlist] = useState([]);
-  const [globalProgress, setGlobalProgress] = useState(() => {
-    try {
-      const cached = localStorage.getItem("guest_watch_history");
-      return cached ? JSON.parse(cached) : [];
-    } catch { return []; }
-  });
+  const [globalProgress, setGlobalProgress] = useState(getInitialProgress);
   const [globalSettings, setGlobalSettings] = useState(() => {
     try {
       const cached = localStorage.getItem("cached_settings");
@@ -72,6 +121,36 @@ export const AuthProvider = ({ children }) => {
   const [globalNotifications, setGlobalNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [authToast, setAuthToast] = useState(null);
+  const skipNextGuestSyncRef = useRef(false);
+  const prevUserRef = useRef(user);
+  const lastFetchedProgressUidRef = useRef(null);
+
+  const fetchServerProgress = useCallback(async (targetUser, isCancelled = () => false) => {
+    const attempt = async () => {
+      const progRes = await getProgress();
+      if (progRes?.success && Array.isArray(progRes.continueWatching)) {
+        return progRes.continueWatching;
+      }
+      return null;
+    };
+
+    try {
+      let list = await attempt();
+      if (list === null && !isCancelled()) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        if (isCancelled()) return null;
+        list = await attempt();
+      }
+      if (list !== null && !isCancelled()) {
+        setGlobalProgress(list);
+        if (targetUser) writeCachedServerProgress(targetUser, list);
+      }
+      return list;
+    } catch (e) {
+      console.warn("Progress fetch failed:", e.message);
+      return null;
+    }
+  }, []);
 
   // Apply custom theme color if present
   useEffect(() => {
@@ -132,19 +211,35 @@ export const AuthProvider = ({ children }) => {
         return;
       }
 
+      let resolvedUser = null;
+      try {
+        const cachedRaw = localStorage.getItem("cached_user");
+        if (cachedRaw) resolvedUser = mergeSavedAppearance(JSON.parse(cachedRaw));
+      } catch { /* ignore malformed cached user */ }
+
+      const restoreGuestSession = () => {
+        const cachedUserBeforeClear = resolvedUser;
+        localStorage.removeItem("token");
+        localStorage.removeItem("cached_user");
+        if (cachedUserBeforeClear) removeCachedServerProgress(cachedUserBeforeClear);
+        skipNextGuestSyncRef.current = true;
+        lastFetchedProgressUidRef.current = null;
+        setUser(null);
+        setGlobalProgress(readStoredArray("guest_watch_history") ?? []);
+        setLoading(false);
+      };
+
       // Step 1: Verify token with backend
       try {
         const res = await getMe();
         if (res.success) {
-          setUser(mergeSavedAppearance(res.user));
+          resolvedUser = mergeSavedAppearance(res.user);
+          setUser(resolvedUser);
           // Cache user data for instant restore on next visit
-          localStorage.setItem("cached_user", JSON.stringify(mergeSavedAppearance(res.user)));
+          localStorage.setItem("cached_user", JSON.stringify(resolvedUser));
         } else {
           // Backend explicitly said token is bad → clear everything
-          localStorage.removeItem("token");
-          localStorage.removeItem("cached_user");
-          setUser(null);
-          setLoading(false);
+          restoreGuestSession();
           return; // Don't fetch secondary data with a bad token
         }
       } catch (error) {
@@ -153,15 +248,20 @@ export const AuthProvider = ({ children }) => {
         const status = error?.response?.status;
         if (status === 401 || status === 403) {
           console.warn("Token invalid (401/403), logging out.");
-          localStorage.removeItem("token");
-          localStorage.removeItem("cached_user");
-          setUser(null);
-          setLoading(false);
+          restoreGuestSession();
           return; // Don't fetch secondary data with an invalid token
         } else {
           // Network error / timeout / cold start — keep user logged in with cached data
           console.warn("Auth check failed (network/timeout), keeping cached session.", error.message);
         }
+      }
+
+      if (resolvedUser) {
+        const cachedServer = readStoredArray(getProgressCacheKey(resolvedUser));
+        if (cachedServer) {
+          setGlobalProgress((prev) => (Array.isArray(prev) && prev.length > 0 ? prev : cachedServer));
+        }
+        lastFetchedProgressUidRef.current = resolvedUser.id || resolvedUser._id || resolvedUser.profileId || "authed";
       }
 
       // FIX 2: Secondary data fetches in separate try-catch blocks
@@ -171,10 +271,7 @@ export const AuthProvider = ({ children }) => {
         if (wlRes?.success) setGlobalWatchlist(wlRes.watchlist);
       } catch (e) { console.warn("Watchlist fetch failed on init:", e.message); }
 
-      try {
-        const progRes = await getProgress();
-        if (progRes?.success) setGlobalProgress(progRes.continueWatching);
-      } catch (e) { console.warn("Progress fetch failed on init:", e.message); }
+      await fetchServerProgress(resolvedUser);
 
       try {
         const settRes = await getSettings();
@@ -190,38 +287,49 @@ export const AuthProvider = ({ children }) => {
     };
 
     initAuth();
-  }, []);
+  }, [fetchServerProgress]);
 
   // Listen for user changes to update progress source
   useEffect(() => {
     if (LOCAL_AUTH_BYPASS) return;
 
+    const prevUser = prevUserRef.current;
+    prevUserRef.current = user;
+
     if (user) {
-      // User logged in: load from backend
-      getProgress().then(progRes => {
-        if (progRes?.success) setGlobalProgress(progRes.continueWatching);
-      }).catch(e => console.warn("Progress fetch on user change failed:", e));
-    } else {
-      // User logged out: fallback to localStorage guest history
-      try {
-        const cached = localStorage.getItem("guest_watch_history");
-        queueMicrotask(() => setGlobalProgress(cached ? JSON.parse(cached) : []));
-      } catch {
-        queueMicrotask(() => setGlobalProgress([]));
-      }
+      const uid = user.id || user._id || user.profileId || "authed";
+      if (lastFetchedProgressUidRef.current === uid) return;
+      lastFetchedProgressUidRef.current = uid;
+      let cancelled = false;
+      fetchServerProgress(user, () => cancelled);
+      return () => { cancelled = true; };
+    } else if (prevUser && !user) {
+      // User logged out: restore guest history without overwriting it with []
+      lastFetchedProgressUidRef.current = null;
+      skipNextGuestSyncRef.current = true;
+      const guestHistory = readStoredArray("guest_watch_history") ?? [];
+      queueMicrotask(() => setGlobalProgress(guestHistory));
     }
-  }, [user]);
+  }, [user, fetchServerProgress]);
 
   // Sync guest progress to localStorage automatically
   useEffect(() => {
-    // We only want to save to localStorage if the user is a guest.
-    // If the user is logged in, their progress is managed by the backend API.
-    if (!user && globalProgress) {
-      try {
-        localStorage.setItem("guest_watch_history", JSON.stringify(globalProgress));
-      } catch (e) { console.warn("Failed to save guest watch history:", e); }
+    // We only want to save to localStorage if the user is a confirmed guest
+    // (never during init/auth checks, token-present states, or logout races).
+    if (loading || user || !globalProgress) return;
+    if (skipNextGuestSyncRef.current) {
+      skipNextGuestSyncRef.current = false;
+      return;
     }
-  }, [globalProgress, user]);
+    try {
+      if (localStorage.getItem("token")) return;
+      const existing = readStoredArray("guest_watch_history");
+      if (Array.isArray(globalProgress) && globalProgress.length === 0 && existing && existing.length > 0 && prevUserRef.current) {
+        return;
+      }
+      localStorage.setItem("guest_watch_history", JSON.stringify(globalProgress));
+    } catch (e) { console.warn("Failed to save guest watch history:", e); }
+  }, [globalProgress, user, loading]);
 
   // Set up smart polling for notifications every 60 seconds (only when tab is visible)
   useEffect(() => {
@@ -245,6 +353,9 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem("token", token);
     const mergedUser = mergeSavedAppearance(userData);
     localStorage.setItem("cached_user", JSON.stringify(mergedUser));
+    lastFetchedProgressUidRef.current = mergedUser?.id || mergedUser?._id || mergedUser?.profileId || "authed";
+    const cachedServer = readStoredArray(getProgressCacheKey(mergedUser));
+    if (cachedServer) setGlobalProgress(cachedServer);
     setUser(mergedUser);
     triggerAuthToast("Welcome back!");
     
@@ -254,10 +365,7 @@ export const AuthProvider = ({ children }) => {
       if (wlRes?.success) setGlobalWatchlist(wlRes.watchlist);
     } catch (e) { console.warn("Watchlist fetch failed on login:", e.message); }
 
-    try {
-      const progRes = await getProgress();
-      if (progRes?.success) setGlobalProgress(progRes.continueWatching);
-    } catch (e) { console.warn("Progress fetch failed on login:", e.message); }
+    await fetchServerProgress(mergedUser);
 
     try {
       const settRes = await getSettings();
@@ -275,12 +383,16 @@ export const AuthProvider = ({ children }) => {
       return;
     }
 
+    const currentUser = user;
     localStorage.removeItem("token");
     localStorage.removeItem("cached_user");
     localStorage.removeItem("tenzora_theme_color");
+    if (currentUser) removeCachedServerProgress(currentUser);
+    skipNextGuestSyncRef.current = true;
+    lastFetchedProgressUidRef.current = null;
     setUser(null);
     setGlobalWatchlist([]);
-    setGlobalProgress([]);
+    setGlobalProgress(readStoredArray("guest_watch_history") ?? []);
     setGlobalSettings(null);
     setGlobalNotifications([]);
   };

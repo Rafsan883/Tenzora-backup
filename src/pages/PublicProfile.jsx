@@ -17,6 +17,8 @@ export default function PublicProfile() {
  const [activityFeed, setActivityFeed] = useState([]);
  const [isLoading, setIsLoading] = useState(true);
  const [error, setError] = useState(null);
+ const [errorType, setErrorType] = useState(null);
+ const [retryCount, setRetryCount] = useState(0);
  const [totalEpisodes, setTotalEpisodes] = useState(0);
 
  const [activeTab, setActiveTab] = useState("overview");
@@ -41,6 +43,8 @@ export default function PublicProfile() {
  const fetchProfile = async () => {
  try {
  setIsLoading(true);
+ setError(null);
+ setErrorType(null);
  const res = await backendApi.get(`/users/${profileId}`);
  
  if (res.data.success) {
@@ -111,18 +115,25 @@ export default function PublicProfile() {
  setActivityFeed(combined);
  setTotalEpisodes(res.data.stats?.totalEpisodesWatched || 0);
  } else {
+ setErrorType("not_found");
  setError(res.data.message || "User not found");
  }
  } catch (err) {
  console.error(err);
+ if (err.response?.status === 404) {
+ setErrorType("not_found");
  setError(err.response?.data?.message || "User not found");
+ } else {
+ setErrorType("fetch_error");
+ setError(err.response?.data?.message || "Unable to load profile right now. Please try again.");
+ }
  } finally {
  setIsLoading(false);
  }
  };
 
  if (profileId) fetchProfile();
- }, [profileId]);
+ }, [profileId, retryCount]);
 
  if (isLoading) {
  return (
@@ -136,16 +147,28 @@ export default function PublicProfile() {
  }
 
  if (error || !profile) {
+ const isFetchError = errorType === "fetch_error";
  return (
   <div className="min-h-screen bg-[#0a0a0a] font-sans">
  <Navbar />
  <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
  <User size={48} className="text-white/10 mb-4" />
- <h2 className="text-xl font-bold text-white mb-2">User Not Found</h2>
+ <h2 className="text-xl font-bold text-white mb-2">{isFetchError ? "Failed to Load Profile" : "User Not Found"}</h2>
  <p className="text-white/40 text-sm mb-6">{error}</p>
- <Link to="/" className="px-5 py-2 bg-discord-600 text-white rounded font-bold uppercase tracking-widest text-[10px] hover:bg-discord-700 transition-colors">
+ <div className="flex items-center gap-3">
+ {isFetchError && (
+ <button
+ type="button"
+ onClick={() => setRetryCount(c => c + 1)}
+ className="px-5 py-2 bg-discord-600 text-white rounded font-bold uppercase tracking-widest text-[10px] hover:bg-discord-700 transition-colors"
+ >
+ Retry
+ </button>
+ )}
+ <Link to="/" className={`px-5 py-2 rounded font-bold uppercase tracking-widest text-[10px] transition-colors ${isFetchError ? "bg-white/10 text-white hover:bg-white/20" : "bg-discord-600 text-white hover:bg-discord-700"}`}>
  Go Home
  </Link>
+ </div>
  </div>
  </div>
  );
