@@ -1,8 +1,12 @@
+import { useState } from "react";
 import {
   ChevronLeft, ChevronRight, LayoutGrid, List,
-  Search, X, MessageSquare, Mic, PlayCircle, Filter
+  Search, X, MessageSquare, Mic, PlayCircle, Filter,
+  Eye, EyeOff
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+
+const PRIVACY_SHUTTER_KEY = "tenzora:privacy-shutter";
 
 export default function EpisodeSidebar({
   episodesList, filteredEpisodes, episodeLayout, setEpisodeLayout,
@@ -15,6 +19,28 @@ export default function EpisodeSidebar({
 }) {
   const { t } = useTranslation();
   const isSearching = episodeSearchQuery?.trim().length > 0;
+
+  const [privacyShutter, setPrivacyShutter] = useState(() => {
+    try {
+      return window.localStorage.getItem(PRIVACY_SHUTTER_KEY) === "on";
+    } catch {
+      return false;
+    }
+  });
+
+  const togglePrivacyShutter = () => {
+    const next = !privacyShutter;
+    setPrivacyShutter(next);
+    try {
+      window.localStorage.setItem(PRIVACY_SHUTTER_KEY, next ? "on" : "off");
+    } catch {
+      // Ignore storage errors (e.g., private mode or quota limits)
+    }
+  };
+
+  const shutterLabel = privacyShutter
+    ? "Show thumbnails & descriptions"
+    : "Blur/Hide thumbnails & descriptions (Spoiler protection)";
   
   const pageStart = isSearching
     ? episodePage * EPISODES_PER_PAGE + 1
@@ -145,6 +171,16 @@ export default function EpisodeSidebar({
                   </div>
                 </div>
                 <div className="flex items-center gap-4 text-white/50">
+                  <button
+                    type="button"
+                    onClick={togglePrivacyShutter}
+                    aria-pressed={privacyShutter}
+                    aria-label={shutterLabel}
+                    title={shutterLabel}
+                    className={`hover:text-white transition-colors cursor-pointer flex items-center ${privacyShutter ? 'text-white' : ''}`}
+                  >
+                    {privacyShutter ? <EyeOff size={17} /> : <Eye size={17} />}
+                  </button>
                   <Search size={17} className="hover:text-white cursor-pointer transition-colors" onClick={() => setIsEpisodeSearchOpen(true)} />
                   <button
                     onClick={() => {
@@ -238,6 +274,11 @@ export default function EpisodeSidebar({
                         decoding="async"
                         fetchpriority={index < 4 ? "high" : "auto"}
                         className="w-full h-full object-cover bg-white/5"
+                        style={{
+                          filter: privacyShutter ? "blur(12px)" : "none",
+                          transform: privacyShutter ? "scale(1.1)" : "scale(1)",
+                          transition: "filter 200ms ease, transform 200ms ease"
+                        }}
                       />
                       <div className="absolute bottom-1 left-1 bg-black/60 px-1.5 py-[2px] rounded-[3px] border border-white/10 shadow-sm backdrop-blur-md">
                         <span className="text-[9px] font-mono font-semibold text-white/90 tracking-wider leading-none">EP {ep}</span>
@@ -250,7 +291,14 @@ export default function EpisodeSidebar({
                         <span className={`text-[14px] font-semibold line-clamp-1 ${activeEpisode === ep ? 'text-white' : 'text-white/90 group-hover:text-white'}`}>
                           {getEpTitle(ep)}
                         </span>
-                        <p className={`text-[12px] leading-[1.3] line-clamp-3 mt-1 font-normal ${activeEpisode === ep ? 'text-white/70' : 'text-white/40'}`}>
+                        <p
+                          className={`text-[12px] leading-[1.3] line-clamp-3 mt-1 font-normal ${activeEpisode === ep ? 'text-white/70' : 'text-white/40'}`}
+                          style={{
+                            filter: privacyShutter ? "blur(6px)" : "none",
+                            userSelect: privacyShutter ? "none" : "auto",
+                            transition: "filter 200ms ease"
+                          }}
+                        >
                           {getEpDescription(ep) || "No description available."}
                         </p>
                       </div>
