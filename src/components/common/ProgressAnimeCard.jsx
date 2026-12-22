@@ -60,5 +60,5 @@ export default function ProgressAnimeCard({ anime: progressItem }) {
     isProgress: true,
   };
 
-  return <AnimeCard anime={mergedAnime} />;
+  return <AnimeCard anime={mergedAnime} showProgressOverlay />;
 }

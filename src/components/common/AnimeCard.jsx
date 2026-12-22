@@ -7,7 +7,14 @@ import { Mic, Plus } from "lucide-react";
 import { getTmdbPoster } from "../../services/api";
 import SaveAsPopOver from "./SaveAsPopOver";
 
-const AnimeCard = memo(({ anime }) => {
+const formatProgressTime = (timeInSeconds) => {
+  const totalSeconds = Math.floor(timeInSeconds);
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+};
+
+const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
   const [isVisible, setIsVisible] = useState(false);
   const [imgError, setImgError] = useState(false);
   const [showSaveMenu, setShowSaveMenu] = useState(false);
@@ -69,6 +76,18 @@ const AnimeCard = memo(({ anime }) => {
     ?? episodeFields.dub
     ?? episodeFields.dubbed
     ?? totalEpisodes;
+  const hasBottomBadges = Boolean(totalEpisodes || subtitleEpisodes || dubEpisodes);
+  const episodeNumber = Number(anime.episode);
+  const hasEpisode = Number.isFinite(episodeNumber) && episodeNumber > 0;
+  const rawCurrentTime = Number(anime.currentTime);
+  const hasSavedTime = Number.isFinite(rawCurrentTime) && rawCurrentTime > 0;
+  const rawDuration = Number(anime.duration);
+  const hasValidDuration = Number.isFinite(rawDuration) && rawDuration > 0;
+  const progressPercent = hasValidDuration
+    ? Math.max(0, Math.min(100, ((hasSavedTime ? rawCurrentTime : 0) / rawDuration) * 100))
+    : 0;
+  const totalEpisodesNum = Number(totalEpisodes);
+  const hasTotalEpisodes = Number.isFinite(totalEpisodesNum) && totalEpisodesNum > 0;
   
   // Format watch URL
   const queryParams = new URLSearchParams();
@@ -153,7 +172,7 @@ const AnimeCard = memo(({ anime }) => {
           {format}
         </div>
 
-        {(totalEpisodes || subtitleEpisodes || dubEpisodes) && (
+        {hasBottomBadges && (
           <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2 pb-1.5 pt-5 font-sans text-[10px] font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {subtitleEpisodes && (
               <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-white/90">
@@ -172,6 +191,21 @@ const AnimeCard = memo(({ anime }) => {
                 {totalEpisodes}
               </span>
             )}
+          </div>
+        )}
+
+        {showProgressOverlay && hasEpisode && (
+          <div className={`pointer-events-none absolute right-2 z-10 rounded-[4px] border border-white/10 bg-black/80 px-2 py-0.5 font-sans text-[11px] font-bold leading-tight tracking-[0.02em] text-white shadow-[0_4px_12px_rgba(0,0,0,0.65)] backdrop-blur-sm ${hasBottomBadges ? "bottom-[28px]" : "bottom-2"}`}>
+            {hasSavedTime ? `EP ${episodeNumber} • ${formatProgressTime(rawCurrentTime)}` : `EP ${episodeNumber}`}
+          </div>
+        )}
+
+        {showProgressOverlay && hasValidDuration && (
+          <div className="pointer-events-none absolute bottom-0 left-0 right-0 z-20 h-[3px] bg-white/20">
+            <div
+              className="h-full bg-cyan-400 transition-[width] duration-300"
+              style={{ width: `${progressPercent}%` }}
+            />
           </div>
         )}
       </Link>
@@ -205,6 +239,11 @@ const AnimeCard = memo(({ anime }) => {
           <h3 className="line-clamp-2 text-center font-sans text-[11px] font-bold leading-[1.45] tracking-[0.015em] text-white/90 transition-colors group-hover:text-indigo-200 md:text-xs">
             {title}
           </h3>
+          {showProgressOverlay && hasEpisode && (
+            <p className="mt-1 text-center font-sans text-[11px] font-medium leading-tight text-white/45">
+              {hasTotalEpisodes ? `Episode ${episodeNumber} / ${totalEpisodesNum}` : `Episode ${episodeNumber}`}
+            </p>
+          )}
         </Link>
       </div>
     </div>
