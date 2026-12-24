@@ -30,6 +30,16 @@ export const NAMED_SERVERS = [
 
 export const ALL_SERVERS = [...NUMBERED_SERVERS, ...NAMED_SERVERS];
 
+// Ordered default server fallback chain (owner spec 2026-12-24).
+// Used only to decide which server an episode starts on (fresh open,
+// or ep/lang change when the current server lacks the episode).
+// Sabo and Classic 1, 4, 5, 6 remain manually selectable only.
+export const DEFAULT_SERVER_CHAIN = ["luffy", "zoro", "sanji", "jinbe", "ace", 2, 3];
+
+export function isValidServerId(serverId) {
+  return ALL_SERVERS.some((s) => s.id === serverId);
+}
+
 export const WATCH_TOGETHER_SERVER_IDS = ALL_SERVERS
   .filter((s) => s.watchTogether)
   .map((s) => s.id);

@@ -16,7 +16,8 @@ import { useWatchProgress } from "../hooks/useWatchProgress";
 import { Home as HomeIcon, Info, AlertTriangle, Server, X, Wrench } from "lucide-react";
 import { useWatchSEO } from "../hooks/useWatchSEO";
 import { usePlayerEvents } from "../hooks/usePlayerEvents";
-import { useStreamFetch } from "../hooks/useStreamFetch";
+import { useStreamFetch, resolveServerChain } from "../hooks/useStreamFetch";
+import { DEFAULT_SERVER_CHAIN, isValidServerId } from "../constants/servers";
 import { useEpisodeList } from "../hooks/useEpisodeList";
 import { useAniSkip } from "../hooks/useAniSkip";
 import { io } from "socket.io-client";
@@ -43,6 +44,29 @@ import { roomSourceState, sourceChangeToApply, syncBadge } from "../utils/w2gPla
 
 
 const getScheduledTime = (minutes) => Date.now() + (minutes * 60000);
+
+const getServerStorageKey = (animeId, ep) => `tenzora_server_${animeId}_${ep}`;
+
+const readSavedServer = (animeId, ep) => {
+  if (!animeId || !ep) return null;
+  try {
+    const raw = localStorage.getItem(getServerStorageKey(animeId, ep));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return isValidServerId(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+};
+
+const writeSavedServer = (animeId, ep, serverId) => {
+  if (!animeId || !ep || !isValidServerId(serverId)) return;
+  try {
+    localStorage.setItem(getServerStorageKey(animeId, ep), JSON.stringify(serverId));
+  } catch {
+    // Ignore storage quota or privacy mode failures
+  }
+};
 
 export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, canonicalEpisode = null }) {
   const { id: paramId } = useParams();
@@ -135,7 +159,24 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   useEffect(() => localStorage.setItem("episodeLayout", JSON.stringify(episodeLayout)), [episodeLayout]);
 
   const [playerLang, setPlayerLang] = useState("sub");
-  const [activeServer, setActiveServer] = useState(2);
+  const initialSavedServer = useMemo(
+    () => (isWatch2GetherMode ? null : readSavedServer(id, initialEp)),
+    // Intentionally read only once on initial mount for refresh restoration
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  );
+  const [activeServer, setActiveServer] = useState(() =>
+    isWatch2GetherMode ? DEFAULT_SERVER_CHAIN[0] : (initialSavedServer ?? null)
+  );
+  const [resolvedContext, setResolvedContext] = useState(() =>
+    initialSavedServer != null ? { id: String(id), ep: initialEp, lang: "sub" } : null
+  );
+  const resolvedContextRef = useRef(
+    initialSavedServer != null ? { id: String(id), ep: initialEp, lang: "sub" } : null
+  );
+  const [prefetchedStream, setPrefetchedStream] = useState(null);
+  const chainAbortRef = useRef(null);
+  const userToggledLangRef = useRef(false);
 
 
 
@@ -232,17 +273,21 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   useEffect(() => {
     if (globalSettings) {
       setTimeout(() => {
-        if (globalSettings.videoLanguage === 'Dub') {
-          setPlayerLang('dub');
-        } else if (globalSettings.videoLanguage === 'Soft Sub' || globalSettings.videoLanguage === 'Hard Sub') {
-          setPlayerLang('sub');
+        if (globalSettings.videoLanguage === 'Dub' || globalSettings.videoLanguage === 'Soft Sub' || globalSettings.videoLanguage === 'Hard Sub') {
+          const nextLang = globalSettings.videoLanguage === 'Dub' ? 'dub' : 'sub';
+          if (!userToggledLangRef.current && initialSavedServer != null && resolvedContextRef.current) {
+            const nextCtx = { ...resolvedContextRef.current, lang: nextLang };
+            resolvedContextRef.current = nextCtx;
+            setResolvedContext(nextCtx);
+          }
+          setPlayerLang(nextLang);
         }
 
         if (globalSettings.autoPlay !== undefined) setAutoPlay(globalSettings.autoPlay);
         if (globalSettings.autoNext !== undefined) setAutoNext(globalSettings.autoNext);
       }, 0);
     }
-  }, [globalSettings]);
+  }, [globalSettings, initialSavedServer]);
 
 
   // --- Watch Together Socket Setup ---
@@ -362,6 +407,33 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
       lastEmittedEpisode.current = activeEpisode;
     }
   }, [activeEpisode, wtRoom?.isHost]);
+
+  const isInWatchTogether = Boolean(isWatch2GetherMode || wtRoom || wtRoomParam);
+
+  const handleSelectServer = useCallback((nextOrUpdater) => {
+    const next = typeof nextOrUpdater === "function"
+      ? nextOrUpdater(activeServerRef.current)
+      : nextOrUpdater;
+    chainAbortRef.current?.abort();
+    chainAbortRef.current = null;
+    setPrefetchedStream(null);
+    if (!isInWatchTogether && isValidServerId(next)) {
+      const ctx = {
+        id: String(id),
+        ep: activeEpisodeRef.current,
+        lang: playerLangRef.current,
+      };
+      resolvedContextRef.current = ctx;
+      setResolvedContext(ctx);
+      writeSavedServer(id, activeEpisodeRef.current, next);
+    }
+    setActiveServer(next);
+  }, [id, isInWatchTogether]);
+
+  const handleSelectLang = useCallback((nextOrUpdater) => {
+    userToggledLangRef.current = true;
+    setPlayerLang(nextOrUpdater);
+  }, []);
 
   const handleCreateWtRoom = () => {
     if (!user) return setShowLoginModal(true);
@@ -687,6 +759,95 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
     hideFillerEpisodes,
   });
 
+  // ── Default server fallback chain (owner spec 2026-12-24) ──
+  // Runs only on fresh open (no saved server for this anime+ep) or when
+  // episode/language changes (checking the current server first).
+  // Bypassed inside Watch Together so it never fights host sync.
+  useEffect(() => {
+    if (isInWatchTogether) {
+      chainAbortRef.current?.abort();
+      chainAbortRef.current = null;
+      return;
+    }
+    if (!id || !anime || anime.status === "NOT_YET_RELEASED") return;
+
+    const idStr = String(id);
+    const prevCtx = resolvedContextRef.current;
+    if (prevCtx && prevCtx.id === idStr && prevCtx.ep === activeEpisode && prevCtx.lang === playerLang) {
+      return;
+    }
+
+    const isSameAnime = prevCtx && prevCtx.id === idStr;
+    if (!isSameAnime) {
+      const saved = readSavedServer(idStr, activeEpisode);
+      if (saved != null) {
+        const controller = new AbortController();
+        chainAbortRef.current?.abort();
+        chainAbortRef.current = controller;
+        Promise.resolve().then(() => {
+          if (controller.signal.aborted) return;
+          const ctx = { id: idStr, ep: activeEpisode, lang: playerLang };
+          resolvedContextRef.current = ctx;
+          setResolvedContext(ctx);
+          setPrefetchedStream(null);
+          setActiveServer(saved);
+        });
+        return () => {
+          controller.abort();
+          if (chainAbortRef.current === controller) chainAbortRef.current = null;
+        };
+      }
+    }
+
+    const preferredServer = isSameAnime && isValidServerId(activeServerRef.current)
+      ? activeServerRef.current
+      : null;
+
+    chainAbortRef.current?.abort();
+    const controller = new AbortController();
+    chainAbortRef.current = controller;
+
+    resolveServerChain({
+      id,
+      anime,
+      isMal,
+      activeEpisode,
+      playerLang,
+      isWatch2GetherMode: false,
+      preferredServer,
+      signal: controller.signal,
+    }).then((result) => {
+      if (!result || controller.signal.aborted) return;
+      const ctx = { id: idStr, ep: activeEpisode, lang: playerLang };
+      resolvedContextRef.current = ctx;
+      setResolvedContext(ctx);
+      setPrefetchedStream(
+        result.prefetched ? { ...result.prefetched, id: idStr, server: result.server } : null
+      );
+      setActiveServer(result.server);
+      if (!result.exhausted) {
+        writeSavedServer(idStr, activeEpisode, result.server);
+      }
+    });
+
+    return () => {
+      controller.abort();
+      if (chainAbortRef.current === controller) {
+        chainAbortRef.current = null;
+      }
+    };
+  }, [id, anime, isMal, activeEpisode, playerLang, isInWatchTogether]);
+
+  const isContextPending =
+    !isInWatchTogether &&
+    Boolean(id && anime && anime.status !== "NOT_YET_RELEASED") &&
+    (
+      !resolvedContext ||
+      resolvedContext.id !== String(id) ||
+      resolvedContext.ep !== activeEpisode ||
+      resolvedContext.lang !== playerLang
+    );
+
   // ── Stream fetch: URL, loading, error state ──
   const {
     streamUrl, streamData, streamLoading, fetchError, iframeLoaded, setIframeLoaded
@@ -694,48 +855,15 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
     id, anime, activeEpisode, playerLang, activeServer, autoPlay, autoNext,
     setPageLoading, isMal, initialTime, activeSubServer,
     isWatch2GetherMode,
+    isResolvingServer: isContextPending,
+    prefetchedStream,
   });
 
-  // ── Auto Fallback Logic ──
-  // Fallback chain: Server 2 → 3 → 1 → 6 (stop)
-  const isAutoFallingBack = useRef(false); // prevents infinite loops
-  const lastManualServer = useRef(activeServer); // tracks user's manual choice
-
-  // Reset the fallback flag when user manually changes server or episode changes
-  useEffect(() => {
-    // If the server changed but NOT because of our auto-fallback, reset the flag
-    if (!isAutoFallingBack.current) {
-      lastManualServer.current = activeServer;
-    }
-    isAutoFallingBack.current = false;
-  }, [activeServer, activeEpisode]);
-
-  const doFallback = useCallback(() => {
-    const fallbackChain = [2, 3, 1, 6];
-    const currentIndex = fallbackChain.indexOf(activeServer);
-    if (currentIndex >= 0 && currentIndex < fallbackChain.length - 1) {
-      const nextServer = fallbackChain[currentIndex + 1];
-      console.warn(`[AutoFallback] Server ${activeServer} failed → trying Server ${nextServer}`);
-      isAutoFallingBack.current = true;
-      setActiveServer(nextServer);
-    } else {
-      console.warn(`[AutoFallback] All servers exhausted. Staying on Server ${activeServer}.`);
-    }
-  }, [activeServer, setActiveServer]);
-
-  // Fallback on API fetch error
-  useEffect(() => {
-    if (fetchError) {
-      // Use a microtask to avoid synchronous setState within effect body
-      queueMicrotask(() => doFallback());
-    }
-  }, [fetchError, doFallback]);
-
-  // Fallback on HLS playback error (called from AnikoPlayer via VideoPlayerSection)
+  // Rule A (owner spec 2026-12-24): no mid-play auto-switching on fetch errors,
+  // buffering stalls, slow loads, or playback errors.
   const handlePlaybackError = useCallback((errorType) => {
-    console.warn(`[AutoFallback] Playback error (${errorType}) on Server ${activeServer}`);
-    doFallback();
-  }, [activeServer, doFallback]);
+    console.warn(`[Playback] Error (${errorType}) on Server ${activeServer}; staying on current server.`);
+  }, [activeServer]);
 
   const skipTimes = useAniSkip(anime?.idMal, activeEpisode, 0);
 
@@ -1006,7 +1134,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
                 setIframeLoaded={setIframeLoaded}
                 fetchError={fetchError}
                 activeServer={activeServer}
-                setActiveServer={setActiveServer}
+                setActiveServer={handleSelectServer}
                 activeSubServer={activeSubServer}
                 setActiveSubServer={setActiveSubServer}
                 streamData={streamData}
@@ -1072,9 +1200,9 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
               autoPlay={autoPlay} setAutoPlay={setAutoPlay}
               activeEpisode={activeEpisode} episodesList={episodesList}
               goPrevEpisode={goPrevEpisode} goNextEpisode={goNextEpisode}
-              playerLang={playerLang} setPlayerLang={setPlayerLang}
+              playerLang={playerLang} setPlayerLang={handleSelectLang}
               hasSub={hasSub} hasDub={hasDub}
-              activeServer={activeServer} setActiveServer={setActiveServer}
+              activeServer={activeServer} setActiveServer={handleSelectServer}
               isBookmarked={isBookmarked} isWatchlistLoading={isWatchlistLoading}
               handleToggleBackendWatchlist={handleToggleBackendWatchlist}
               wtRoom={wtRoom ? { ...wtRoom, syncLabel: syncBadge(streamData, activeSubServer).label.replace("Watch Together · ", "") } : wtRoom}

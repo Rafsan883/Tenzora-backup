@@ -1,6 +1,212 @@
 import { useState, useEffect, useRef } from "react";
 import { ANILIST_URL } from '../services/api';
-import { namedServer } from '../constants/servers';
+import { namedServer, DEFAULT_SERVER_CHAIN } from '../constants/servers';
+
+const CHAIN_CHECK_TIMEOUT_MS = 8000;
+
+function getNativeEndpoint(named) {
+  const raw = named ? import.meta.env[named.endpointEnv] : import.meta.env.VITE_ANIKO_SERVER_API;
+  return typeof raw === "string" ? raw.trim() : "";
+}
+
+async function resolveAnilistIdForServer({ id, anime, isMal, activeServer, signal }) {
+  let resolvedAnilistId = anime?.anilistId || (!anime?.isMAL && !isMal ? anime?.id || id : null);
+  if (!resolvedAnilistId && ([1, 4, 5, 6, 7].includes(activeServer) || namedServer(activeServer))) {
+    const mapping = await fetch(ANILIST_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      signal,
+      body: JSON.stringify({
+        query: 'query ($idMal: Int) { Media(idMal: $idMal, type: ANIME) { id } }',
+        variables: { idMal: Number(anime?.idMal || id) },
+      }),
+    });
+    if (!mapping.ok) throw new Error('Could not map this MAL title to AniList. Try the MAL server.');
+    const data = await mapping.json();
+    resolvedAnilistId = data.data?.Media?.id || null;
+  }
+  return resolvedAnilistId;
+}
+
+async function fetchNativeServerStream({ activeServer, anilistId, langParam, activeEpisode, isWatch2GetherMode, signal }) {
+  const named = namedServer(activeServer);
+  const anikoBase = getNativeEndpoint(named);
+  if (!anilistId || !anikoBase) {
+    return {
+      ok: false,
+      reason: 'missing_config',
+      error: named
+        ? `AniList ID or ${named.endpointEnv} missing for ${named.label}.`
+        : "AniList ID or Server Config missing for Server 1.",
+    };
+  }
+
+  const mode = isWatch2GetherMode ? 'hls' : 'embed';
+  const res = await fetch(`${anikoBase}/api/watch/${anilistId}/${langParam}/${activeEpisode}?mode=${mode}`, { signal });
+  if (!res.ok) {
+    if (res.status === 404) {
+      return {
+        ok: false,
+        reason: 'not_found',
+        error: named
+          ? `No streams found on ${named.label} for this episode.`
+          : "No streams found on Server 1 for this episode.",
+      };
+    }
+    throw new Error(named ? `${named.label} API failed` : "Aniko API failed");
+  }
+  const json = await res.json();
+  const key = Object.keys(json)[0];
+  const data = json[key];
+
+  if (data && data.streams && data.streams.length > 0) {
+    const availableStreams = isWatch2GetherMode
+      ? data.streams.filter(stream => ['hls', 'mp4'].includes(stream.type))
+      : [...data.streams].sort((a, b) => Number(b.type === 'embed') - Number(a.type === 'embed'));
+    if (!availableStreams.length) {
+      return {
+        ok: false,
+        reason: 'not_found',
+        error: 'This episode has no native stream available for Watch2Gether.',
+      };
+    }
+    const hlsStream = availableStreams.find(s => s.type === "hls" || s.url.includes('.m3u8')) || availableStreams[0];
+
+    const apiSkipTimes = {};
+    if (data.intro && data.intro.end > 0) {
+      apiSkipTimes.op = [data.intro.start, data.intro.end];
+    }
+    if (data.outro && data.outro.end > 0) {
+      apiSkipTimes.ed = [data.outro.start, data.outro.end];
+    }
+    const hasSkipData = Object.keys(apiSkipTimes).length > 0;
+
+    return {
+      ok: true,
+      streamData: {
+        server_name: named ? named.label : "SERVER 1 (Aniko)",
+        ...(named ? { endpointBase: anikoBase } : {}),
+        lang: langParam,
+        sources: [{ url: hlsStream.url, type: hlsStream.type }],
+        subtitles: data.subtitles || [],
+        all_streams: availableStreams,
+        ...(hasSkipData ? { skipTimes: apiSkipTimes } : {}),
+      },
+      url: hlsStream.url,
+    };
+  }
+
+  return {
+    ok: false,
+    reason: 'not_found',
+    error: named
+      ? `No streams found on ${named.label} for this episode.`
+      : "No streams found on Server 1 for this episode.",
+  };
+}
+
+function checkClassicServerAvailable(serverId, { id, anime, isMal, resolvedAnilistId }) {
+  if (serverId === 2) {
+    return Boolean(anime?.idMal || isMal || anime?.id || id);
+  }
+  if (serverId === 3) {
+    return Boolean(resolvedAnilistId || anime?.idMal || isMal);
+  }
+  if ([4, 5, 6].includes(serverId)) {
+    return Boolean(resolvedAnilistId);
+  }
+  return false;
+}
+
+/**
+ * Resolve which server should start playback for (anime, episode, lang).
+ * If preferredServer is passed (episode/language change), check it first and
+ * stay on it if available. Otherwise walk DEFAULT_SERVER_CHAIN from the top.
+ * Stops at the first available server. Unset endpoints / errors skip silently.
+ */
+export async function resolveServerChain({
+  id,
+  anime,
+  isMal,
+  activeEpisode,
+  playerLang,
+  isWatch2GetherMode = false,
+  preferredServer = null,
+  timeoutMs = CHAIN_CHECK_TIMEOUT_MS,
+  signal,
+}) {
+  const langParam = playerLang.toLowerCase() === "dub" ? "dub" : "sub";
+  const candidates = preferredServer != null
+    ? [preferredServer, ...DEFAULT_SERVER_CHAIN.filter((s) => s !== preferredServer)]
+    : DEFAULT_SERVER_CHAIN;
+
+  let cachedAnilistId = anime?.anilistId || (!anime?.isMAL && !isMal ? anime?.id || id : null);
+  let anilistLookupTried = Boolean(cachedAnilistId);
+
+  const ensureAnilistId = async (serverId, checkSignal) => {
+    if (cachedAnilistId) return cachedAnilistId;
+    if (anilistLookupTried) return null;
+    if (!([1, 4, 5, 6, 7].includes(serverId) || namedServer(serverId))) return null;
+    anilistLookupTried = true;
+    try {
+      cachedAnilistId = await resolveAnilistIdForServer({ id, anime, isMal, activeServer: serverId, signal: checkSignal });
+      return cachedAnilistId;
+    } catch {
+      return null;
+    }
+  };
+
+  for (const candidate of candidates) {
+    if (signal?.aborted) return null;
+    const named = namedServer(candidate);
+    if (candidate === 1 || named) {
+      if (!getNativeEndpoint(named)) continue;
+      const checkSignal = signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])
+        : AbortSignal.timeout(timeoutMs);
+      try {
+        const anilistId = await ensureAnilistId(candidate, checkSignal);
+        if (signal?.aborted) return null;
+        if (!anilistId) continue;
+        const result = await fetchNativeServerStream({
+          activeServer: candidate,
+          anilistId,
+          langParam,
+          activeEpisode,
+          isWatch2GetherMode,
+          signal: checkSignal,
+        });
+        if (signal?.aborted) return null;
+        if (result.ok) {
+          return {
+            server: candidate,
+            prefetched: { streamData: result.streamData, url: result.url, lang: langParam, episode: activeEpisode },
+            exhausted: false,
+          };
+        }
+      } catch {
+        if (signal?.aborted) return null;
+        continue;
+      }
+      continue;
+    }
+
+    if (candidate === 7) {
+      if (!getNativeEndpoint(null)) continue;
+      return { server: candidate, prefetched: null, exhausted: false };
+    }
+
+    if (checkClassicServerAvailable(candidate, { id, anime, isMal, resolvedAnilistId: cachedAnilistId })) {
+      return { server: candidate, prefetched: null, exhausted: false };
+    }
+  }
+
+  return {
+    server: DEFAULT_SERVER_CHAIN[DEFAULT_SERVER_CHAIN.length - 1],
+    prefetched: null,
+    exhausted: true,
+  };
+}
 
 /**
  * useStreamFetch
@@ -20,7 +226,13 @@ export function useStreamFetch({
   isMal,
   initialTime = 0,
   isWatch2GetherMode = false,
+  isResolvingServer = false,
+  prefetchedStream = null,
 }) {
+  const animeObjId = anime?.id;
+  const animeIdMal = anime?.idMal;
+  const animeIsMal = anime?.isMAL;
+  const animeAnilistId = anime?.anilistId;
   const [streamUrl, setStreamUrl] = useState("");
   const [streamData, setStreamData] = useState(null);
   const [streamLoading, setStreamLoading] = useState(true);
@@ -70,6 +282,16 @@ export function useStreamFetch({
     const fetchStream = async () => {
       if (cancelled) return;
 
+      if (isResolvingServer || activeServer == null) {
+        setStreamLoading(true);
+        setPageLoading(true);
+        setFetchError(null);
+        setStreamUrl("");
+        setStreamData(null);
+        setIframeLoaded(false);
+        return;
+      }
+
       console.info(
         `[Player] Fetching stream: Episode ${activeEpisode}, Lang: ${playerLang}, Server: ${activeServer}`
       );
@@ -87,70 +309,48 @@ export function useStreamFetch({
 
       try {
         let url = "";
-        let resolvedAnilistId = anime?.anilistId || (!anime?.isMAL && !isMal ? anime?.id || id : null);
-        if (!resolvedAnilistId && ([1, 4, 5, 6, 7].includes(activeServer) || namedServer(activeServer))) {
-          const mapping = await fetch(ANILIST_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal, body: JSON.stringify({ query: 'query ($idMal: Int) { Media(idMal: $idMal, type: ANIME) { id } }', variables: { idMal: Number(anime?.idMal || id) } }) });
-          if (!mapping.ok) throw new Error('Could not map this MAL title to AniList. Try the MAL server.');
-          const data = await mapping.json();
+        const langParam = playerLang.toLowerCase() === "dub" ? "dub" : "sub";
+        const cached = prefetchedStream;
+        if (
+          cached &&
+          cached.server === activeServer &&
+          cached.episode === activeEpisode &&
+          cached.lang === langParam &&
+          String(cached.id) === String(id)
+        ) {
+          setStreamData(cached.streamData);
+          url = cached.url;
+        } else {
+          const resolvedAnilistId = await resolveAnilistIdForServer({
+            id,
+            anime: { id: animeObjId, idMal: animeIdMal, isMAL: animeIsMal, anilistId: animeAnilistId },
+            isMal,
+            activeServer,
+            signal,
+          });
           if (cancelled) return;
-          resolvedAnilistId = data.data?.Media?.id;
-        }
 
-        // --- SERVER 1 + NAKAMA NAMED SERVERS: same native HLS code path ---
-        // Named servers use the identical contract as Server 1:
-        // GET {endpoint}/api/watch/{anilistId}/{sub|dub}/{episode}?mode=hls|embed
-        // -> { <key>: { streams:[{url,type,referer?}], subtitles:[], intro, outro } }
-        if (activeServer === 1 || namedServer(activeServer)) {
-          const named = namedServer(activeServer);
-          const langParam = playerLang.toLowerCase() === "dub" ? "dub" : "sub";
-          const anilistId = resolvedAnilistId;
-          const anikoBase = named ? import.meta.env[named.endpointEnv] : import.meta.env.VITE_ANIKO_SERVER_API;
-          
-          if (anilistId && anikoBase) {
-              const mode = isWatch2GetherMode ? 'hls' : 'embed';
-              const res = await fetch(`${anikoBase}/api/watch/${anilistId}/${langParam}/${activeEpisode}?mode=${mode}`, { signal });
-             if (!res.ok) throw new Error(named ? `${named.label} API failed` : "Aniko API failed");
-              const json = await res.json();
-              if (cancelled) return;
-             const key = Object.keys(json)[0];
-             const data = json[key];
-             
-              if (data && data.streams && data.streams.length > 0) {
-                  const availableStreams = isWatch2GetherMode
-                    ? data.streams.filter(stream => ['hls', 'mp4'].includes(stream.type))
-                    : [...data.streams].sort((a, b) => Number(b.type === 'embed') - Number(a.type === 'embed'));
-                 if (!availableStreams.length) throw new Error('This episode has no native stream available for Watch2Gether.');
-                 const hlsStream = availableStreams.find(s => s.type === "hls" || s.url.includes('.m3u8')) || availableStreams[0];
-                 
-                 // Build skipTimes in the format AnikoPlayer expects: { op: [start, end], ed: [start, end] }
-                 const apiSkipTimes = {};
-                 if (data.intro && data.intro.end > 0) {
-                   apiSkipTimes.op = [data.intro.start, data.intro.end];
-                 }
-                 if (data.outro && data.outro.end > 0) {
-                   apiSkipTimes.ed = [data.outro.start, data.outro.end];
-                 }
-                 const hasSkipData = Object.keys(apiSkipTimes).length > 0;
-
-                 // Instead of an iframe URL, we inject the sources and subtitles directly into streamData
-                 setStreamData({
-                     server_name: named ? named.label : "SERVER 1 (Aniko)",
-                     ...(named ? { endpointBase: anikoBase } : {}),
-                     lang: langParam,
-                     sources: [{ url: hlsStream.url, type: hlsStream.type }],
-                     subtitles: data.subtitles || [],
-                      all_streams: availableStreams,
-                     // Only set skipTimes if API returned valid data, otherwise leave undefined so AniSkip fallback works
-                     ...(hasSkipData ? { skipTimes: apiSkipTimes } : {}),
-                 });
-                 url = hlsStream.url;
-             } else {
-                 setFetchError(named ? `No streams found on ${named.label} for this episode.` : "No streams found on Server 1 for this episode.");
-             }
-          } else {
-             setFetchError(named ? `AniList ID or ${named.endpointEnv} missing for ${named.label}.` : "AniList ID or Server Config missing for Server 1.");
+          // --- SERVER 1 + NAKAMA NAMED SERVERS: same native HLS code path ---
+          // Named servers use the identical contract as Server 1:
+          // GET {endpoint}/api/watch/{anilistId}/{sub|dub}/{episode}?mode=hls|embed
+          // -> { <key>: { streams:[{url,type,referer?}], subtitles:[], intro, outro } }
+          if (activeServer === 1 || namedServer(activeServer)) {
+            const result = await fetchNativeServerStream({
+              activeServer,
+              anilistId: resolvedAnilistId,
+              langParam,
+              activeEpisode,
+              isWatch2GetherMode,
+              signal,
+            });
+            if (cancelled) return;
+            if (result.ok) {
+              setStreamData(result.streamData);
+              url = result.url;
+            } else {
+              setFetchError(result.error);
+            }
           }
-        }
 
         // --- SERVER 2: MEGAPLAY (MAL ID) ---
         else if (activeServer === 2) {
@@ -159,12 +359,12 @@ export function useStreamFetch({
           const megaBase =
             import.meta.env.VITE_MEGAPLAY_URL || "https://megaplay.buzz";
 
-          if (anime?.idMal || isMal) {
-            const malId = anime?.idMal || id;
+          if (animeIdMal || isMal) {
+            const malId = animeIdMal || id;
             url = `${megaBase}/stream/mal/${malId}/${activeEpisode}/${langParam}`;
             setStreamData({ server_name: "SERVER 2 (MAL)", lang: langParam });
-          } else if (anime?.id || !isMal) {
-            const anilistId = anime?.id || id;
+          } else if (animeObjId || !isMal) {
+            const anilistId = animeObjId || id;
             url = `${megaBase}/stream/ani/${anilistId}/${activeEpisode}/${langParam}`;
             setStreamData({
               server_name: "SERVER 2 (AniList-Fallback)",
@@ -190,8 +390,8 @@ export function useStreamFetch({
               server_name: "SERVER 3 (AniList)",
               lang: langParam,
             });
-          } else if (anime?.idMal || isMal) {
-            const malId = anime?.idMal || id;
+          } else if (animeIdMal || isMal) {
+            const malId = animeIdMal || id;
             url = `${megaBase}/stream/mal/${malId}/${activeEpisode}/${langParam}`;
             setStreamData({
               server_name: "SERVER 3 (MAL-Fallback)",
@@ -325,6 +525,7 @@ export function useStreamFetch({
             setFetchError("AniList ID or Server Config missing for Server 7.");
           }
         }
+        }
 
         if (url) {
           if (activeServer === 2 || activeServer === 3) {
@@ -354,8 +555,7 @@ export function useStreamFetch({
             setStreamUrl((activeServer === 1 || activeServer === 7) ? "aniko-stream" : url);
           }
         } else {
-          setFetchError("Stream link not found for this server.");
-
+          setFetchError((prev) => prev || "Stream link not found for this server.");
         }
       } catch (err) {
         if (cancelled) return;
@@ -377,10 +577,10 @@ export function useStreamFetch({
     };
   }, [
     id,
-    anime?.id,
-    anime?.idMal,
-    anime?.isMAL,
-    anime?.anilistId,
+    animeObjId,
+    animeIdMal,
+    animeIsMal,
+    animeAnilistId,
     activeEpisode,
     playerLang,
     activeServer,
@@ -388,6 +588,8 @@ export function useStreamFetch({
     isMal,
     initialTime,
     isWatch2GetherMode,
+    isResolvingServer,
+    prefetchedStream,
   ]);
 
   return {
