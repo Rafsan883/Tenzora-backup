@@ -6,7 +6,12 @@
 // backend-core's existing GET /auth/me (same checks: account exists,
 // isBot, tokenVersion). No backend change needed.
 
-const ALARM_MS = 5000; // original: broadcastCounts every 5 seconds
+// DO duration fix (2026-12-25): this worker already uses WebSocket
+// hibernation, but the alarm woke the object every 5s to rebroadcast
+// unchanged counts. Counts also broadcast immediately on identify/close,
+// so the periodic alarm is only a safety refresh: 30s is plenty and cuts
+// alarm wake-ups 6x. broadcastCounts() below also skips unchanged payloads.
+const ALARM_MS = 30000;
 
 function b64urlToBytes(s) {
   s = s.replace(/-/g, '+').replace(/_/g, '/');
@@ -99,6 +104,14 @@ export class OnlinePresence {
   broadcastCounts() {
     const c = this.getUniqueCounts();
     const nonAdminPayload = { total: c.total, registered: c.uniqueRegistered, guests: c.guests, users: [] };
+    // Skip rebroadcasting an identical payload (alarm refresh with no
+    // change). Key includes the registered-user list so profile updates
+    // (displayName/avatar/frame/title) still reach admin sockets.
+    // In-memory only: after hibernation this is null, so the first
+    // broadcast after waking always goes out.
+    const key = JSON.stringify([nonAdminPayload, this.getRegisteredUsers()]);
+    if (key === this.lastBroadcastKey) return;
+    this.lastBroadcastKey = key;
     let adminPayload = null;
     for (const ws of this.state.getWebSockets()) {
       const rec = ws.deserializeAttachment();
