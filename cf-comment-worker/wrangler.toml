@@ -1,0 +1,12 @@
+name = "tenzora-comment"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+# Secrets (existing, inherited on deploy): JWT_SECRET, INTERNAL_SERVICE_SECRET
+[vars]
+BACKEND_API_URL = "https://tenzora-backend.rafsan3821.workers.dev"
+[[durable_objects.bindings]]
+name = "COMMENT_ROOMS"
+class_name = "CommentRooms"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["CommentRooms"]
