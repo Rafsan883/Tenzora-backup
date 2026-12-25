@@ -177,10 +177,10 @@ npm run verify:seo     # SEO deployment checks
 - [x] Episode countdown + release calendar
 - [ ] Episode spoiler shield (eye toggle: blur thumbnails & descriptions)
 - [ ] Watch order (full franchise chain with CURRENT position, remaining/upcoming)
-- [ ] Hide filler button + filler episode marking
+- [x] Hide filler button + filler episode marking
 - [ ] Notify Me push notifications for new episodes (Web Push, free)
 - [ ] Quick Add to watchlist from anime cards
-- [ ] Watch-time stats surfaced on profile (easy access)
+- [x] Watch-time stats surfaced on profile
 - [ ] Tier list maker with shareable image
 - [ ] Floating mini player (browse while watching; PiP exists)
 - [ ] Offline watchlist / PWA offline cache (fix service worker conflict)
