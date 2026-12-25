@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <strong>Live:</strong> <a href="https://tenzora.pages.dev">tenzora.pages.dev</a>
+  <strong>Live:</strong> <a href="https://tenzoraonline.cv">tenzoraonline.cv</a> (fallback: <a href="https://tenzoraa.pages.dev">tenzoraa.pages.dev</a>)
 </p>
 
 > [!CAUTION]
@@ -92,7 +92,7 @@ tenzora/
 ├── backend-cf/                 # ☁️ Main backend on Cloudflare Workers
 │                               #    (Express in a Durable Object, MongoDB data,
 │                               #     auth, watchlist, progress, Mana, community)
-├── comment-service/            # 💬 Realtime episode comments (Socket.IO)
+├── comment-service/            # 💬 Realtime episode comments (native WebSocket hibernation)
 ├── watch2gether-service/       # 🎬 Watch Together rooms
 ├── chat-service/               # 💬 Live chat
 ├── online-server/              # 🟢 Online-users presence
@@ -106,7 +106,7 @@ tenzora/
 ### Hosting layout
 | Layer | Where it runs |
 | :--- | :--- |
-| Frontend + SEO rendering | Cloudflare Pages (`tenzora.pages.dev`) |
+| Frontend + SEO rendering | Cloudflare Pages (`tenzoraa.pages.dev`, custom domain `tenzoraonline.cv`) |
 | Main backend API | Cloudflare Worker (`tenzora-backend`, Durable Object) |
 | Comments / Watch Together / Online | Cloudflare Workers |
 | SEO catalog | Cloudflare D1 (`tenzora-seo`) + KV sitemap cache |
@@ -151,7 +151,9 @@ npm run lint           # ESLint
 npm run verify:seo     # SEO deployment checks
 ```
 
-> **Workflow note:** visual changes are previewed and verified on localhost (desktop + 412px mobile) before anything is pushed to `main`. Production deploys automatically from `main` via Cloudflare Pages.
+> **Workflow note:** visual changes are previewed and verified on localhost (desktop + 412px mobile) before anything is pushed to `main`. Production deploys automatically from `main` via Cloudflare Pages. A pristine original copy of the repo is kept untouched for instant rollback; every change is proven in a separate working copy first, live-tested after deploy, and rolled back immediately if a problem appears.
+>
+> **Durable Objects note:** comment, Watch Together, and online presence use native WebSocket hibernation (`acceptWebSocket()`) so idle connections do not keep Durable Objects awake or burn the free-plan duration limit. DO usage is watched every 30 minutes with an investigation trigger at 40% of the daily limit.
 
 ---
 
@@ -188,7 +190,7 @@ npm run verify:seo     # SEO deployment checks
 - [ ] AniList cover image resizing (TMDB resizing exists)
 - [ ] Speculation Rules prerender for instant page opens
 - [ ] Licensed self-hosted streaming (R2 + adaptive HLS) for owned/licensed content
-- [ ] Custom domain cutover (domains owned, not set up yet)
+- [x] Custom domain cutover (`tenzoraonline.cv` live, `tenzoraa.pages.dev` fallback)
 ---
 
 ## 📜 License / Use
