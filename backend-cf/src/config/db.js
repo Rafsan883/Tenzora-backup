@@ -24,6 +24,11 @@ const connectDB = async (env = process.env) => {
       serverSelectionTimeoutMS: 5000, // Fail fast if MongoDB is unreachable
       socketTimeoutMS: 30000,
       family: 4, // Force IPv4 to avoid DNS resolution delays on some Edge nodes
+      // DO duration fix (2026-12-25): default 10s Mongo heartbeat monitor
+      // keeps the backend Durable Object awake between requests. Slower
+      // heartbeat + idle pool close let it evict when unused.
+      heartbeatFrequencyMS: 60000,
+      maxIdleTimeMS: 120000,
     });
     const conn = await connecting;
     
