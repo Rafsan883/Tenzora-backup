@@ -16,6 +16,11 @@ if (!JWT_SECRET) throw new Error('JWT_SECRET is required');
 const app = express();
 const httpServer = createServer(app);
 const io = new Server(httpServer, {
+    // DO duration fix (2026-12-25): default ping every 25s keeps waking
+    // the Durable Object. 60s ping / 30s timeout is still well within
+    // socket.io client tolerance and cuts heartbeat wake-ups.
+    pingInterval: 60000,
+    pingTimeout: 30000,
     cors: {
         origin: '*',
         methods: ['GET', 'POST']
@@ -144,7 +149,15 @@ const enrichCommentMana = async (comments) => {
 };
 
 // Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/anime')
+// DO duration fix (2026-12-25): the MongoDB driver's default 10s
+// heartbeat monitor + never-idle pool keep the Durable Object awake.
+// Slower heartbeat and idle-connection close let it evict when unused;
+// connections reopen on demand.
+mongoose.connect(process.env.MONGODB_URI || process.env.MONGO_URI || 'mongodb://localhost:27017/anime', {
+    heartbeatFrequencyMS: 60000,
+    maxIdleTimeMS: 120000,
+    serverSelectionTimeoutMS: 10000,
+})
     .then(() => console.log('Connected to MongoDB for Realtime Comments'))
     .catch(err => console.error('MongoDB connection error:', err));
 
