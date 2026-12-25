@@ -32,6 +32,10 @@ app.use(cors({
 
 const server = http.createServer(app);
 const io = new Server(server, {
+  // DO duration fix (2026-12-25): see comment-service — 60s ping instead
+  // of the 25s default, to cut Durable Object heartbeat wake-ups.
+  pingInterval: 60000,
+  pingTimeout: 30000,
   cors: {
     origin: "*",
     methods: ['GET', 'POST']
@@ -72,7 +76,12 @@ const connectDB = async () => {
     if (!process.env.MONGO_URI) {
       throw new Error('MONGO_URI is missing');
     }
-    await mongoose.connect(process.env.MONGO_URI);
+    // DO duration fix (2026-12-25): see comment-service.
+    await mongoose.connect(process.env.MONGO_URI, {
+      heartbeatFrequencyMS: 60000,
+      maxIdleTimeMS: 120000,
+      serverSelectionTimeoutMS: 10000,
+    });
     console.log('Watch2Gether Service: Connected to MongoDB');
   } catch (error) {
     console.error('MongoDB Connection Error:', error);
