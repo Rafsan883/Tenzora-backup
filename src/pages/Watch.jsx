@@ -22,6 +22,7 @@ import { useEpisodeList } from "../hooks/useEpisodeList";
 import { useAniSkip } from "../hooks/useAniSkip";
 import { io } from "socket.io-client";
 import { WT_SERVER } from "../services/api";
+import { createNativeSocket } from "../services/nativeSocket";
 import { backendApi } from '../services/api';
 import { slugify } from "../utils/url";
 // Extracted Watch sub-components
@@ -293,9 +294,16 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   // --- Watch Together Socket Setup ---
   useEffect(() => {
     if (!user) return; // Must be logged in
-    const socket = io(WT_SERVER, {
-      auth: { token: localStorage.getItem('token'), avatar: user.avatar }
-    });
+    // Native WS hibernation worker when VITE_WT_WS_URL is set; unset env =
+    // original socket.io path (instant rollback switch, no UI change).
+    const wtWsUrl = import.meta.env.VITE_WT_WS_URL;
+    const socket = wtWsUrl
+      ? createNativeSocket(wtWsUrl, {
+          auth: { token: localStorage.getItem('token'), avatar: user.avatar }
+        })
+      : io(WT_SERVER, {
+          auth: { token: localStorage.getItem('token'), avatar: user.avatar }
+        });
     wtSocketRef.current = socket;
 
     socket.on('wt_room_update', (data) => {
