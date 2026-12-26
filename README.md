@@ -33,6 +33,25 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 
 ---
 
+## 📸 Screenshots
+
+**Watch page — player, episode list, and Classic + Nakama servers**
+<p align="center">
+  <img src="docs/screenshots/watch.jpg" alt="TenZora watch page" width="100%" />
+</p>
+
+**AI recommendations — Surprise Me**
+<p align="center">
+  <img src="docs/screenshots/ai-recommendation.jpg" alt="TenZora AI recommendations" width="100%" />
+</p>
+
+**Browse — filters and catalog**
+<p align="center">
+  <img src="docs/screenshots/browse.jpg" alt="TenZora browse page" width="100%" />
+</p>
+
+---
+
 ## ✨ Features
 
 ### 🎬 Discovery & Watching
