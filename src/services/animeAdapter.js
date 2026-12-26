@@ -610,22 +610,19 @@ export async function adapterFetchList(query, variables = {}, signal) {
     return null;
   };
 
-  // Source 1: Direct AniList, retry 429/timeout/5xx with backoff
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      const { data } = await axios.post(ANILIST_GQL, payload, { headers, timeout: 10000, signal });
-      const result = extractResult(data);
-      if (result?.media?.length) return result;
-      if (result && attempt === 2) return result;
-    } catch (err) {
-      if (signal?.aborted || err.code === 'ERR_CANCELED') throw err;
-      if (err.response?.status === 400 && err.response?.data?.errors?.some(e => e.message?.includes('Page depth'))) {
-        return { media: [], pageInfo: { total: 0, hasNextPage: false } };
-      }
-      const retryable = !err.response || err.response.status === 429 || err.response.status >= 500;
-      if (!retryable || attempt === 2) { console.warn('[Adapter] List failed:', err.message); break; }
+  // Source 1: Direct AniList
+  try {
+    const { data } = await axios.post(ANILIST_GQL, payload, { headers, timeout: 10000, signal });
+    const result = extractResult(data);
+    if (result) {
+      console.info('[Adapter] ✅ List: Direct AniList succeeded');
+      return result;
     }
-    await new Promise(r => setTimeout(r, 800 * 2 ** attempt + Math.random() * 400));
+  } catch (err) {
+    if (err.response?.status === 400 && err.response?.data?.errors?.some(e => e.message?.includes('Page depth'))) {
+      return { media: [], pageInfo: { total: 0, hasNextPage: false } };
+    }
+    console.warn('[Adapter] List: Direct AniList failed:', err.message);
   }
 
   // Source 2: Proxy (may have cache)

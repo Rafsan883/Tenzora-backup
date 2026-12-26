@@ -125,7 +125,6 @@ export default function Home() {
     } catch { return undefined; }
   };
   const setCache = (key, data) => {
-    if (!data?.media?.length) return; // empty/failed fetch never overwrites good cache
     try {
       localStorage.setItem(`cache_home_${key}`, JSON.stringify(data));
     } catch (e) { console.warn("Cache write failed:", e); }
@@ -135,8 +134,8 @@ export default function Home() {
     queryKey: ["trending", 1],
     queryFn: async ({ signal }) => {
       const res = await getTrendingAnime(1, signal);
-      if (res?.media?.length) { setCache("trending", res); return res; }
-      return getCached("trending") || res;
+      if (res?.media) setCache("trending", res);
+      return res;
     },
     placeholderData: getCached("trending"),
     staleTime: 1000 * 60 * 30,
@@ -147,8 +146,8 @@ export default function Home() {
     queryKey: ["popular", 1],
     queryFn: async ({ signal }) => {
       const res = await getPopularAnime(1, signal);
-      if (res?.media?.length) { setCache("popular", res); return res; }
-      return getCached("popular") || res;
+      if (res?.media) setCache("popular", res);
+      return res;
     },
     placeholderData: getCached("popular"),
     staleTime: 1000 * 60 * 60,
@@ -159,8 +158,8 @@ export default function Home() {
     queryKey: ["newReleases", 1],
     queryFn: async ({ signal }) => {
       const res = await getNewReleases(1, signal);
-      if (res?.media?.length) { setCache("new", res); return res; }
-      return getCached("new") || res;
+      if (res?.media) setCache("new", res);
+      return res;
     },
     placeholderData: getCached("new"),
     staleTime: 1000 * 60 * 15,
@@ -171,8 +170,8 @@ export default function Home() {
     queryKey: ["justCompleted"],
     queryFn: async ({ signal }) => {
       const res = await getJustCompletedAnime(1, signal);
-      if (res?.media?.length) { setCache("completed", res); return res; }
-      return getCached("completed") || res;
+      if (res?.media) setCache("completed", res);
+      return res;
     },
     placeholderData: getCached("completed"),
     staleTime: 1000 * 60 * 60,
@@ -182,8 +181,8 @@ export default function Home() {
     queryKey: ["upcoming"],
     queryFn: async ({ signal }) => {
       const res = await getUpcomingAnime(1, signal);
-      if (res?.media?.length) { setCache("upcoming", res); return res; }
-      return getCached("upcoming") || res;
+      if (res?.media) setCache("upcoming", res);
+      return res;
     },
     placeholderData: getCached("upcoming"),
     staleTime: 1000 * 60 * 30,
