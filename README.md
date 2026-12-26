@@ -25,7 +25,7 @@
 
 **TenZora** is a fast, premium anime discovery and watching platform built with React 19 + Vite on Cloudflare Pages, with backend services running on Cloudflare Workers and user data in MongoDB Atlas. It combines AniList metadata, TMDB artwork, a server-rendered SEO catalog in Cloudflare D1, real-time community features, AI recommendations, and a gamified Mana/rank system — all designed to run on free tiers without sacrificing speed or reliability.
 
-Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, and made SEO fully automatic.
+Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, made SEO fully automatic, ported comments and Watch Together to native WebSocket hibernation, and moved the production repository to `Rafsan883/Tenzora-backup` (live on `tenzoraonline.cv`).
 
 ---
 
@@ -36,7 +36,10 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 - Per-anime faded banner artwork on home list rows (each row shows that anime's own banner)
 - **Browse** with universal search and filters: Types, 41 Genres (include/exclude), Status, Season, Year, Country, Language (Sub/Dub), Exclude-my-list, 18+ toggle — with glassmorphism dropdown panels
 - Anime details with TMDB hero backdrop/logo (animation-verified matching, so live-action adaptations never leak in), episode lists, characters, staff, relations, recommendations, and next-episode countdown timer
-- Native HLS player with intro/outro skip, subtitle tracks, resume playback, and server selection (Classic Servers + named Nakama server slots)
+- Native HLS player with intro/outro skip, subtitle tracks, resume playback, and 12 selectable servers in two groups:
+  - **Classic Servers:** Server 1–6
+  - **Nakama Servers:** LUFFY, ZORO, SANJI, JINBE, ACE, SABO
+  - A fresh episode starts on the first working server in the default chain (LUFFY → ZORO → SANJI → JINBE → ACE → Server 2 → Server 3); every server can also be picked manually and used in Watch Together
 - **Watch Together** rooms with host-synced playback, member auto-follow of host server/language, and room chat
 - Continue Watching + Watch History with exact episode and minute reached, saved server-side for logged-in users
 
@@ -67,7 +70,7 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 ### 🔍 SEO (Fully Automatic)
 - Server-rendered pages for anime, episodes, characters, genres, studios, seasons, and hubs
 - Cloudflare D1 catalog (9,000+ anime, 120,000+ episodes, 42,000+ characters) synced automatically: airing data every 3 hours, daily discovery, weekly reconcile, daily sitemap precompute
-- Self-updating sitemap (150,000+ URLs), correct 404 + noindex for fake slugs, indexable hub pages, canonical/robots handling
+- Self-updating sitemap (150,000+ URLs), correct 404 + noindex for fake slugs, and indexable hub pages (canonical/sitemap domain migration to `tenzoraonline.cv` is in progress)
 
 ### 🎨 UI
 - Dark, glassmorphism design with a semi-transparent blurred floating navbar, sticky home sidebar, redesigned menu/genre drawer with genre search, and mobile-first layouts tuned for phones (412px) and desktop
@@ -126,8 +129,8 @@ Render is kept only as a cold backup; no live traffic runs there.
 
 ### Setup
 ```bash
-git clone https://github.com/Rafsan883/Tenzora.git
-cd Tenzora
+git clone https://github.com/Rafsan883/Tenzora-backup.git
+cd Tenzora-backup
 npm install
 cp .env.example .env   # fill in your own values — never commit .env
 ```
@@ -151,7 +154,7 @@ npm run lint           # ESLint
 npm run verify:seo     # SEO deployment checks
 ```
 
-> **Workflow note:** visual changes are previewed and verified on localhost (desktop + 412px mobile) before anything is pushed to `main`. Production deploys automatically from `main` via Cloudflare Pages. A pristine original copy of the repo is kept untouched for instant rollback; every change is proven in a separate working copy first, live-tested after deploy, and rolled back immediately if a problem appears.
+> **Workflow note:** visual changes are previewed and verified on localhost (desktop + 412px mobile) before anything is pushed to `main`. Production deploys automatically from `main` of `Rafsan883/Tenzora-backup` via Cloudflare Pages. A pristine original copy of the repo is kept untouched for instant rollback; every change is proven in a separate working copy first, live-tested after deploy, and rolled back immediately if a problem appears.
 >
 > **Durable Objects note:** comment, Watch Together, and online presence use native WebSocket hibernation (`acceptWebSocket()`) so idle connections do not keep Durable Objects awake or burn the free-plan duration limit. DO usage is watched every 30 minutes with an investigation trigger at 40% of the daily limit.
 
