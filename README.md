@@ -16,6 +16,10 @@
   <strong>Live:</strong> <a href="https://tenzoraonline.cv">tenzoraonline.cv</a> (fallback: <a href="https://tenzoraa.pages.dev">tenzoraa.pages.dev</a>)
 </p>
 
+<p align="center">
+  <img src="docs/screenshots/home.jpg" alt="TenZora home page" width="100%" />
+</p>
+
 > [!CAUTION]
 > **Self-hosting this application is strictly limited to personal use only.** Commercial utilization is prohibited, and the inclusion of advertisements on a self-hosted copy may lead to serious consequences, including potential site takedown measures.
 
