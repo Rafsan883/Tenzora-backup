@@ -38,6 +38,7 @@
     "enabled": true
   },
   "vars": {
+    "BACKEND_IDLE_DISCONNECT_MS": "120000",
     "CF_WORKER": "true",
     "LOCATION_HINT": "apac",
     "NODE_ENV": "production"

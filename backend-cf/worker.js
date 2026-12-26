@@ -4,13 +4,18 @@
 import { DurableObject } from 'cloudflare:workers';
 import { handleAsNodeRequest } from 'cloudflare:node';
 import { setCfBindings } from './src/utils/cfBindings.js';
+import { parseIdleMs, alarmDecision, alarmArmAt } from './src/utils/idleDisconnect.js';
 
 const PORT = 5001;
 
 export class BackendCore extends DurableObject {
   boot() {
     for (const [key, value] of Object.entries(this.env)) {
-      if (typeof value === 'string') process.env[key] ??= value;
+      if (typeof value !== 'string') continue;
+      // BACKEND_IDLE_DISCONNECT_MS must reflect dashboard changes even in a
+      // warm isolate so the fix can be disabled without a code change.
+      if (key === 'BACKEND_IDLE_DISCONNECT_MS') process.env[key] = value;
+      else process.env[key] ??= value;
     }
     process.env.CF_WORKER = 'true';
     // D1 (tenzora-seo catalogue) + KV (ANIKO_CACHE) are objects, not strings,
@@ -20,13 +25,13 @@ export class BackendCore extends DurableObject {
     // a binding is absent. Bindings are declared in wrangler.jsonc.
     setCfBindings(this.env);
     this.ready ??= (async () => {
-      const [{ default: app }, { default: connectDB }] = await Promise.all([
-        import('./src/app.js'),
-        import('./src/config/db.js'),
-      ]);
-      // DB connect is lazy per-request in app.js too; warm it here but do not
-      // block boot forever if Atlas is slow (app middleware retries).
-      connectDB().catch((err) => console.error('warm connect failed:', err.message));
+      const { default: app } = await import('./src/app.js');
+      // DO duration fix (2026-12-26): no warm Mongo connect at boot. The
+      // old warm connect opened the pool (sockets + heartbeat) on every
+      // cold boot, including health-check-only wakes, and held the DO
+      // awake. Connect is lazy per-request in app.js middleware, which
+      // already retries/fails fast; the first Mongo-backed request pays
+      // the connect latency instead of every idle wake paying duration.
       await new Promise((resolve, reject) => {
         const isAddrInUse = (err) =>
           Boolean(err) && (err.code === 'EADDRINUSE' || /EADDRINUSE/i.test(String(err.message || err)));
@@ -53,14 +58,65 @@ export class BackendCore extends DurableObject {
     return this.ready;
   }
 
-  async fetch(request) {
-    await this.boot();
-    return handleAsNodeRequest(PORT, request);
+  idleMs() {
+    // BACKEND_IDLE_DISCONNECT_MS: unset = 2min default, 0/off = disabled
+    // (previous behaviour), values under 2min are clamped. See
+    // src/utils/idleDisconnect.js. Reversible from the dashboard vars
+    // without a code change.
+    return parseIdleMs(this.env.BACKEND_IDLE_DISCONNECT_MS);
   }
 
-  // Cron triggers forward to the existing ai-bot cron routes inside Express,
-  // same paths the old anixo-worker cron proxy called on Render.
-  async alarm() {}
+  async fetch(request) {
+    this.inFlight = (this.inFlight || 0) + 1;
+    this.lastActivity = Date.now();
+    try {
+      await this.boot();
+      return await handleAsNodeRequest(PORT, request);
+    } finally {
+      this.inFlight -= 1;
+      this.lastActivity = Date.now();
+      const armAt = alarmArmAt({ idleMs: this.idleMs(), alarmAt: this.alarmAt, now: Date.now() });
+      if (armAt) {
+        this.alarmAt = armAt;
+        // Storage alarm is the only timer used: it wakes the DO once,
+        // after the idle window, instead of a setInterval pinning it.
+        await this.ctx.storage.setAlarm(armAt).catch(() => {});
+      }
+    }
+  }
+
+  // Idle disconnect: after BACKEND_IDLE_DISCONNECT_MS with no request in
+  // flight, close the Mongo pool so no outbound socket/heartbeat holds
+  // this DO awake; it can then evict like the hibernating comment/watch
+  // Workers. Express stays bound (EADDRINUSE reuse path in boot()); the
+  // next Mongo-backed request reconnects via app.js middleware. If a
+  // request is running or activity is newer than the alarm, reschedule —
+  // never disconnect under live work.
+  async alarm() {
+    this.alarmAt = null;
+    const idleMs = this.idleMs();
+    const decision = alarmDecision({
+      idleMs,
+      inFlight: this.inFlight || 0,
+      lastActivity: this.lastActivity || 0,
+      now: Date.now(),
+    });
+    if (decision.action === 'reschedule') {
+      this.alarmAt = Date.now() + decision.inMs;
+      await this.ctx.storage.setAlarm(this.alarmAt).catch(() => {});
+      return;
+    }
+    if (decision.action !== 'disconnect') return;
+    try {
+      const { disconnectDB, isDBConnected } = await import('./src/config/db.js');
+      if (isDBConnected()) {
+        await disconnectDB();
+        console.log('idle disconnect: Mongo pool closed after', idleMs, 'ms idle');
+      }
+    } catch (err) {
+      console.error('idle disconnect failed:', err.message);
+    }
+  }
 }
 
 const backend = (env) =>
@@ -68,8 +124,40 @@ const backend = (env) =>
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
+// DO duration fix (2026-12-26): answer the two probe paths in the outer
+// Worker so health checks / root hits never wake the Durable Object at
+// all. Responses are byte-identical to the Express routes in src/app.js
+// (GET / -> "API running", GET /health -> {"status":"ok",...}); every
+// other path, method, and header goes to the DO exactly as before.
+const PROBE_CORS_ORIGINS = new Set([
+  'https://tenzoraonline.cv', 'https://www.tenzoraonline.cv',
+  'https://tenzoraa.pages.dev', 'https://tenzora.top',
+  'https://www.tenzora.top', 'https://tenzora.pages.dev',
+  'https://anixo.pages.dev',
+]);
+function probeResponse(request) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return null;
+  const { pathname } = new URL(request.url);
+  if (pathname !== '/' && pathname !== '/health') return null;
+  const headers = { 'Cache-Control': 'no-store' };
+  const origin = request.headers.get('Origin');
+  if (origin && PROBE_CORS_ORIGINS.has(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
+    headers.Vary = 'Origin';
+  }
+  const body = pathname === '/'
+    ? 'API running'
+    : JSON.stringify({ status: 'ok', service: 'backend-core', preview: false });
+  headers['Content-Type'] = pathname === '/'
+    ? 'text/html; charset=utf-8'
+    : 'application/json; charset=utf-8';
+  return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers });
+}
+
+
 export default {
-  fetch: (request, env) => backend(env).fetch(request),
+  fetch: (request, env) => probeResponse(request) || backend(env).fetch(request),
   async scheduled(event, env, ctx) {
     const path = event.cron === '*/10 * * * *'
       ? '/ai-bot/cron/reply'
