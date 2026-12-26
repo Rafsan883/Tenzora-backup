@@ -29,7 +29,7 @@
 
 **TenZora** is a fast, premium anime discovery and watching platform built with React 19 + Vite on Cloudflare Pages, with backend services running on Cloudflare Workers and user data in MongoDB Atlas. It combines AniList metadata, TMDB artwork, a server-rendered SEO catalog in Cloudflare D1, real-time community features, AI recommendations, and a gamified Mana/rank system — all designed to run on free tiers without sacrificing speed or reliability.
 
-Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, made SEO fully automatic, ported comments and Watch Together to native WebSocket hibernation, and moved the production repository to `Rafsan883/Tenzora-backup` (live on `tenzoraonline.cv`).
+Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, made SEO fully automatic, and ported comments and Watch Together to native WebSocket hibernation (live on `tenzoraonline.cv`).
 
 ---
 
