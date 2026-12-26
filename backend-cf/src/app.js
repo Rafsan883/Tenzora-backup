@@ -23,7 +23,6 @@ import axios from 'axios';
 import { errorHandler, notFound } from './middleware/errorMiddleware.js';
 import process from 'node:process';
 import connectDB from './config/db.js';
-import { needsMongo } from './utils/idleDisconnect.js';
 
 const app = express();
 axios.defaults.timeout = 15000;
@@ -45,13 +44,7 @@ app.use((req, res, next) => {
 app.use(async (req, res, next) => {
     // Metadata list/schedule requests are provider-backed and must remain
     // available even when the small Mongo deployment is unavailable.
-    // DO duration fix (2026-12-26): routes that never touch Mongoose
-    // (/, /health, /api/anime*, /api/proxy*, /api/analytics*) also skip the
-    // connect, so a health/proxy/analytics hit cannot warm the Mongo pool
-    // and hold the Durable Object awake. Every Mongo-backed route (auth,
-    // users, watchlist, progress, mana, community, internal comments,
-    // auto-comment, seo catalog, ai, support) connects first, unchanged.
-    if (!needsMongo(req.path)) return next();
+    if (req.path === '/api/anime' || req.path.startsWith('/api/anime/')) return next();
     try {
         await connectDB(req.env || process.env);
         next();
@@ -95,11 +88,7 @@ app.set('trust proxy', 1);
 // Rate limiting is created once at module initialization. Creating an
 // express-rate-limit instance inside a request handler is rejected by newer
 // versions and causes noisy errors on metadata/catalog requests.
-// DO duration fix (2026-12-26): on Cloudflare this limiter is skipped for
-// every request (below), so do not even create it there — its MemoryStore
-// setInterval is one more timer that can hold the Durable Object awake.
-// Auth/AI limiters stay: they actively protect login/AI routes.
-const apiLimiter = process.env.CF_WORKER === 'true' ? null : rateLimit({
+const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 3000,
   skip: (req) => process.env.NODE_ENV !== 'production' || req.ip === '::1' || req.ip === '127.0.0.1',
