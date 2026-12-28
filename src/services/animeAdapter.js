@@ -107,15 +107,15 @@ const ANILIST_DETAIL_QUERY = `
           relationType(version: 2)
           node {
             id idMal title { romaji english native }
-            coverImage { large } format type status
-            episodes seasonYear
+            coverImage { large } bannerImage format type status
+            episodes seasonYear startDate { year month day }
             relations {
               edges {
                 relationType(version: 2)
                 node {
                   id idMal title { romaji english native }
-                  coverImage { large } format type status
-                  episodes seasonYear
+                  coverImage { large } bannerImage format type status
+                  episodes seasonYear startDate { year month day }
                 }
               }
             }

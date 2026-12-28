@@ -31,6 +31,7 @@ import WatchTogetherSidebar from "../components/watch/WatchTogetherSidebar";
 import ScheduleRoomModal from "../components/watch/ScheduleRoomModal";
 import EpisodeSidebar from "../components/watch/EpisodeSidebar";
 import SeasonsSection from "../components/watch/SeasonsSection";
+import { useWatchOrder } from "../hooks/useWatchOrder";
 import AnimeDetailsSection from "../components/watch/AnimeDetailsSection";
 import CharactersSection from "../components/watch/CharactersSection";
 import CustomCommentSection from "../components/watch/CommentSection";
@@ -875,102 +876,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   const skipTimes = useAniSkip(anime?.idMal, activeEpisode, 0);
 
-  const [stableSeasons, setStableSeasons] = useState([]);
-
-  useEffect(() => {
-    if (!anime) return;
-
-    setTimeout(() => {
-      setStableSeasons(prev => {
-        const isAlreadyInList = prev.some(s => s.id === anime.id || (s.slug && anime.slug && s.slug === anime.slug));
-
-        if (isAlreadyInList) {
-          return prev.map(s => ({
-            ...s,
-            isActive: (s.id === anime.id || (s.slug && anime.slug && s.slug === anime.slug))
-          }));
-        }
-
-
-        // Fallback: AniList Relations
-        const items = [{
-          ...anime,
-          isActive: true,
-          relationToMain: 'CURRENT'
-        }];
-
-        if (anime.relations?.edges) {
-          anime.relations.edges.forEach(edge => {
-            const allowedFormats = ["TV", "TV_SHORT", "MOVIE", "SPECIAL", "OVA", "ONA"];
-            if (allowedFormats.includes(edge.node?.format)) {
-              items.push({
-                ...edge.node,
-                isActive: false,
-                relationToMain: edge.relationType
-              });
-            }
-          });
-        }
-
-        const uniqueMap = new Map();
-        items.forEach(item => {
-          if (!uniqueMap.has(item.id)) {
-            uniqueMap.set(item.id, item);
-          } else {
-            if (item.isActive) {
-              const existing = uniqueMap.get(item.id);
-              existing.isActive = true;
-              existing.relationToMain = 'CURRENT';
-              uniqueMap.set(item.id, existing);
-            }
-          }
-        });
-
-        const uniqueItems = Array.from(uniqueMap.values()).filter(item => {
-          // 1. Always keep the current active anime
-          if (item.isActive) return true;
-
-          // 2. Only allow specific relation types that define related media
-          const allowedRelations = ['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'ALTERNATIVE', 'SPIN_OFF', 'SUMMARY'];
-          if (!allowedRelations.includes(item.relationToMain)) return false;
-
-          // 3. Strict Title Check: Ensure it belongs to the same franchise
-          // (Prevents "Dragon Ball" showing up in "One Piece" due to crossovers)
-          const mainTitle = getTitle(anime.title).split(' ')[0].toLowerCase(); // e.g., "one"
-          const itemTitle = getTitle(item.title).toLowerCase();
-
-          // Keep if it contains the first word of the main title OR it's a direct sequel/prequel/parent
-          const isCoreRelation = ['PREQUEL', 'SEQUEL', 'PARENT'].includes(item.relationToMain);
-          const isSimilarTitle = itemTitle.includes(mainTitle);
-
-          return isCoreRelation || isSimilarTitle;
-        });
-
-        uniqueItems.sort((a, b) => {
-          const aMain = ['PREQUEL', 'SEQUEL', 'PARENT', 'CURRENT'].includes(a.relationToMain) || (!a.relationToMain && ['TV'].includes(a.format)) ? 0 : 1;
-          const bMain = ['PREQUEL', 'SEQUEL', 'PARENT', 'CURRENT'].includes(b.relationToMain) || (!b.relationToMain && ['TV'].includes(b.format)) ? 0 : 1;
-
-          if (aMain !== bMain) return aMain - bMain;
-
-          const aY = a.startDate?.year || 9999;
-          const bY = b.startDate?.year || 9999;
-          if (aY !== bY) return aY - bY;
-          const aM = a.startDate?.month || 12;
-          const bM = b.startDate?.month || 12;
-          if (aM !== bM) return aM - bM;
-          const aD = a.startDate?.day || 31;
-          const bD = b.startDate?.day || 31;
-          return aD - bD;
-        });
-
-        return uniqueItems;
-      });
-    }, 0);
-  }, [anime, getTitle]);
-
-
-
-
+  const stableSeasons = useWatchOrder(anime);
 
   // Watchlist handlers are now in the useWatchlist hook
 
@@ -1286,6 +1192,11 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
           />
         )}
 
+        {/* Watch Order / Seasons — full franchise chain above comments */}
+        {!isFocusMode && (
+          <SeasonsSection stableSeasons={stableSeasons} getTitle={getTitle} />
+        )}
+
         {/* Characters + Comments */}
         {!isFocusMode && !wtRoom && (
           <section className="py-16 border-t border-white/15 space-y-20 animate-in fade-in duration-1000">
@@ -1305,9 +1216,6 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
               relations={relations}
               recommendations={recommendations}
             />
-
-            {/* Seasons (Moved here below Comments) */}
-            <SeasonsSection stableSeasons={stableSeasons} getTitle={getTitle} />
 
             {/* Recommendations Section */}
             {recommendations && recommendations.length > 0 && (

@@ -12,6 +12,8 @@ import { useAuth } from "../hooks/useAuth";
 import { addToWatchlist, removeFromWatchlist, getWatchlist } from "../services/watchlistService";
 import { useEffect } from "react";
 import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData } from "../utils/seo";
+import SeasonsSection from "../components/watch/SeasonsSection";
+import { useWatchOrder } from "../hooks/useWatchOrder";
 
 export default function AnimeDetails({ resolvedCatalog = null }) {
   const { id: routeId } = useParams();
@@ -77,6 +79,8 @@ export default function AnimeDetails({ resolvedCatalog = null }) {
     queryFn: () => getAnimeDetails(Number(id), isMal),
     enabled: !!id,
   });
+
+  const watchOrder = useWatchOrder(anime);
 
   // --- DYNAMIC SEO & MALSYNC ---
   useEffect(() => {
@@ -296,6 +300,10 @@ export default function AnimeDetails({ resolvedCatalog = null }) {
             </div>
           </div>
         </div>
+      </div>
+      {/* Watch Order / Seasons — full franchise chain */}
+      <div className="max-w-[1720px] mx-auto px-2 md:px-4 w-full">
+        <SeasonsSection stableSeasons={watchOrder} getTitle={getTitle} />
       </div>
       <Footer />
     </div>
