@@ -13,7 +13,7 @@ const FRONTEND_OVERLAPS = ['/settings', '/watchlist', '/notifications', '/commun
 // /api/for-you is the KV-backed For You row (2026-12-10); proxying it
 // 503'd because it was classified as a metadata API route.
 // /api/tmdb/* routes resolve AniZip episodes and TMDB read calls at the edge.
-const LOCAL_FUNCTION_PATHS = ['/api/for-you'];
+const LOCAL_FUNCTION_PATHS = ['/api/for-you', '/api/watch-order'];
 const LOCAL_FUNCTION_PREFIXES = ['/api/tmdb/'];
 
 function shouldProxy(request, pathname) {

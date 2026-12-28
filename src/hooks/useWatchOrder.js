@@ -26,7 +26,7 @@ import {
 //   on 429/5xx/network honouring Retry-After.
 // - Progressive: onProgress fires after every batch with the
 //   best-so-far edges; a failed batch never discards collected edges.
-// - Cache v3: complete non-trivial chains 7 days; partial/empty at
+// - Cache v4 (v3 entries may be poisoned by the pre-server era): complete non-trivial chains 7 days; partial/empty at
 //   most 1 hour; incomplete-with-nothing is never cached. Cached
 //   edges are always merged with fresh seed edges, and seed entries
 //   missing from a complete cache trigger a refresh.
@@ -34,13 +34,17 @@ import {
 // - If AniList yields nothing and a MAL id is known, one Jikan
 //   /anime/{id}/full request supplies 1-level relations (the adapter
 //   already uses Jikan; no BFS over Jikan — quota).
+// Server-first (2026-12-28): GET /api/watch-order (Pages Function)
+// does the BFS at the edge — AniList 403s many viewer IPs and Jikan
+// times out from the browser, which hid the strip live. The browser
+// BFS below is now only a fallback when the server returns nothing.
 // Quota: ceil(franchiseNodes/12) AniList requests per uncached
 // franchise (One Piece-scale ~90 nodes ≈ 8, Dragon Ball ≈ 5,
 // AoT ≈ 3, small ≈ 1), then cached 7 days per entry id.
 const ANILIST_GQL = "https://graphql.anilist.co";
 const JIKAN_API = "https://api.jikan.moe/v4";
 const ANIZIP_API = "https://api.ani.zip/mappings";
-export const WATCH_ORDER_CACHE_PREFIX = "tenzora_watch_order_v3_";
+export const WATCH_ORDER_CACHE_PREFIX = "tenzora_watch_order_v4_";
 const CACHE_TTL_COMPLETE = 7 * 24 * 60 * 60 * 1000;
 const CACHE_TTL_PARTIAL = 60 * 60 * 1000;
 export const BFS_BATCH_SIZE = 12;
@@ -286,6 +290,43 @@ const validId = (v) => {
   return Number.isInteger(n) && n > 0 ? n : null;
 };
 
+
+/**
+ * Same-origin server Watch Order (functions/api/watch-order.js).
+ * Returns {edges, complete, source} or null when the server has
+ * nothing (empty/error/timeout) — the caller then runs browser BFS.
+ */
+async function fetchServerEdges(startId, malId, ctx, options) {
+  if (!startId && !malId) return null;
+  const params = new URLSearchParams();
+  if (startId) params.set("anilist_id", String(startId));
+  if (malId) params.set("mal_id", String(malId));
+  const base = options.serverUrl || "/api/watch-order";
+  const controller = new AbortController();
+  const onAbort = () => controller.abort(ctx.signal?.reason);
+  if (ctx.signal?.aborted) throw ctx.signal.reason || new Error("aborted");
+  ctx.signal?.addEventListener?.("abort", onAbort, { once: true });
+  const timer = setTimeout(() => controller.abort(new Error("watch-order server timeout")),
+    options.serverTimeoutMs ?? 25000);
+  try {
+    const res = await ctx.fetchImpl(`${base}?${params}`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+    });
+    if (!res?.ok) return null;
+    const json = await res.json().catch(() => null);
+    const edges = (json?.edges || []).filter((e) => isWatchOrderEdge(e) && e.node.id != null);
+    if (!edges.length) return null;
+    return { edges, complete: !!json.complete, source: json.source || "server" };
+  } catch (err) {
+    if (isAbort(err, ctx.signal)) throw err;
+    return null;
+  } finally {
+    clearTimeout(timer);
+    ctx.signal?.removeEventListener?.("abort", onAbort);
+  }
+}
+
 /**
  * Collect every reachable watch-order relation edge for `anime`.
  * Never throws for network/HTTP failures (only aborts): partial
@@ -354,6 +395,28 @@ export async function collectFranchiseEdges(anime, signal, options = {}) {
     });
     if (cached.complete && !seedHasNew) {
       return { edges: snapshot(), complete: true, failedIds: [], requests: 0, fromCache: true, truncated: false };
+    }
+  }
+
+  // ── Server-first: same-origin Pages Function BFS (AniList ->
+  // Kitsu -> Jikan at the edge, KV-cached). Browser BFS below runs
+  // only when the server returns nothing. ──
+  if (options.server !== false && !signal?.aborted) {
+    const server = await fetchServerEdges(startId, malId, ctx, options);
+    if (server) {
+      addEdges(server.edges);
+      const nodes = uniqueNodeCount();
+      if (nodes >= 1) {
+        progress(server.complete);
+        if (cacheKey && !(priorCompleteCache && !server.complete)) {
+          writeCache(cacheKey, snapshot(), server.complete);
+        }
+        return {
+          edges: snapshot(), complete: server.complete, failedIds: [],
+          requests: ctx.stats.requests, fromCache: false, truncated: false,
+          source: server.source,
+        };
+      }
     }
   }
 
