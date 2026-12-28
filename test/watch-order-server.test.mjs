@@ -33,9 +33,12 @@ function mockD1(rows = []) {
           queries.push({ sql, binds });
           return {
             all: async () => ({
-              results: rows.filter((r) =>
-                [r.provider_anilist, r.provider_mal, r.provider_kitsu]
-                  .some((v) => v != null && binds.includes(String(v)))),
+              results: rows.filter((r) => {
+                const col = /WHERE (provider_\w+) = \?/.exec(sql)?.[1];
+                if (col) return r[col] != null && binds.includes(String(r[col]));
+                return [r.provider_anilist, r.provider_mal, r.provider_kitsu, r.title_english, r.title_romaji]
+                  .some((v) => v != null && binds.includes(String(v)));
+              }),
             }),
             first: async () => rows[0] || null,
           };
@@ -338,6 +341,40 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
     next: async () => new Response('local'),
   });
   ok(res2.status === 503, 'middleware other /api still proxied');
+}
+
+
+// ── 10. Entry-shape repair: MAL id sent as anilist_id (AoT S2/S3, SDS)
+{
+  const calls = [];
+  const graph = new Map([
+    [900, [{ role: 'prequel', dest: 901, subtype: 'TV', year: 2013, title: 'AoT S1' },
+           { role: 'sequel', dest: 902, subtype: 'TV', year: 2018, title: 'AoT S3' }]],
+    [901, [{ role: 'sequel', dest: 900, subtype: 'TV', year: 2017, title: 'AoT S2' }]],
+    [902, [{ role: 'prequel', dest: 900, subtype: 'TV', year: 2017, title: 'AoT S2' }]],
+  ]);
+  const d1 = mockD1([d1Row(20958, 25777, 900, 'Attack on Titan Season 2'),
+                     d1Row(16498, 16498, 901, 'Attack on Titan'),
+                     d1Row(99147, 38524, 902, 'Attack on Titan Season 3')]);
+  const fetchImpl = router({ kitsu: kitsuFetch(graph, calls), anizip: anizipFetch(calls) }, calls);
+  for (const qs of ['anilist_id=25777', 'anilist_id=38524', 'title=' + encodeURIComponent('Attack on Titan Season 2')]) {
+    const out = await body(await handleWatchOrder({
+      request: req(qs), env: { ANIKO_CACHE: mockKV(), DB: d1 }, fetchImpl,
+    }));
+    ok(out.edges.length >= 2, 'entry-shape ' + qs + ' edges=' + out.edges.length);
+  }
+  // Blind reinterpret, no D1 row: kitsu mapping from MAL + Jikan
+  const calls2 = [];
+  const fetch2 = router({
+    kitsu: async (u) => String(u).includes('/mappings')
+      ? resp(200, { data: [{ relationships: { item: { data: { type: 'anime', id: '900' } } } }] })
+      : kitsuFetch(graph, calls2)(u),
+    anizip: anizipFetch(calls2),
+  }, calls2);
+  const out2 = await body(await handleWatchOrder({
+    request: req('anilist_id=23755'), env: { ANIKO_CACHE: mockKV(), DB: mockD1([]) }, fetchImpl: fetch2,
+  }));
+  ok(out2.edges.length >= 2, 'blind MAL reinterpret edges=' + out2.edges.length);
 }
 
 console.log(`pass=${pass} fail=${fail}`);

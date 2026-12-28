@@ -300,6 +300,7 @@ function rowNode(row) {
 async function resolveStartFromD1(env, ids) {
   const clauses = [];
   const binds = [];
+  if (ids.title) { clauses.push('LOWER(title_english) = LOWER(?) OR LOWER(title_romaji) = LOWER(?)'); binds.push(ids.title, ids.title); }
   if (ids.anilist) { clauses.push('provider_anilist = ?'); binds.push(String(ids.anilist)); }
   if (ids.mal) { clauses.push('provider_mal = ?'); binds.push(String(ids.mal)); }
   if (ids.kitsu) { clauses.push('provider_kitsu = ?'); binds.push(String(ids.kitsu)); }
@@ -568,12 +569,13 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
       anilist: validId(url.searchParams.get('anilist_id')),
       mal: validId(url.searchParams.get('mal_id')),
       kitsu: validId(url.searchParams.get('kitsu_id')),
+      title: (url.searchParams.get('title') || '').slice(0, 160) || null,
     };
-    if (!ids.anilist && !ids.mal && !ids.kitsu) return json({ ...EMPTY });
+    if (!ids.anilist && !ids.mal && !ids.kitsu && !ids.title) return json({ ...EMPTY });
 
     const kv = env?.ANIKO_CACHE && typeof env.ANIKO_CACHE.get === 'function' ? env.ANIKO_CACHE : null;
     const cacheKey = WATCH_ORDER_KV_PREFIX
-      + (ids.anilist ? `al:${ids.anilist}` : ids.mal ? `mal:${ids.mal}` : `kitsu:${ids.kitsu}`);
+      + (ids.anilist ? `al:${ids.anilist}` : ids.mal ? `mal:${ids.mal}` : ids.kitsu ? `kitsu:${ids.kitsu}` : `title:${ids.title.toLowerCase()}`);
     if (kv) {
       try {
         const raw = await kv.get(cacheKey);
@@ -593,6 +595,28 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
 
     // Resolve the start entry: D1 first (free, same account), then
     // ani.zip for whatever provider ids are still missing.
+    // Entry-shape repair: catalog/search cards sometimes carry a MAL
+    // (or Kitsu) id in the route without ?mal=true, so the frontend
+    // sends it as anilist_id (AoT S2 25777, S3 38524, Seven Deadly
+    // Sins 23755 live repro: anilist_id -> 0 edges, mal_id -> full
+    // chain). Probe D1 per column; if the number only exists under a
+    // different provider column, reinterpret it as that provider.
+    const single = [ids.anilist, ids.mal, ids.kitsu].filter(Boolean);
+    if (single.length === 1) {
+      const num = String(single[0]);
+      const cols = [['provider_anilist','anilist'],['provider_mal','mal'],['provider_kitsu','kitsu']];
+      const hits = [];
+      for (const [col, key] of cols) {
+        const rows = await d1Query(env, `SELECT ${D1_COLUMNS} FROM anime WHERE ${col} = ? LIMIT 1`, [num]);
+        if (rows?.[0]) hits.push([key, rows[0]]);
+      }
+      const claimed = ids.anilist ? 'anilist' : ids.mal ? 'mal' : 'kitsu';
+      if (hits.length && !hits.some(([k]) => k === claimed)) {
+        const [key] = hits[0];
+        ids.anilist = ids.mal = ids.kitsu = null;
+        ids[key] = single[0];
+      }
+    }
     const d1Start = await resolveStartFromD1(env, ids);
     if (d1Start) {
       collector.addNode(d1Start);
@@ -630,6 +654,20 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
       const r = await kitsuBfs(ctx, ids.kitsu, collector);
       if (collector.edges.size > before || r.complete) sources.push('kitsu');
       complete = complete || r.complete;
+    }
+    if (collector.edges.size === 0 && single.length === 1 && !ids.mal) {
+      // D1 had no row (or no D1): try the same number as MAL id —
+      // Kitsu mapping + Jikan can still produce the chain.
+      const altMal = single[0];
+      const altKitsu = await kitsuIdFromMal(ctx, altMal);
+      if (altKitsu && altKitsu !== ids.kitsu) {
+        const r = await kitsuBfs(ctx, altKitsu, collector);
+        if (collector.edges.size > 0) { sources.push('kitsu'); complete = complete || r.complete; startKeys.add(`mal:${altMal}`); startKeys.add(`kitsu:${altKitsu}`); }
+      }
+      if (collector.edges.size === 0) {
+        const added = await jikanEdges(ctx, altMal, collector);
+        if (added > 0) { sources.push('jikan'); startKeys.add(`mal:${altMal}`); }
+      }
     }
     if (collector.edges.size === 0 && ids.mal) {
       const added = await jikanEdges(ctx, ids.mal, collector);

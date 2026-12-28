@@ -296,11 +296,13 @@ const validId = (v) => {
  * Returns {edges, complete, source} or null when the server has
  * nothing (empty/error/timeout) — the caller then runs browser BFS.
  */
-async function fetchServerEdges(startId, malId, ctx, options) {
-  if (!startId && !malId) return null;
+async function fetchServerEdges(startId, malId, ctx, options, extra = {}) {
+  if (!startId && !malId && !extra.kitsuId && !extra.title) return null;
   const params = new URLSearchParams();
   if (startId) params.set("anilist_id", String(startId));
   if (malId) params.set("mal_id", String(malId));
+  if (extra.kitsuId) params.set("kitsu_id", String(extra.kitsuId));
+  if (extra.title) params.set("title", extra.title);
   const base = options.serverUrl || "/api/watch-order";
   const controller = new AbortController();
   const onAbort = () => controller.abort(ctx.signal?.reason);
@@ -402,7 +404,10 @@ export async function collectFranchiseEdges(anime, signal, options = {}) {
   // Kitsu -> Jikan at the edge, KV-cached). Browser BFS below runs
   // only when the server returns nothing. ──
   if (options.server !== false && !signal?.aborted) {
-    const server = await fetchServerEdges(startId, malId, ctx, options);
+    const server = await fetchServerEdges(startId, malId, ctx, options, {
+      kitsuId: validId(anime?.kitsuId),
+      title: anime?.title?.english || anime?.title?.romaji || (typeof anime?.title === "string" ? anime.title : null),
+    });
     if (server) {
       addEdges(server.edges);
       const nodes = uniqueNodeCount();
