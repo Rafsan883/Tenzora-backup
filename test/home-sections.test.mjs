@@ -76,3 +76,21 @@ test('unknown section => empty fail-soft', async () => {
   const res = await onRequestGet({ request: req('nope'), env: {}, waitUntil: () => {} });
   assert.deepEqual((await res.json()).media, []);
 });
+
+import { onRequestPost } from '../functions/api/home-sections.js';
+const postReq = (s, body) => new Request(`https://x/api/home-sections?section=${s}`, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } });
+
+test('client seed fills empty KV, then GET serves it', async () => {
+  const env = { ANIKO_CACHE: kv() };
+  const r = await onRequestPost({ request: postReq('trending', { media }), env });
+  assert.equal((await r.json()).seeded, true);
+  const g = await onRequestGet({ request: req('trending'), env, waitUntil: () => {} });
+  assert.equal((await g.json()).media.length, 1);
+});
+
+test('seed rejected when KV fresh (anti-churn) and when empty', async () => {
+  const env = { ANIKO_CACHE: kv({ 'home:v1:trending': JSON.stringify({ fetchedAt: Date.now(), media }) }) };
+  assert.equal((await (await onRequestPost({ request: postReq('trending', { media }), env })).json()).seeded, false);
+  const env2 = { ANIKO_CACHE: kv() };
+  assert.equal((await (await onRequestPost({ request: postReq('trending', { media: [] }), env: env2 })).json()).success, false);
+});

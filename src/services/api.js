@@ -798,6 +798,12 @@ export async function fetchAnimeLogo(anilistId, title, lang = "en", meta = {}) {
 // Server-side KV cache for home rows (/api/home-sections Pages Function).
 // One upstream fetch serves everyone; empty/failure => null => caller
 // falls back to the existing browser AniList/Jikan path.
+
+function seedHomeSection(name, res) {
+  if (!res?.media?.length) return;
+  axios.post(`/api/home-sections?section=${name}`, { media: res.media, pageInfo: res.pageInfo }, { timeout: 8000 }).catch(() => {});
+}
+
 async function fetchHomeSection(name, signal) {
   try {
     const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 8000, signal });
@@ -818,6 +824,7 @@ export async function getTrendingAnime(page = 1, signal) {
     }, signal);
   if (anilistRes?.media?.length > 0) {
     cache.set(cacheKey, anilistRes, CACHE_TTL.TRENDING);
+    seedHomeSection("trending", anilistRes);
     return anilistRes;
   }
 
@@ -853,6 +860,7 @@ export async function getTopMovies(page = 1) {
     const anilistRes = await fetchFromAniList(TOP_MOVIES_QUERY, { page });
     if (anilistRes?.media?.length > 0) {
       cache.set(cacheKey, anilistRes, CACHE_TTL.TRENDING); // Share TTL with trending
+      seedHomeSection("top-movies", anilistRes);
       return anilistRes;
     }
   } catch (error) {
@@ -873,6 +881,7 @@ export async function getPopularAnime(page = 1, signal) {
     }, signal);
   if (anilistRes?.media?.length > 0) {
     cache.set(cacheKey, anilistRes, CACHE_TTL.POPULAR);
+    seedHomeSection("popular", anilistRes);
     return anilistRes;
   }
 
@@ -894,6 +903,7 @@ export async function getUpcomingAnime(page = 1, signal) {
   }, signal);
   if (anilistRes?.media?.length > 0) {
     cache.set(cacheKey, anilistRes, CACHE_TTL.TRENDING); // Share TTL with trending
+    seedHomeSection("upcoming", anilistRes);
     return anilistRes;
   }
 
@@ -921,6 +931,7 @@ export async function getNewReleases(page = 1, signal) {
     }, signal);
   if (anilistRes?.media?.length > 0) {
     cache.set(cacheKey, anilistRes, CACHE_TTL.TRENDING); // Similar TTL as trending
+    seedHomeSection("new", anilistRes);
     return anilistRes;
   }
 
@@ -943,6 +954,7 @@ export async function getJustCompletedAnime(page = 1, signal) {
   }, signal);
   if (anilistRes?.media?.length > 0) {
     cache.set(cacheKey, anilistRes, CACHE_TTL.POPULAR);
+    seedHomeSection("completed", anilistRes);
     return anilistRes;
   }
 

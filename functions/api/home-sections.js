@@ -158,3 +158,28 @@ export async function onRequestGet({ request, env, waitUntil }) {
     return json({ success: false, media: [] }, 0);
   }
 }
+
+// Client-seeded KV: server-side AniList/Jikan are blocked from Cloudflare
+// (verified live 2026-12-28), so a visitor whose browser fetch succeeded
+// seeds the last-good blob for everyone else. Only accepted when KV is
+// missing or older than half the section TTL (anti-churn).
+export async function onRequestPost({ request, env }) {
+  const name = new URL(request.url).searchParams.get('section');
+  const section = SECTIONS[name];
+  if (!section || !env.ANIKO_CACHE) return json({ success: false }, 0);
+  try {
+    const body = await request.json();
+    const media = cleanMedia(body?.media).filter(a => Number.isFinite(Number(a.id))).slice(0, 30);
+    if (!media.length) return json({ success: false }, 0);
+    const raw = await env.ANIKO_CACHE.get(`home:v1:${name}`);
+    const cached = raw ? JSON.parse(raw) : null;
+    const age = cached ? (Date.now() - cached.fetchedAt) / 1000 : Infinity;
+    if (cached?.media?.length && age < section.ttl / 2) return json({ success: true, seeded: false }, 0);
+    await env.ANIKO_CACHE.put(`home:v1:${name}`,
+      JSON.stringify({ fetchedAt: Date.now(), media, pageInfo: body.pageInfo || { total: media.length } }),
+      { expirationTtl: 7 * 24 * 3600 });
+    return json({ success: true, seeded: true }, 0);
+  } catch {
+    return json({ success: false }, 0);
+  }
+}
