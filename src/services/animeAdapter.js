@@ -168,7 +168,9 @@ async function fetchFromWorkerMetadata(id, isMal, base, signal) {
     signal,
   });
   const returnedId = isMal ? Number(data?.idMal) : Number(data?.id);
-  if (returnedId !== id || !data?.title || data.error) return null;
+  // Route ids arrive as strings (/watch/21) — compare numerically or
+  // the worker metadata source could never win on direct routes.
+  if (returnedId !== Number(id) || !data?.title || data.error) return null;
   const media = processAniListMedia(data);
   return { ...media, id: isMal ? id : Number(data.id), anilistId: Number(data.anilistId || data.id), isMAL: isMal };
 }
@@ -292,7 +294,8 @@ async function fetchFromKitsu(id, isMal = false) {
 
     if (kitsuData) {
       console.info('[Adapter] ✅ Source 3 (Kitsu) succeeded');
-      return transformKitsuToStandard(kitsuData, id, isMal);
+      const _map = isMal ? null : await resolveIds(id).catch(() => null);
+      return transformKitsuToStandard(kitsuData, id, isMal, isMal ? id : _map?.malId);
     }
   } catch (err) {
     console.warn('[Adapter] Kitsu source failed:', err.message);
@@ -424,13 +427,13 @@ function transformJikanToStandard(item) {
   };
 }
 
-function transformKitsuToStandard(item, originalId, isMal) {
+function transformKitsuToStandard(item, originalId, isMal, malId = null) {
   if (!item?.attributes) return null;
   const a = item.attributes;
 
   return {
     id: originalId || parseInt(item.id),
-    idMal: isMal ? originalId : null,
+    idMal: malId != null ? Number(malId) : (isMal ? Number(originalId) : null),
     isMAL: isMal,
     anilistId: !isMal ? originalId : null,
     isKitsu: true,

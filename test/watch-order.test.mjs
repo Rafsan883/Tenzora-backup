@@ -450,6 +450,65 @@ const chainAdj = (nodes) => {
   shape('bfs-fuzz-300-random-graphs', bfsFuzzFail === 0, `failures=${bfsFuzzFail}`);
 }
 
+// ── Live repro 2026-12-28: /watch/21, /watch/21175, /watch/16498 ──
+// AniList-route ids, metadata winner Kitsu (relations empty, idMal
+// null, string route id), AniList BFS blocked (403 from viewer IP).
+// Chain must still appear via ani.zip MAL resolve + Jikan fallback.
+{
+  const cases = [
+    { route: '21', mal: 21, name: 'One Piece', rels: [['Side story', 111], ['Side story', 112], ['Alternative version', 113]] },
+    { route: '21175', mal: 30694, name: 'Dragon Ball Super', rels: [['Prequel', 813], ['Sequel', 33916], ['Side story', 13109]] },
+    { route: '16498', mal: 16498, name: 'Attack on Titan', rels: [['Sequel', 25777], ['Side story', 18397]] },
+  ];
+  for (const c of cases) {
+    store.clear();
+    const urls = [];
+    const fetchImpl = async (url) => {
+      urls.push(String(url));
+      if (String(url).includes('graphql.anilist.co')) return resp(403, {});
+      if (String(url).includes('api.ani.zip')) return resp(200, { mappings: { mal_id: c.mal } });
+      if (String(url).includes('api.jikan.moe')) return resp(200, { data: { relations: c.rels.map(([relation, mal_id]) => ({ relation, entry: [{ mal_id, type: 'anime', name: 'E' + mal_id, images: { jpg: { image_url: 'x' } } }] })) } });
+      return resp(500, {});
+    };
+    const anime = { id: c.route, idMal: null, isMAL: false, anilistId: c.route, isKitsu: true,
+      title: { english: c.name }, format: 'TV', type: 'ANIME', seasonYear: 2000, relations: { edges: [] } };
+    const r = await collectFranchiseEdges(anime, undefined, { ...OPTS, fetchImpl });
+    chain = buildWatchOrder(anime, r.edges);
+    shape(`live-repro-kitsu-anilist403-${c.route}`,
+      chain.length === c.rels.length + 1 && chain.some((x) => x.isActive)
+      && urls.some((u) => u.includes('api.ani.zip')) && urls.some((u) => u.includes(`api.jikan.moe/v4/anime/${c.mal}/full`)),
+      `len=${chain.length} urls=${urls.length}`);
+  }
+  // Kitsu shape WITH idMal preserved (adapter fix): no ani.zip needed
+  store.clear();
+  const urls2 = [];
+  const fetchImpl2 = async (url) => {
+    urls2.push(String(url));
+    if (String(url).includes('graphql.anilist.co')) return resp(403, {});
+    if (String(url).includes('api.jikan.moe')) return resp(200, { data: { relations: [{ relation: 'Sequel', entry: [{ mal_id: 25777, type: 'anime', name: 'S2', images: { jpg: { image_url: 'x' } } }] }] } });
+    return resp(500, {});
+  };
+  const anime2 = { id: '16498', idMal: 16498, isMAL: false, anilistId: '16498', isKitsu: true,
+    title: { english: 'AoT' }, format: 'TV', type: 'ANIME', seasonYear: 2013, relations: { edges: [] } };
+  const r2 = await collectFranchiseEdges(anime2, undefined, { ...OPTS, fetchImpl: fetchImpl2 });
+  shape('kitsu-idmal-preserved-no-anizip',
+    buildWatchOrder(anime2, r2.edges).length === 2 && !urls2.some((u) => u.includes('ani.zip')));
+  // Cached empty (partial, fresh) must not hide Jikan fallback chain
+  store.clear();
+  store.set('tenzora_watch_order_v3_21', JSON.stringify({ at: Date.now(), complete: false, edges: [] }));
+  const fetchImpl3 = async (url) => {
+    if (String(url).includes('graphql.anilist.co')) return resp(403, {});
+    if (String(url).includes('api.ani.zip')) return resp(200, { mappings: { mal_id: 21 } });
+    if (String(url).includes('api.jikan.moe')) return resp(200, { data: { relations: [{ relation: 'Side story', entry: [{ mal_id: 111, type: 'anime', name: 'M', images: { jpg: { image_url: 'x' } } }] }] } });
+    return resp(500, {});
+  };
+  const anime3 = { id: '21', idMal: null, isMAL: false, anilistId: '21', isKitsu: true,
+    title: { english: 'One Piece' }, format: 'TV', type: 'ANIME', seasonYear: 1999, relations: { edges: [] } };
+  const r3 = await collectFranchiseEdges(anime3, undefined, { ...OPTS, fetchImpl: fetchImpl3 });
+  shape('cached-empty-does-not-hide-fallback', buildWatchOrder(anime3, r3.edges).length === 2);
+}
+
+
 console.log('\nCoverage matrix:');
 matrix.forEach((m) => console.log('  ' + m));
 console.log(`pass=${pass} fail=${fail}`);

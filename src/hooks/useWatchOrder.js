@@ -39,6 +39,7 @@ import {
 // AoT ≈ 3, small ≈ 1), then cached 7 days per entry id.
 const ANILIST_GQL = "https://graphql.anilist.co";
 const JIKAN_API = "https://api.jikan.moe/v4";
+const ANIZIP_API = "https://api.ani.zip/mappings";
 export const WATCH_ORDER_CACHE_PREFIX = "tenzora_watch_order_v3_";
 const CACHE_TTL_COMPLETE = 7 * 24 * 60 * 60 * 1000;
 const CACHE_TTL_PARTIAL = 60 * 60 * 1000;
@@ -260,6 +261,26 @@ async function fetchJikanEdges(malId, ctx) {
   return [];
 }
 
+/**
+ * Resolve AniList id -> MAL id via ani.zip (the adapter already uses
+ * it). Needed when the metadata winner is Kitsu: that shape carries
+ * relations:{edges:[]} AND idMal:null, so if AniList BFS also fails
+ * (403/429 from the viewer's IP) the Jikan fallback had no MAL id to
+ * run with and the strip stayed hidden — the live One Piece /
+ * Dragon Ball Super / Attack on Titan watch-page failure.
+ */
+async function resolveMalId(anilistId, ctx) {
+  try {
+    const res = await ctx.fetchImpl(`${ANIZIP_API}?anilist_id=${anilistId}`, { signal: ctx.signal });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return validId(data?.mappings?.mal_id || data?.mappings?.myanimelist_id);
+  } catch (err) {
+    if (isAbort(err, ctx.signal)) throw err;
+    return null;
+  }
+}
+
 const validId = (v) => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
@@ -403,9 +424,16 @@ export async function collectFranchiseEdges(anime, signal, options = {}) {
   let complete = !resolutionFailed && !truncated && failedIds.length === 0
     && !!startId && fetchedIds.has(startId);
 
-  // ── Jikan fallback: AniList gave us nothing beyond an empty seed. ──
-  if (uniqueNodeCount() === 0 && malId && !signal?.aborted) {
-    const jikanEdges = await fetchJikanEdges(malId, ctx);
+  // ── Jikan fallback: AniList gave us nothing beyond an empty seed.
+  // Kitsu-sourced objects have idMal:null — resolve it via ani.zip so
+  // this fallback can run for AniList-route entries too. ──
+  let effectiveMalId = malId;
+  if (uniqueNodeCount() === 0 && !effectiveMalId && startId && !signal?.aborted) {
+    effectiveMalId = await resolveMalId(startId, ctx);
+    if (effectiveMalId) currentKeys.add(`mal:${effectiveMalId}`);
+  }
+  if (uniqueNodeCount() === 0 && effectiveMalId && !signal?.aborted) {
+    const jikanEdges = await fetchJikanEdges(effectiveMalId, ctx);
     if (jikanEdges.length) {
       addEdges(jikanEdges);
       complete = false; // 1-level only; retry AniList on a later visit
