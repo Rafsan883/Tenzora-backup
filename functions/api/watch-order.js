@@ -32,7 +32,7 @@ const KITSU_API = 'https://kitsu.io/api/edge';
 const JIKAN_API = 'https://api.jikan.moe/v4';
 const ANIZIP_API = 'https://api.ani.zip/mappings';
 
-export const WATCH_ORDER_KV_PREFIX = 'watchorder:v1:';
+export const WATCH_ORDER_KV_PREFIX = 'watchorder:v2:';
 const KV_TTL_COMPLETE = 7 * 24 * 60 * 60;
 const KV_TTL_PARTIAL = 60 * 60;
 

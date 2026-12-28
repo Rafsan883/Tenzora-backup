@@ -143,7 +143,7 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
   const d1Edge = out.edges.find((e) => e.node.kitsuId === 100);
   ok(d1Edge.node.id === 555 && d1Edge.node.idMal === 556 && !d1Edge.node.isMAL, 'OP D1 enrich resolves linkable id');
   ok(calls.filter((u) => u.includes('/anime/12/media-relationships')).length === 5, 'OP paginated 5 pages');
-  ok(kv.puts.length === 1 && kv.puts[0].k === 'watchorder:v1:al:21'
+  ok(kv.puts.length === 1 && kv.puts[0].k === 'watchorder:v2:al:21'
     && kv.puts[0].opts.expirationTtl === 7 * 24 * 3600, 'OP KV 7d put ' + JSON.stringify(kv.puts));
   // Chain builds with current marked, strip would show
   const chain = buildWatchOrder(
@@ -234,7 +234,7 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
   const cached = { success: true, complete: true, source: 'kitsu', edges: [
     { relationType: 'SEQUEL', node: { id: 2, idMal: 2, isMAL: false, title: { english: 'B' }, coverImage: { large: 'x' }, format: 'TV', type: 'ANIME' } },
   ] };
-  const kv = mockKV({ 'watchorder:v1:al:21': JSON.stringify(cached) });
+  const kv = mockKV({ 'watchorder:v2:al:21': JSON.stringify(cached) });
   const out = await body(await handleWatchOrder({
     request: req('anilist_id=21'), env: { ANIKO_CACHE: kv },
     fetchImpl: async () => { throw new Error('upstream must not be called'); },
