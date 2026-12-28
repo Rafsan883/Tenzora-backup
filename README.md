@@ -56,6 +56,7 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 
 ### 🎬 Discovery & Watching
 - Dynamic home page: hero carousel, trending, Top Airing / Upcoming, Top Movies, New Releases, Most Viewed (Day / Week / Month), Just Completed, and a personalised **For You** row
+- Home sections served via a server-side KV cache (`/api/home-sections`, stale-while-revalidate, client-seeded). This cache is load-bearing, not optional: without it, the hero / Newest / Popular / Top Rated / Top Movies rows fetched AniList directly from the browser, so an AniList rate-limit (429) or timeout left the home page blank/black with "NO DATA AVAILABLE" and "Failed to load" sections — and the empty result overwrote the last good data, so the rows stayed empty on reload. With the KV cache, an empty or failed upstream result never overwrites good cached data, and every section stays populated even while AniList is rate-limiting
 - Per-anime faded banner artwork on home list rows (each row shows that anime's own banner)
 - **Browse** with universal search and filters: Types, 41 Genres (include/exclude), Status, Season, Year, Country, Language (Sub/Dub), Exclude-my-list, 18+ toggle — with glassmorphism dropdown panels
 - Anime details with TMDB hero backdrop/logo (animation-verified matching, so live-action adaptations never leak in), episode lists, characters, staff, relations, recommendations, and next-episode countdown timer
