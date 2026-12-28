@@ -202,7 +202,7 @@ npm run verify:seo     # SEO deployment checks
 - [x] PWA install support (manifest + service worker, standalone display)
 - [x] Episode countdown + release calendar
 - [ ] Episode spoiler shield (eye toggle: blur thumbnails & descriptions)
-- [ ] Watch order (full franchise chain with CURRENT position, remaining/upcoming)
+- [x] Watch order (full franchise chain with CURRENT position, remaining/upcoming)
 - [x] Hide filler button + filler episode marking
 - [ ] Notify Me push notifications for new episodes (Web Push, free)
 - [ ] Quick Add to watchlist from anime cards
