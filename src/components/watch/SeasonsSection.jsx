@@ -47,7 +47,7 @@ export default function SeasonsSection({ stableSeasons, getTitle }) {
  <Link
  key={`${item.isMAL ? 'mal' : 'al'}-${item.id}`}
  ref={item.isActive ? activeRef : undefined}
- to={item.isActive ? "#" : getWatchUrl(item.id, item.title)}
+ to={item.isActive ? "#" : `${getWatchUrl(item.id, item.title)}${item.isMAL ? '?mal=true' : ''}`}
  onClick={(e) => item.isActive && e.preventDefault()}
  className={`flex-shrink-0 relative group transition-all duration-500 rounded-[8px] overflow-hidden border ${item.isActive
  ? 'border-red-600 shadow-[0_0_0_1px_rgba(220,38,38,0.55)]'
