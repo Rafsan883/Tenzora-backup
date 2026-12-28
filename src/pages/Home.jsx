@@ -134,7 +134,7 @@ export default function Home() {
     queryKey: ["trending", 1],
     queryFn: async ({ signal }) => {
       const res = await getTrendingAnime(1, signal);
-      if (res?.media) setCache("trending", res);
+      if (res?.media?.length) setCache("trending", res);
       return res;
     },
     placeholderData: getCached("trending"),
@@ -146,7 +146,7 @@ export default function Home() {
     queryKey: ["popular", 1],
     queryFn: async ({ signal }) => {
       const res = await getPopularAnime(1, signal);
-      if (res?.media) setCache("popular", res);
+      if (res?.media?.length) setCache("popular", res);
       return res;
     },
     placeholderData: getCached("popular"),
@@ -158,7 +158,7 @@ export default function Home() {
     queryKey: ["newReleases", 1],
     queryFn: async ({ signal }) => {
       const res = await getNewReleases(1, signal);
-      if (res?.media) setCache("new", res);
+      if (res?.media?.length) setCache("new", res);
       return res;
     },
     placeholderData: getCached("new"),
@@ -170,7 +170,7 @@ export default function Home() {
     queryKey: ["justCompleted"],
     queryFn: async ({ signal }) => {
       const res = await getJustCompletedAnime(1, signal);
-      if (res?.media) setCache("completed", res);
+      if (res?.media?.length) setCache("completed", res);
       return res;
     },
     placeholderData: getCached("completed"),
@@ -181,7 +181,7 @@ export default function Home() {
     queryKey: ["upcoming"],
     queryFn: async ({ signal }) => {
       const res = await getUpcomingAnime(1, signal);
-      if (res?.media) setCache("upcoming", res);
+      if (res?.media?.length) setCache("upcoming", res);
       return res;
     },
     placeholderData: getCached("upcoming"),

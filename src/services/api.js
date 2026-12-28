@@ -794,7 +794,20 @@ export async function fetchAnimeLogo(anilistId, title, lang = "en", meta = {}) {
   }
 }
 
+
+// Server-side KV cache for home rows (/api/home-sections Pages Function).
+// One upstream fetch serves everyone; empty/failure => null => caller
+// falls back to the existing browser AniList/Jikan path.
+async function fetchHomeSection(name, signal) {
+  try {
+    const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 8000, signal });
+    if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length } };
+  } catch { /* fall through to direct fetch */ }
+  return null;
+}
+
 export async function getTrendingAnime(page = 1, signal) {
+  if (page === 1) { const s = await fetchHomeSection("trending", signal); if (s) return s; }
   const cacheKey = `trending_v3_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
@@ -831,6 +844,7 @@ const TOP_MOVIES_QUERY = `
 `;
 
 export async function getTopMovies(page = 1) {
+  if (page === 1) { const s = await fetchHomeSection("top-movies"); if (s) return s; }
   const cacheKey = `top_movies_v2_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
@@ -848,6 +862,7 @@ export async function getTopMovies(page = 1) {
 }
 
 export async function getPopularAnime(page = 1, signal) {
+  if (page === 1) { const s = await fetchHomeSection("popular", signal); if (s) return s; }
   const cacheKey = `popular_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
@@ -867,6 +882,7 @@ export async function getPopularAnime(page = 1, signal) {
 }
 
 export async function getUpcomingAnime(page = 1, signal) {
+  if (page === 1) { const s = await fetchHomeSection("upcoming", signal); if (s) return s; }
   const cacheKey = `upcoming_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
@@ -887,6 +903,7 @@ export async function getUpcomingAnime(page = 1, signal) {
 }
 
 export async function getNewReleases(page = 1, signal) {
+  if (page === 1) { const s = await fetchHomeSection("new", signal); if (s) return s; }
   const cacheKey = `newReleases_v3_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
@@ -914,6 +931,7 @@ export async function getNewReleases(page = 1, signal) {
 }
 
 export async function getJustCompletedAnime(page = 1, signal) {
+  if (page === 1) { const s = await fetchHomeSection("completed", signal); if (s) return s; }
   const cacheKey = `justCompleted_p${page}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
