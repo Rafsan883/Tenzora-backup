@@ -55,49 +55,78 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 ## ✨ Features
 
 ### 🎬 Discovery & Watching
-- Dynamic home page: hero carousel, trending, Top Airing / Upcoming, Top Movies, New Releases, Most Viewed (Day / Week / Month), Just Completed, and a personalised **For You** row
-- Home sections served via a server-side KV cache (`/api/home-sections`, stale-while-revalidate, client-seeded). This cache is load-bearing, not optional: without it, the hero / Newest / Popular / Top Rated / Top Movies rows fetched AniList directly from the browser, so an AniList rate-limit (429) or timeout left the home page blank/black with "NO DATA AVAILABLE" and "Failed to load" sections — and the empty result overwrote the last good data, so the rows stayed empty on reload. With the KV cache, an empty or failed upstream result never overwrites good cached data, and every section stays populated even while AniList is rate-limiting
-- Per-anime faded banner artwork on home list rows (each row shows that anime's own banner)
-- **Browse** with universal search and filters: Types, 41 Genres (include/exclude), Status, Season, Year, Country, Language (Sub/Dub), Exclude-my-list, 18+ toggle — with glassmorphism dropdown panels
-- Anime details with TMDB hero backdrop/logo (animation-verified matching, so live-action adaptations never leak in), episode lists, characters, staff, relations, recommendations, and next-episode countdown timer
-- Native HLS player with intro/outro skip, subtitle tracks, resume playback, and 12 selectable servers in two groups:
+- 🏠 Dynamic home page: hero carousel, trending, Top Airing / Upcoming, Top Movies, New Releases, Most Viewed (Day / Week / Month), Just Completed, and a personalised **For You** row
+
+- ⚡ **Every home section is served from a Cloudflare KV key/value cache** (`/api/home-sections`, stale-while-revalidate, client-seeded) — super-fast loads, even in incognito
+
+- 🛡️ **This cache is load-bearing, not optional:** without it, the hero / Newest / Popular / Top Rated / Top Movies rows fetched AniList directly from the browser, so an AniList rate-limit (429) or timeout left the home page blank/black with "NO DATA AVAILABLE" sections — and the empty result overwrote the last good data, so rows stayed empty on reload
+
+- ✅ With the KV cache, an empty or failed upstream result **never overwrites good cached data**, and every section stays populated even while AniList is rate-limiting
+
+- 📅 **Airing Schedule** — real AniList airing data per day in Asia/Dhaka time, cached in KV date-by-date; the strip rolls forward automatically, so each new day's episodes appear on their own
+
+- 🔥 **Most Viewed (Day / Week / Month)** — real AniList trending/popularity, three distinct current lists (Day = trending now, Week = trending + popularity, Month = popularity), KV-cached and auto-refreshed so the data is always real and current
+
+- 🖼️ Per-anime faded banner artwork on home list rows (each row shows that anime's own banner)
+
+- 🔎 **Browse** with universal search and filters: Types, 41 Genres (include/exclude), Status, Season, Year, Country, Language (Sub/Dub), Exclude-my-list, 18+ toggle — with glassmorphism dropdown panels
+
+- 📺 Anime details with TMDB hero backdrop/logo (animation-verified matching, so live-action adaptations never leak in), episode lists, characters, staff, relations, recommendations, and next-episode countdown timer
+
+- ▶️ Native HLS player with intro/outro skip, subtitle tracks, resume playback, and 12 selectable servers in two groups:
   - **Classic Servers:** Server 1–6
   - **Nakama Servers:** LUFFY, ZORO, SANJI, JINBE, ACE, SABO
   - A fresh episode starts on the first working server in the default chain (LUFFY → ZORO → SANJI → JINBE → ACE → Server 2 → Server 3); every server can also be picked manually and used in Watch Together
-- **Watch Together** rooms with host-synced playback, member auto-follow of host server/language, and room chat
-- Continue Watching + Watch History with exact episode and minute reached, saved server-side for logged-in users
+- 👥 **Watch Together** rooms with host-synced playback, member auto-follow of host server/language, and room chat
+
+- ⏯️ Continue Watching + Watch History with exact episode and minute reached, saved server-side for logged-in users
 
 ### 🤖 AI
-- **AI Chat** with multi-provider fallback chain (Groq → Gemini → Cloudflare Workers AI → rule-based), short replies, and anime cards for any title/genre/mood request
-- **For You** recommendations generated from the SEO catalog — zero AI cost, always fresh
+- 💬 **AI Chat** with multi-provider fallback chain (Groq → Gemini → Cloudflare Workers AI → rule-based), short replies, and anime cards for any title/genre/mood request
+
+- 🎯 **For You** recommendations generated from the SEO catalog — zero AI cost, always fresh
 
 ### 👤 Accounts & Profiles
 - Email/password signup with **mandatory email verification** (hashed single-use tokens, 24h expiry, resend cooldown, anti-enumeration), strong-password enforcement, and duplicate email/username protection
+
 - **Google sign-in** (OAuth + One Tap prompt for new visitors) and Cloudflare Turnstile bot protection
+
 - Full account area with side-scrolling tabs: Profile, Continue Watching, Bookmarks, Notifications, Stats, Import/Export, Settings
+
 - Avatar + animated frame pickers, AniList/Discord connect, title-language (EN/JP) and autoplay preferences
+
 - **Public profile** (`/user/<id>`): banner, Copy profile URL, Overview / Anime List / Activity tabs, Watching Statistics (total anime, episodes, days watched, mean score), **Genre Breakdown** (top genres ranked from your real list) and **Watchlist Distribution** — all computed from real user data
+
 - Import/Export for MAL XML, AniList, and TenZora JSON backup
 
 ### 🔮 Mana & Ranks
 - Server-side Mana economy stored on the account in MongoDB — the same balance on every device, never device-local
+
 - Earn Mana by watching (+2 per genuine 10 minutes, capped per episode/day), commenting (+5, daily cap), and daily login (+20 + streak bonus)
+
 - Atomic balance updates with an idempotency ledger, so retries, seeks, replays, or two devices can never double-award or lose Mana; legacy accounts start safely at 0
+
 - Six ranks: **Newbie → Side Character (1,000) → Casual Watcher (20,000) → Seasonal Viewer (50,000) → Certified Weeb (100,000) → Ascended Weeb (500,000)**, shown as a ladder + progress line on public and private profiles, with a "Mana & Ranks" modal and an earn-instructions popup
 
 ### 💬 Community & Real-Time
 - Episode comments with replies, votes, and realtime delivery
+
 - Live Chat and Community posts
+
 - Real-time online-users counter (admin-visible by default, configurable)
+
 - Notifications for follows, replies, and releases
 
 ### 🔍 SEO (Fully Automatic)
 - Server-rendered pages for anime, episodes, characters, genres, studios, seasons, and hubs
+
 - Cloudflare D1 catalog (9,000+ anime, 120,000+ episodes, 42,000+ characters) synced automatically: airing data every 3 hours, daily discovery, weekly reconcile, daily sitemap precompute
+
 - Self-updating sitemap (150,000+ URLs), correct 404 + noindex for fake slugs, and indexable hub pages (canonical/sitemap domain migration to `tenzoraonline.cv` is in progress)
 
 ### 🎨 UI
 - Dark, glassmorphism design with a semi-transparent blurred floating navbar, sticky home sidebar, redesigned menu/genre drawer with genre search, and mobile-first layouts tuned for phones (412px) and desktop
+
 - Maximum-quality artwork: TMDB original backdrops, responsive srcsets, AniList extraLarge covers, lazy loading
 
 ---
@@ -148,7 +177,9 @@ Render is kept only as a cold backup; no live traffic runs there.
 
 ### Prerequisites
 - **Node.js 20.19+**
+
 - A MongoDB Atlas cluster (for backend data)
+
 - API keys as needed: AniList/TMDB (frontend), Resend (verification email), Google OAuth, Cloudflare Turnstile
 
 ### Setup
@@ -186,38 +217,68 @@ npm run verify:seo     # SEO deployment checks
 
 ## 🔐 Security Notes
 - Passwords are hashed; verification/reset tokens are stored only as SHA-256 hashes and are single-use
+
 - Email verification is required before a password account becomes active; unverified accounts cannot log in
+
 - Legacy/Google accounts are never deleted by cleanup jobs; account migrations are backup-first and tested against pre-feature accounts
+
 - Rate limiting, security headers, JWT auth, and Turnstile on auth endpoints
+
 - Secrets live only in Cloudflare/Render environment settings — never in this repository
 
 ---
 
 ## 🗺️ Roadmap
 - [x] AniList/MAL import & export
+
 - [x] AI recommendations & AI chat
+
 - [x] Community, live chat & Watch Together
+
 - [x] Email verification + Google sign-in
+
 - [x] Mana & ranks economy
+
 - [x] Fully automatic SEO catalog & sitemap
+
 - [x] PWA install support (manifest + service worker, standalone display)
+
 - [x] Episode countdown + release calendar
-- [ ] Episode spoiler shield (eye toggle: blur thumbnails & descriptions)
+
 - [x] Watch order (full franchise chain with CURRENT position, remaining/upcoming)
+
 - [x] Hide filler button + filler episode marking
-- [ ] Notify Me push notifications for new episodes (Web Push, free)
-- [ ] Quick Add to watchlist from anime cards
+
 - [x] Watch-time stats surfaced on profile
-- [ ] Tier list maker with shareable image
-- [ ] Floating mini player (browse while watching; PiP exists)
-- [ ] Offline watchlist / PWA offline cache (fix service worker conflict)
-- [ ] Per-anime share button (share banner + install prompt exist)
-- [ ] RSS feed for new episodes (important)
-- [ ] Request an anime button
-- [ ] AniList cover image resizing (TMDB resizing exists)
-- [ ] Speculation Rules prerender for instant page opens
-- [ ] Licensed self-hosted streaming (R2 + adaptive HLS) for owned/licensed content
+
 - [x] Custom domain cutover (`tenzoraonline.cv` live, `tenzoraa.pages.dev` fallback)
+
+- [x] Home KV cache, Airing Schedule, Most Viewed Day/Week/Month
+
+- [ ] Episode spoiler shield (eye toggle: blur thumbnails & descriptions)
+
+- [ ] Notify Me push notifications for new episodes (Web Push, free)
+
+- [ ] Quick Add to watchlist from anime cards
+
+- [ ] Tier list maker with shareable image
+
+- [ ] Floating mini player (browse while watching; PiP exists)
+
+- [ ] Offline watchlist / PWA offline cache (fix service worker conflict)
+
+- [ ] Per-anime share button (share banner + install prompt exist)
+
+- [ ] RSS feed for new episodes (important)
+
+- [ ] Request an anime button
+
+- [ ] AniList cover image resizing (TMDB resizing exists)
+
+- [ ] Speculation Rules prerender for instant page opens
+
+- [ ] Licensed self-hosted streaming (R2 + adaptive HLS) for owned/licensed content
+
 ---
 
 ## 📜 License / Use
