@@ -275,6 +275,7 @@ const SCHEDULE_QUERY = `
           id
           title { romaji english native }
           coverImage { extraLarge large medium }
+          bannerImage
           format
           popularity
           isAdult

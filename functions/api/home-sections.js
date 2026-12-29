@@ -64,7 +64,7 @@ export const SCHEDULE_QUERY = `
       pageInfo { total hasNextPage }
       airingSchedules(airingAt_greater: $airingAt_greater, airingAt_lesser: $airingAt_lesser, sort: TIME) {
         id airingAt episode
-        media { id title { romaji english native } coverImage { extraLarge large medium } format popularity isAdult }
+        media { id title { romaji english native } coverImage { extraLarge large medium } bannerImage format popularity isAdult }
       }
     }
   }
@@ -146,10 +146,52 @@ async function fetchJikan(section, fetchImpl) {
   return { media, pageInfo: { total: media.length, hasNextPage: false } };
 }
 
+
+const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+// Jikan weekly schedules as AniList-blocked fallback. Broadcast time is JST
+// (UTC+9); site schedule days are Asia/Dhaka (UTC+6), so Dhaka time is
+// JST minus 3h. Entries are placed inside the requested day window.
+export function mapJikanSchedule(data, params) {
+  const entries = [];
+  for (const j of data || []) {
+    const m = mapJikan(j);
+    if (!m || m.isAdult) continue;
+    const t = /^([0-9]{1,2}):([0-9]{2})/.exec(j.broadcast?.time || '');
+    let offset = 12 * 3600;
+    if (t) {
+      offset = ((Number(t[1]) - 3 + 24) % 24) * 3600 + Number(t[2]) * 60;
+    }
+    entries.push({
+      id: `jikan-${j.mal_id}-${params.start}`,
+      airingAt: params.start + offset,
+      episode: null,
+      media: { id: m.id, idMal: m.idMal, isMAL: true, title: m.title, coverImage: m.coverImage, bannerImage: m.bannerImage, format: m.format, popularity: j.members || 0, isAdult: false },
+    });
+  }
+  return cleanSchedule(entries).sort((a, b) => a.airingAt - b.airingAt);
+}
+
+async function fetchJikanSchedule(fetchImpl, params) {
+  if (!params) throw new Error('no params');
+  // Weekday of the requested day in Asia/Dhaka.
+  const dhaka = new Date((params.start + 6 * 3600) * 1000);
+  const day = WEEKDAYS[dhaka.getUTCDay()];
+  const res = await fetchImpl(`https://api.jikan.moe/v4/schedules?filter=${day}&sfw=true&limit=25`, {
+    headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`Jikan ${res.status}`);
+  const data = await res.json();
+  const entries = mapJikanSchedule(data.data, params);
+  if (!entries.length) throw new Error('Jikan schedule empty');
+  return { entries, pageInfo: { total: entries.length } };
+}
+
 // Returns fresh payload or null; never throws, never returns empty media.
 export async function fetchUpstream(section, fetchImpl = fetch, params) {
   try { return await fetchAniList(section, fetchImpl, params); } catch { /* fall through */ }
-  if (section.kind === 'schedule') return null; // no Jikan schedule equivalent
+  if (section.kind === 'schedule') {
+    try { return await fetchJikanSchedule(fetchImpl, params); } catch { return null; }
+  }
   try { return await fetchJikan(section, fetchImpl); } catch { return null; }
 }
 
@@ -165,7 +207,7 @@ export function parseScheduleParams(url) {
   const end = Number(url.searchParams.get('end'));
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 2 * 86400) return null;
-  if (start < now - 7 * 86400 || start > now + 14 * 86400) return null;
+  if (start < now - 7 * 86400 || start > now + 21 * 86400) return null;
   return { start: Math.floor(start), end: Math.floor(end) };
 }
 

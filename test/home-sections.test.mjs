@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { SECTIONS, fetchUpstream, refreshSection, onRequestGet } from '../functions/api/home-sections.js';
+import { SECTIONS, SCHEDULE_QUERY, parseScheduleParams, mapJikanSchedule, fetchUpstream, refreshSection, onRequestGet } from '../functions/api/home-sections.js';
 
 const media = [{ id: 1, isAdult: false, genres: ['Action'], title: { romaji: 'A' } }];
 const okAniList = async () => ({ ok: true, json: async () => ({ data: { Page: { media, pageInfo: { total: 1 } } } }) });
@@ -113,12 +113,25 @@ test('most-viewed sections fetch + 429 fallback', async () => {
   }
 });
 
-test('schedule upstream success, 429/empty => null (no overwrite)', async () => {
+test('schedule upstream success, 429/empty => Jikan fallback, all fail => null', async () => {
   const r = await fetchUpstream(SECTIONS.schedule, okSchedule, { start: dayStart, end: dayStart + 86400 });
   assert.equal(r.entries[0].media.id, 42);
+  const jikanSched = async () => ({ ok: true, json: async () => ({ data: [{ mal_id: 77, title: 'J', genres: [], broadcast: { time: '23:00' }, images: { jpg: { large_image_url: 'x' } } }] }) });
+  let c = 0; const f = async (...a) => (++c === 1 ? fail429(...a) : jikanSched(...a));
+  const r2 = await fetchUpstream(SECTIONS.schedule, f, { start: dayStart, end: dayStart + 86400 });
+  assert.equal(r2.entries[0].media.id, 77);
+  assert.ok(r2.entries[0].airingAt >= dayStart && r2.entries[0].airingAt < dayStart + 86400);
   assert.equal(await fetchUpstream(SECTIONS.schedule, fail429, { start: dayStart, end: dayStart + 86400 }), null);
-  const empty = async () => ({ ok: true, json: async () => ({ data: { Page: { airingSchedules: [] } } }) });
-  assert.equal(await fetchUpstream(SECTIONS.schedule, empty, { start: dayStart, end: dayStart + 86400 }), null);
+});
+
+test('schedule query has bannerImage, window allows +21 days', () => {
+  assert.ok(SCHEDULE_QUERY.includes('bannerImage'));
+  const start = Math.floor(Date.now() / 1000) + 17 * 86400;
+  assert.ok(parseScheduleParams(new URL(`https://x/?start=${start}&end=${start + 86400}`)));
+  const far = Math.floor(Date.now() / 1000) + 25 * 86400;
+  assert.equal(parseScheduleParams(new URL(`https://x/?start=${far}&end=${far + 86400}`)), null);
+  const mapped = mapJikanSchedule([{ mal_id: 1, title: 'A', broadcast: { time: '01:00' } }], { start: dayStart, end: dayStart + 86400 });
+  assert.equal(mapped[0].airingAt, dayStart + 22 * 3600); // 01:00 JST = 22:00 Dhaka prev offset in window
 });
 
 test('schedule seed fills KV per-day, GET serves, stale served on upstream fail', async () => {
