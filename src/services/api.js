@@ -1022,22 +1022,24 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
       isAdult: false
     };
   } else if (timeframe === "Week") {
-    // Popular anime airing in the current season
+    // Trending this season (weekly)
     query = SEASONAL_QUERY;
     variables = {
       page,
-      sort: ["POPULARITY_DESC"],
+      sort: ["TRENDING_DESC", "POPULARITY_DESC"],
       status_in: ["RELEASING"],
       season,
       seasonYear: year
     };
   } else {
-    // Month: Overall most popular anime of the Entire Current Year
+    // Month: most popular this season (seasonYear alone is ignored by
+    // AniList and returned all-time old titles)
     query = SEASONAL_QUERY;
     variables = {
       page,
       sort: ["POPULARITY_DESC"],
       status_in: ["RELEASING", "FINISHED"],
+      season,
       seasonYear: year
     };
   }

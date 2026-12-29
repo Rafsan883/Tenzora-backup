@@ -78,8 +78,11 @@ export const SECTIONS = {
   upcoming: { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status_in: ['NOT_YET_RELEASED'] }), jikan: '/seasons/upcoming?limit=24' },
   'top-movies': { ttl: 6 * 3600, query: TOP_MOVIES_QUERY, variables: () => ({ page: 1 }), jikan: '/top/anime?type=movie&limit=10' },
   'most-viewed-day': { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status: 'RELEASING' }), jikan: '/top/anime?filter=airing&limit=24' },
-  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
-  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], seasonYear: new Date().getFullYear() }), jikan: '/top/anime?filter=bypopularity&limit=24' },
+  // Day = trending right now; Week = trending this season; Month = most
+  // popular this season. (seasonYear alone is ignored by AniList and gave
+  // all-time old titles; Week KV was seeded with Day data — key bumped v2.)
+  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'], status_in: ['RELEASING'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
+  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
   schedule: { ttl: 15 * 60, kind: 'schedule', query: SCHEDULE_QUERY },
 };
 
@@ -196,7 +199,7 @@ export async function fetchUpstream(section, fetchImpl = fetch, params) {
 }
 
 export function kvKey(name, params) {
-  return name === 'schedule' ? `home:v1:schedule:${params.start}` : `home:v1:${name}`;
+  return name === 'schedule' ? `home:v1:schedule:${params.start}` : name.startsWith('most-viewed') ? `home:v2:${name}` : `home:v1:${name}`;
 }
 export function payloadItems(payload) {
   return payload?.media?.length ? payload.media : payload?.entries?.length ? payload.entries : [];
