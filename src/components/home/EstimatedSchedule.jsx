@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSchedule } from "../../services/api";
 import { useLanguage } from "../../context/LanguageContext";
 import {
@@ -100,10 +100,24 @@ export default function EstimatedSchedule() {
   const startTs = Math.floor(new Date(selectedDate).setHours(0, 0, 0, 0) / 1000);
   const endTs = startTs + 86400;
 
+  const queryClient = useQueryClient();
+  // Prefetch every date in strip (KV-backed, sequential) so switching is instant.
+  useEffect(() => {
+    let cancelled = false;
+    const t = setTimeout(async () => {
+      for (const d of days) {
+        if (cancelled) break;
+        const s = Math.floor(new Date(d).setHours(0, 0, 0, 0) / 1000);
+        await queryClient.prefetchQuery({ queryKey: ["schedule-section", s, s + 86400], queryFn: () => getSchedule(s, s + 86400), staleTime: 5 * 60 * 1000 }).catch(() => {});
+      }
+    }, 1200);
+    return () => { cancelled = true; clearTimeout(t); };
+  }, [days, queryClient]);
+
   const { data: scheduleData = [], isLoading } = useQuery({
     queryKey: ["schedule-section", startTs, endTs],
     queryFn: () => getSchedule(startTs, endTs),
-    staleTime: 5 * 60 * 1000,
+    staleTime: 5 * 60 * 1000, placeholderData: (prev) => prev,
   });
 
   const selectedDayItems = useMemo(() => {

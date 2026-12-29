@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Tv, Star, ArrowUpRight } from "lucide-react";
 import { useLanguage } from "../../context/LanguageContext";
 import { useNavigate, Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getMostViewedAnime } from "../../services/api";
 import { getWatchUrl } from "../../utils/url";
 import AnimeCard from "../common/AnimeCard";
@@ -176,6 +176,16 @@ function SectionHeader({ title, hasArrow = false, path }) {
 export default function ThreeColumnSection({ newReleases, justCompleted, isLoading }) {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState("Day");
+  const queryClient = useQueryClient();
+  // Prefetch all Most Viewed tabs (KV-backed) so switching is instant.
+  useEffect(() => {
+    const t = setTimeout(() => {
+      for (const tab of ["Day", "Week", "Month"]) {
+        queryClient.prefetchQuery({ queryKey: ["mostViewed", tab], queryFn: ({ signal }) => getMostViewedAnime(tab, 1, signal), staleTime: 1000 * 60 * 5 });
+      }
+    }, 800);
+    return () => clearTimeout(t);
+  }, [queryClient]);
 
   const { data: mostViewedData, isLoading: loadingMostViewed } = useQuery({
     queryKey: ["mostViewed", activeTab],
@@ -183,7 +193,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
       const res = await getMostViewedAnime(activeTab, 1, signal);
       return res;
     },
-    staleTime: 1000 * 60 * 5, // 5 minutes cache
+    staleTime: 1000 * 60 * 5, placeholderData: (prev) => prev,
   });
 
   return (
