@@ -81,8 +81,10 @@ export const SECTIONS = {
   // Day = trending right now; Week = trending this season; Month = most
   // popular this season. (seasonYear alone is ignored by AniList and gave
   // all-time old titles; Week KV was seeded with Day data — key bumped v2.)
-  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'], status_in: ['RELEASING'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
-  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
+  // Season filter returned empty at season boundary (2026-12-29) -> blank.
+  // Recent-window sorts stay distinct and current year-round.
+  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: '/top/anime?filter=airing&limit=24' },
+  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: '/top/anime?filter=airing&limit=24' },
   schedule: { ttl: 15 * 60, kind: 'schedule', query: SCHEDULE_QUERY },
 };
 
@@ -255,6 +257,12 @@ export async function onRequestGet({ request, env, waitUntil }) {
     // KV miss: never block client on blocked upstream (8s+). Return empty
     // immediately so client falls back to browser fetch + seeds KV.
     waitUntil?.(refreshSection(env, name, fetch, params).catch(() => {}));
+    // Never blank: Most Viewed falls back to last-good trending KV.
+    if (name.startsWith('most-viewed')) {
+      const fb = await env.ANIKO_CACHE.get(kvKey('trending'));
+      const blob = fb ? JSON.parse(fb) : null;
+      if (payloadItems(blob).length) return json(shape(blob, 'fallback'), 30);
+    }
     return json(shape(null, 'miss'), 0);
   } catch {
     return json({ success: false, media: [], entries: [] }, 0);

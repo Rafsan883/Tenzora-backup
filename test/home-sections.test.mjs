@@ -160,3 +160,13 @@ test('schedule rejects bad window and out-of-window seed entries', async () => {
     { method: 'POST', body: JSON.stringify({ entries: [{ id: 1, airingAt: dayStart - 5000, episode: 1, media: { id: 7, isAdult: false } }] }), headers: { 'Content-Type': 'application/json' } });
   assert.equal((await (await onRequestPost({ request: post, env })).json()).success, false);
 });
+
+test('most-viewed KV miss falls back to trending, never blank', async () => {
+  const env = { ANIKO_CACHE: kv({ 'home:v1:trending': JSON.stringify({ fetchedAt: Date.now(), media: [{ id: 1, title: { romaji: 'X' } }] }) }) };
+  const res = await onRequestGet({ request: req('most-viewed-week'), env, waitUntil: () => {} });
+  const body = await res.json();
+  assert.equal(body.cached, 'fallback');
+  assert.equal(body.media.length, 1);
+  assert.ok(!('season' in SECTIONS['most-viewed-week'].variables()));
+  assert.ok(SECTIONS['most-viewed-month'].variables().startDate_greater > 20000000);
+});

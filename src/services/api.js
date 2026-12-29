@@ -947,10 +947,10 @@ export async function getJustCompletedAnime(page = 1, signal) {
 
 
 const SEASONAL_QUERY = `
-  query ($season: MediaSeason, $seasonYear: Int, $sort: [MediaSort], $page: Int, $status_in: [MediaStatus]) {
+  query ($season: MediaSeason, $seasonYear: Int, $sort: [MediaSort], $page: Int, $status_in: [MediaStatus], $startDate_greater: FuzzyDateInt) {
     Page(page: $page, perPage: 30) {
       pageInfo { total currentPage lastPage hasNextPage perPage }
-      media(type: ANIME, season: $season, seasonYear: $seasonYear, sort: $sort, status_in: $status_in, isAdult: false) {
+      media(type: ANIME, season: $season, seasonYear: $seasonYear, sort: $sort, status_in: $status_in, startDate_greater: $startDate_greater, isAdult: false) {
         id
         title { romaji english native }
         coverImage { extraLarge large medium }
@@ -1027,9 +1027,8 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
     variables = {
       page,
       sort: ["TRENDING_DESC", "POPULARITY_DESC"],
-      status_in: ["RELEASING"],
-      season,
-      seasonYear: year
+      status_in: ["RELEASING", "FINISHED"],
+      startDate_greater: (year - 1) * 10000 + 101
     };
   } else {
     // Month: most popular this season (seasonYear alone is ignored by
@@ -1039,8 +1038,7 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
       page,
       sort: ["POPULARITY_DESC"],
       status_in: ["RELEASING", "FINISHED"],
-      season,
-      seasonYear: year
+      startDate_greater: (year - 1) * 10000 + 101
     };
   }
 
@@ -1049,8 +1047,11 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
     if (page === 1) seedHomeSection(kvName, anilistRes);
     return anilistRes;
   }
-  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "bypopularity", limit: 24 }, signal);
-  if (page === 1 && jikanRes?.media?.length) seedHomeSection(kvName, jikanRes);
+  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "airing", limit: 24 }, signal);
+  if (page === 1 && jikanRes?.media?.length) { seedHomeSection(kvName, jikanRes); return jikanRes; }
+  if (jikanRes?.media?.length) return jikanRes;
+  // Never blank: last-good trending KV.
+  if (page === 1) { const fb = await fetchHomeSection("trending", signal); if (fb) return fb; }
   return jikanRes;
 }
 
