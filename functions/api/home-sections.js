@@ -78,7 +78,8 @@ export const SECTIONS = {
   upcoming: { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status_in: ['NOT_YET_RELEASED'] }), jikan: '/seasons/upcoming?limit=24' },
   'top-movies': { ttl: 6 * 3600, query: TOP_MOVIES_QUERY, variables: () => ({ page: 1 }), jikan: '/top/anime?type=movie&limit=10' },
   'most-viewed-day': { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status: 'RELEASING' }), jikan: '/top/anime?filter=airing&limit=24' },
-  // Day = trending right now; Week = trending this season; Month = most
+  // Day = trending right now; Week = trending recent window; Month = most
+  // Week KV v3: v2 was score-seeded (Hunter x Hunter #1, not trending).
   // popular this season. (seasonYear alone is ignored by AniList and gave
   // all-time old titles; Week KV was seeded with Day data — key bumped v2.)
   // Season filter returned empty at season boundary (2026-12-29) -> blank.
@@ -201,7 +202,7 @@ export async function fetchUpstream(section, fetchImpl = fetch, params) {
 }
 
 export function kvKey(name, params) {
-  return name === 'schedule' ? `home:v1:schedule:${params.start}` : name.startsWith('most-viewed') ? `home:v2:${name}` : `home:v1:${name}`;
+  return name === 'schedule' ? `home:v1:schedule:${params.start}` : name === 'most-viewed-week' ? 'home:v3:most-viewed-week' : name.startsWith('most-viewed') ? `home:v2:${name}` : `home:v1:${name}`;
 }
 export function payloadItems(payload) {
   return payload?.media?.length ? payload.media : payload?.entries?.length ? payload.entries : [];

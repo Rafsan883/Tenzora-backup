@@ -789,7 +789,7 @@ function seedHomeSection(name, res) {
 async function fetchHomeSection(name, signal) {
   try {
     const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 3000, signal });
-    if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length } };
+    if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length }, cached: res.data.cached };
   } catch { /* fall through to direct fetch */ }
   return null;
 }
@@ -998,7 +998,12 @@ export async function getPopularThisSeason(page = 1) {
 
 export async function getMostViewedAnime(timeframe, page = 1, signal) {
   const kvName = `most-viewed-${String(timeframe).toLowerCase()}`;
-  if (page === 1) { const s = await fetchHomeSection(kvName, signal); if (s) return s; }
+  let kvFallback = null;
+  if (page === 1) {
+    const s = await fetchHomeSection(kvName, signal);
+    if (s?.cached === 'fresh') return s;
+    kvFallback = s; // stale/fallback: refresh from AniList + re-seed below
+  }
   const date = new Date();
   const month = date.getMonth();
   const year = date.getFullYear();
@@ -1050,6 +1055,7 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
   const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "airing", limit: 24 }, signal);
   if (page === 1 && jikanRes?.media?.length) { seedHomeSection(kvName, jikanRes); return jikanRes; }
   if (jikanRes?.media?.length) return jikanRes;
+  if (kvFallback) return kvFallback;
   // Never blank: last-good trending KV.
   if (page === 1) { const fb = await fetchHomeSection("trending", signal); if (fb) return fb; }
   return jikanRes;

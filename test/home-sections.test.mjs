@@ -169,4 +169,8 @@ test('most-viewed KV miss falls back to trending, never blank', async () => {
   assert.equal(body.media.length, 1);
   assert.ok(!('season' in SECTIONS['most-viewed-week'].variables()));
   assert.ok(SECTIONS['most-viewed-month'].variables().startDate_greater > 20000000);
+  // Week must be trending, never score-sorted (Hunter x Hunter #1 bug).
+  assert.deepEqual(SECTIONS['most-viewed-week'].variables().sort, ['TRENDING_DESC', 'POPULARITY_DESC']);
+  assert.deepEqual(SECTIONS['most-viewed-day'].variables().sort, ['TRENDING_DESC']);
+  assert.deepEqual(SECTIONS['most-viewed-month'].variables().sort, ['POPULARITY_DESC']);
 });
