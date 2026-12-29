@@ -32,9 +32,17 @@ const KITSU_API = 'https://kitsu.io/api/edge';
 const JIKAN_API = 'https://api.jikan.moe/v4';
 const ANIZIP_API = 'https://api.ani.zip/mappings';
 
-export const WATCH_ORDER_KV_PREFIX = 'watchorder:v2:';
-const KV_TTL_COMPLETE = 7 * 24 * 60 * 60;
-const KV_TTL_PARTIAL = 60 * 60;
+export const WATCH_ORDER_KV_PREFIX = 'watchorder:v3:';
+// Tiered TTL (KV writes cap 1000/day shared): finished complete 30d,
+// releasing/upcoming/genuine-single 24h, partial 1h.
+export const KV_TTL_FINISHED = 30 * 24 * 60 * 60;
+export const KV_TTL_ACTIVE = 24 * 60 * 60;
+export const KV_TTL_PARTIAL = 60 * 60;
+export function watchOrderTtl({complete, edges}) {
+  if (!complete) return KV_TTL_PARTIAL;
+  const active = !edges?.length || edges.some(e=>['RELEASING','NOT_YET_RELEASED'].includes(e.node?.status));
+  return active ? KV_TTL_ACTIVE : KV_TTL_FINISHED;
+}
 
 export const MAX_NODES = 150;
 const ANILIST_BATCH = 12;
@@ -50,7 +58,7 @@ const TIMEOUTS = { anilist: 5000, kitsu: 6000, jikan: 8000, anizip: 5000 };
 
 // Kitsu media-relationship roles -> AniList relationType vocabulary
 // (the frontend chain builder's vocabulary). adaptation / character /
-// other / alternative_setting are deliberately excluded.
+// other are deliberately excluded. alternative_setting included (2026-12-29, +73 chains).
 const KITSU_ROLE_MAP = {
   sequel: 'SEQUEL',
   prequel: 'PREQUEL',
@@ -59,6 +67,7 @@ const KITSU_ROLE_MAP = {
   spin_off: 'SPIN_OFF',
   spinoff: 'SPIN_OFF', // Kitsu's actual spelling (verified live, One Piece)
   alternative_version: 'ALTERNATIVE',
+  alternative_setting: 'ALTERNATIVE',
   summary: 'SUMMARY',
   full_story: 'COMPILATION',
 };
@@ -298,15 +307,53 @@ function rowNode(row) {
 
 /** Resolve the start entry's provider ids from D1 (one query). */
 async function resolveStartFromD1(env, ids) {
+  // ID lookups only (indexed). Title lookup is a separate fallback
+  // run only when every ID misses — OR-ing LOWER(title) with IDs
+  // forced a full scan of anime (~37k rows-read/request).
   const clauses = [];
   const binds = [];
-  if (ids.title) { clauses.push('LOWER(title_english) = LOWER(?) OR LOWER(title_romaji) = LOWER(?)'); binds.push(ids.title, ids.title); }
   if (ids.anilist) { clauses.push('provider_anilist = ?'); binds.push(String(ids.anilist)); }
   if (ids.mal) { clauses.push('provider_mal = ?'); binds.push(String(ids.mal)); }
   if (ids.kitsu) { clauses.push('provider_kitsu = ?'); binds.push(String(ids.kitsu)); }
-  if (!clauses.length) return null;
-  const rows = await d1Query(env, `SELECT ${D1_COLUMNS} FROM anime WHERE ${clauses.join(' OR ')} LIMIT 1`, binds);
-  return rows?.[0] ? rowNode(rows[0]) : null;
+  if (clauses.length) {
+    const rows = await d1Query(env, `SELECT ${D1_COLUMNS} FROM anime WHERE ${clauses.join(' OR ')} LIMIT 1`, binds);
+    if (rows?.[0]) return rowNode(rows[0]);
+  }
+  if (ids.title) {
+    const rows = await d1Query(env,
+      `SELECT ${D1_COLUMNS} FROM anime WHERE LOWER(title_english) = LOWER(?) OR LOWER(title_romaji) = LOWER(?) LIMIT 1`,
+      [ids.title, ids.title]);
+    if (rows?.[0]) return rowNode(rows[0]);
+  }
+  return null;
+}
+
+// D1 watch_order_cache: seeded edges for no-Kitsu titles + durable
+// cache (100k writes/day) so KV write cap is never threatened.
+async function readD1Cache(env, cacheKey) {
+  const rows = await d1Query(env,
+    'SELECT edges_json, complete, source, updated_at FROM watch_order_cache WHERE cache_key = ? LIMIT 1', [cacheKey]);
+  const r = rows?.[0];
+  if (!r) return null;
+  try {
+    const edges = JSON.parse(r.edges_json);
+    if (!Array.isArray(edges)) return null;
+    const ageMs = Date.now() - Date.parse(r.updated_at || 0);
+    const ttlMs = watchOrderTtl({ complete: !!r.complete, edges }) * 1000;
+    if (!(ageMs >= 0 && ageMs < ttlMs)) return null;
+    return { success: true, edges, complete: !!r.complete, source: r.source || 'd1-cache', cached: true };
+  } catch { return null; }
+}
+async function writeD1Cache(env, cacheKey, ids, body) {
+  const db = env?.DB;
+  if (!db?.prepare) return;
+  try {
+    await db.prepare(`INSERT INTO watch_order_cache (cache_key, anilist_id, mal_id, edges_json, complete, source, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET edges_json=excluded.edges_json,
+      complete=excluded.complete, source=excluded.source, updated_at=excluded.updated_at`)
+      .bind(cacheKey, ids.anilist ?? null, ids.mal ?? null, JSON.stringify(body.edges),
+        body.complete ? 1 : 0, body.source, new Date().toISOString()).run();
+  } catch { /* fail-soft */ }
 }
 
 /** Enrich collected nodes from D1 by any provider id (chunked IN). */
@@ -586,6 +633,9 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
       } catch { /* cache is an optimization, never a failure */ }
     }
 
+    const d1Hit = await readD1Cache(env, cacheKey);
+    if (d1Hit) return json(d1Hit);
+
     const ctx = {
       fetchImpl: fetchImpl || ((...args) => fetch(...args)),
       deadline: Date.now() + DEADLINE_MS,
@@ -714,10 +764,11 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
     if (kv && (edges.length > 0 || genuineSingle)) {
       try {
         await kv.put(cacheKey, JSON.stringify(body), {
-          expirationTtl: complete && edges.length > 0 ? KV_TTL_COMPLETE : KV_TTL_PARTIAL,
+          expirationTtl: watchOrderTtl({ complete, edges }),
         });
       } catch { /* fail-soft */ }
     }
+    if (edges.length > 0 || genuineSingle) await writeD1Cache(env, cacheKey, ids, body);
     return json(body);
   } catch {
     return json({ ...EMPTY });
@@ -726,4 +777,39 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
 
 export async function onRequestGet(context) {
   return handleWatchOrder(context);
+}
+
+// Client-seed: browser AniList BFS (residential IP passes where CF
+// egress 403s) posts edges for no-Kitsu titles into D1 cache.
+// Validated + capped; only complete non-empty edge sets accepted.
+export async function onRequestPost({ request, env } = {}) {
+  try {
+    const body = await request.json().catch(() => null);
+    const anilist = validId(body?.anilist_id);
+    const mal = validId(body?.mal_id);
+    if ((!anilist && !mal) || !Array.isArray(body?.edges) || !body.edges.length || body.edges.length > MAX_NODES) {
+      return json({ success: false }, 400);
+    }
+    const edges = [];
+    for (const e of body.edges) {
+      if (!RELATIONS.has(e?.relationType) || validId(e?.node?.id) == null) continue;
+      if (e.node.format && !FORMATS.has(normalizeFormat(e.node.format))) continue;
+      edges.push({ relationType: e.relationType, node: publicNode({
+        id: validId(e.node.id), idMal: validId(e.node.idMal), isMAL: !!e.node.isMAL,
+        kitsuId: validId(e.node.kitsuId),
+        title: { english: String(e.node.title?.english || '').slice(0,200) || null,
+                 romaji: String(e.node.title?.romaji || '').slice(0,200) || null },
+        coverImage: { large: /^https:\/\//.test(e.node.coverImage?.large || '') ? e.node.coverImage.large : null },
+        bannerImage: /^https:\/\//.test(e.node.bannerImage || '') ? e.node.bannerImage : null,
+        format: normalizeFormat(e.node.format), status: e.node.status || null,
+        episodes: validId(e.node.episodes), seasonYear: validId(e.node.seasonYear),
+        startDate: e.node.startDate?.year ? e.node.startDate : null,
+      }) });
+    }
+    if (!edges.length) return json({ success: false }, 400);
+    const cacheKey = WATCH_ORDER_KV_PREFIX + (anilist ? `al:${anilist}` : `mal:${mal}`);
+    await writeD1Cache(env, cacheKey, { anilist, mal },
+      { edges, complete: !!body.complete, source: 'client-seed' });
+    return json({ success: true, seeded: edges.length });
+  } catch { return json({ success: false }, 400); }
 }

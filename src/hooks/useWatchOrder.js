@@ -521,6 +521,17 @@ export async function collectFranchiseEdges(anime, signal, options = {}) {
     }
   }
 
+  // Client-seed D1 cache (no-Kitsu gap): fire-and-forget.
+  if (complete && nodes >= 1 && startId && options.server !== false && !options.fetchImpl && !signal?.aborted) {
+    try {
+      ctx.fetchImpl(options.serverUrl || "/api/watch-order", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ anilist_id: startId, mal_id: malId || null, complete: true, edges: snapshot() }),
+        keepalive: true,
+      }).catch(() => {});
+    } catch { /* seeding is best-effort */ }
+  }
+
   progress(complete);
   return {
     edges: snapshot(), complete, failedIds,

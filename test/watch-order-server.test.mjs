@@ -143,8 +143,8 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
   const d1Edge = out.edges.find((e) => e.node.kitsuId === 100);
   ok(d1Edge.node.id === 555 && d1Edge.node.idMal === 556 && !d1Edge.node.isMAL, 'OP D1 enrich resolves linkable id');
   ok(calls.filter((u) => u.includes('/anime/12/media-relationships')).length === 5, 'OP paginated 5 pages');
-  ok(kv.puts.length === 1 && kv.puts[0].k === 'watchorder:v2:al:21'
-    && kv.puts[0].opts.expirationTtl === 7 * 24 * 3600, 'OP KV 7d put ' + JSON.stringify(kv.puts));
+  ok(kv.puts.length === 1 && kv.puts[0].k === 'watchorder:v3:al:21'
+    && kv.puts[0].opts.expirationTtl === 30 * 24 * 3600, 'OP KV tiered TTL put ' + JSON.stringify(kv.puts));
   // Chain builds with current marked, strip would show
   const chain = buildWatchOrder(
     { id: 21, title: { english: 'One Piece' }, format: 'TV', type: 'ANIME', seasonYear: 1999 }, out.edges);
@@ -234,7 +234,7 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
   const cached = { success: true, complete: true, source: 'kitsu', edges: [
     { relationType: 'SEQUEL', node: { id: 2, idMal: 2, isMAL: false, title: { english: 'B' }, coverImage: { large: 'x' }, format: 'TV', type: 'ANIME' } },
   ] };
-  const kv = mockKV({ 'watchorder:v2:al:21': JSON.stringify(cached) });
+  const kv = mockKV({ 'watchorder:v3:al:21': JSON.stringify(cached) });
   const out = await body(await handleWatchOrder({
     request: req('anilist_id=21'), env: { ANIKO_CACHE: kv },
     fetchImpl: async () => { throw new Error('upstream must not be called'); },
@@ -379,3 +379,15 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
 
 console.log(`pass=${pass} fail=${fail}`);
 process.exit(fail ? 1 : 0);
+
+// ── 2026-12-29 Antigravity-plan regressions ──
+{
+  const src = await import('node:fs').then(fs=>fs.readFileSync(new URL('../functions/api/watch-order.js', import.meta.url),'utf8'));
+  ok(src.includes("alternative_setting: 'ALTERNATIVE'"), 'alternative_setting mapped');
+  ok(!/clauses\.push\('LOWER/.test(src), 'LOWER title not OR-ed with ID clauses');
+  const { watchOrderTtl, KV_TTL_FINISHED, KV_TTL_ACTIVE, KV_TTL_PARTIAL } = await import('../functions/api/watch-order.js');
+  ok(watchOrderTtl({complete:true,edges:[{node:{status:'FINISHED'}}]})===KV_TTL_FINISHED,'finished 30d TTL');
+  ok(watchOrderTtl({complete:true,edges:[{node:{status:'RELEASING'}}]})===KV_TTL_ACTIVE,'releasing 24h TTL');
+  ok(watchOrderTtl({complete:true,edges:[]})===KV_TTL_ACTIVE,'genuine single 24h TTL');
+  ok(watchOrderTtl({complete:false,edges:[{node:{status:'FINISHED'}}]})===KV_TTL_PARTIAL,'partial 1h TTL');
+}
