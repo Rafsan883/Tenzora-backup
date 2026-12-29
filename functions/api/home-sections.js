@@ -1,4 +1,4 @@
-// GET /api/home-sections?section=trending|popular|new|completed|upcoming|top-movies
+// GET /api/home-sections?section=trending|popular|new|completed|upcoming|top-movies|most-viewed-day|most-viewed-week|most-viewed-month|schedule&start=&end=
 // Server-side KV cache for home rows (2026-12-28). Browser-direct AniList
 // calls from every visitor hit 429/timeout and sections showed NO DATA;
 // an empty result could overwrite good local cache. Here one upstream
@@ -7,10 +7,10 @@
 // Fail-soft: empty media => client falls back to its existing fetch.
 
 const ANIME_QUERY = `
-  query ($page: Int, $sort: [MediaSort], $status_in: [MediaStatus], $startDate_greater: FuzzyDateInt, $startDate_lesser: FuzzyDateInt) {
+  query ($page: Int, $sort: [MediaSort], $status_in: [MediaStatus], $status: MediaStatus, $season: MediaSeason, $seasonYear: Int, $startDate_greater: FuzzyDateInt, $startDate_lesser: FuzzyDateInt) {
     Page(page: $page, perPage: 24) {
       pageInfo { total hasNextPage lastPage }
-      media(type: ANIME, sort: $sort, status_in: $status_in, startDate_greater: $startDate_greater, startDate_lesser: $startDate_lesser, isAdult: false) {
+      media(type: ANIME, sort: $sort, status_in: $status_in, status: $status, season: $season, seasonYear: $seasonYear, startDate_greater: $startDate_greater, startDate_lesser: $startDate_lesser, isAdult: false) {
         id
         title { romaji english native }
         coverImage { extraLarge large medium }
@@ -53,6 +53,23 @@ function tomorrowInt(now = new Date()) {
   return parseInt(`${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`, 10);
 }
 
+function currentSeason(now = new Date()) {
+  const m = now.getMonth();
+  return { season: m < 3 ? 'WINTER' : m < 6 ? 'SPRING' : m < 9 ? 'SUMMER' : 'FALL', seasonYear: now.getFullYear() };
+}
+
+export const SCHEDULE_QUERY = `
+  query ($page: Int, $airingAt_greater: Int, $airingAt_lesser: Int) {
+    Page(page: $page, perPage: 50) {
+      pageInfo { total hasNextPage }
+      airingSchedules(airingAt_greater: $airingAt_greater, airingAt_lesser: $airingAt_lesser, sort: TIME) {
+        id airingAt episode
+        media { id title { romaji english native } coverImage { extraLarge large medium } format popularity isAdult }
+      }
+    }
+  }
+`;
+
 export const SECTIONS = {
   trending: { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'] }), jikan: '/top/anime?filter=airing&limit=24' },
   popular: { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'] }), jikan: '/top/anime?filter=bypopularity&limit=24' },
@@ -60,6 +77,10 @@ export const SECTIONS = {
   completed: { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['END_DATE_DESC'], status_in: ['FINISHED'] }), jikan: '/top/anime?limit=24' },
   upcoming: { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status_in: ['NOT_YET_RELEASED'] }), jikan: '/seasons/upcoming?limit=24' },
   'top-movies': { ttl: 6 * 3600, query: TOP_MOVIES_QUERY, variables: () => ({ page: 1 }), jikan: '/top/anime?type=movie&limit=10' },
+  'most-viewed-day': { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status: 'RELEASING' }), jikan: '/top/anime?filter=airing&limit=24' },
+  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING'], ...currentSeason() }), jikan: '/top/anime?filter=airing&limit=24' },
+  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], seasonYear: new Date().getFullYear() }), jikan: '/top/anime?filter=bypopularity&limit=24' },
+  schedule: { ttl: 15 * 60, kind: 'schedule', query: SCHEDULE_QUERY },
 };
 
 export function cleanMedia(media) {
@@ -86,16 +107,29 @@ export function mapJikan(j) {
   };
 }
 
-async function fetchAniList(section, fetchImpl) {
+export function cleanSchedule(entries) {
+  if (!Array.isArray(entries)) return [];
+  return entries.filter(e => e && Number.isFinite(Number(e.airingAt)) && e.media?.id && e.media.isAdult !== true);
+}
+
+async function fetchAniList(section, fetchImpl, params) {
+  const variables = section.kind === 'schedule'
+    ? { page: 1, airingAt_greater: params.start, airingAt_lesser: params.end }
+    : section.variables();
   const res = await fetchImpl('https://graphql.anilist.co', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: section.query, variables: section.variables() }), signal: AbortSignal.timeout(8000),
+    body: JSON.stringify({ query: section.query, variables }), signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error(`AniList ${res.status}`);
   const data = await res.json();
   if (data.errors?.length) throw new Error(data.errors[0]?.message || 'AniList error');
   const page = data.data?.Page;
+  if (section.kind === 'schedule') {
+    const entries = cleanSchedule(page?.airingSchedules);
+    if (!entries.length) throw new Error('AniList empty');
+    return { entries, pageInfo: page.pageInfo || { total: entries.length } };
+  }
   const media = cleanMedia(page?.media);
   if (!media.length) throw new Error('AniList empty');
   return { media, pageInfo: page.pageInfo || { total: media.length, hasNextPage: false } };
@@ -113,16 +147,33 @@ async function fetchJikan(section, fetchImpl) {
 }
 
 // Returns fresh payload or null; never throws, never returns empty media.
-export async function fetchUpstream(section, fetchImpl = fetch) {
-  try { return await fetchAniList(section, fetchImpl); } catch { /* fall through */ }
+export async function fetchUpstream(section, fetchImpl = fetch, params) {
+  try { return await fetchAniList(section, fetchImpl, params); } catch { /* fall through */ }
+  if (section.kind === 'schedule') return null; // no Jikan schedule equivalent
   try { return await fetchJikan(section, fetchImpl); } catch { return null; }
 }
 
-export async function refreshSection(env, name, fetchImpl = fetch) {
-  const payload = await fetchUpstream(SECTIONS[name], fetchImpl);
-  if (!payload?.media?.length) return null; // keep last-good KV untouched
+export function kvKey(name, params) {
+  return name === 'schedule' ? `home:v1:schedule:${params.start}` : `home:v1:${name}`;
+}
+export function payloadItems(payload) {
+  return payload?.media?.length ? payload.media : payload?.entries?.length ? payload.entries : [];
+}
+// Valid schedule window: finite, end>start, span <= 2 days, not far past/future.
+export function parseScheduleParams(url) {
+  const start = Number(url.searchParams.get('start'));
+  const end = Number(url.searchParams.get('end'));
+  const now = Math.floor(Date.now() / 1000);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 2 * 86400) return null;
+  if (start < now - 7 * 86400 || start > now + 14 * 86400) return null;
+  return { start: Math.floor(start), end: Math.floor(end) };
+}
+
+export async function refreshSection(env, name, fetchImpl = fetch, params) {
+  const payload = await fetchUpstream(SECTIONS[name], fetchImpl, params);
+  if (!payloadItems(payload).length) return null; // keep last-good KV untouched
   const blob = { fetchedAt: Date.now(), ...payload };
-  await env.ANIKO_CACHE.put(`home:v1:${name}`, JSON.stringify(blob), { expirationTtl: 7 * 24 * 3600 });
+  await env.ANIKO_CACHE.put(kvKey(name, params), JSON.stringify(blob), { expirationTtl: 7 * 24 * 3600 });
   return blob;
 }
 
@@ -133,29 +184,33 @@ function json(body, maxAge = 60) {
 }
 
 export async function onRequestGet({ request, env, waitUntil }) {
-  const name = new URL(request.url).searchParams.get('section');
+  const url = new URL(request.url);
+  const name = url.searchParams.get('section');
   const section = SECTIONS[name];
-  if (!section) return json({ success: false, media: [] }, 0);
+  if (!section) return json({ success: false, media: [], entries: [] }, 0);
+  const params = section.kind === 'schedule' ? parseScheduleParams(url) : undefined;
+  if (section.kind === 'schedule' && !params) return json({ success: false, entries: [] }, 0);
+  const shape = (blob, cached) => section.kind === 'schedule'
+    ? { success: !!blob, entries: blob?.entries || [], pageInfo: blob?.pageInfo || { total: 0 }, cached }
+    : { success: !!blob, media: blob?.media || [], pageInfo: blob?.pageInfo || { total: 0 }, cached };
   try {
     if (!env.ANIKO_CACHE) {
-      const fresh = await fetchUpstream(section);
-      return json({ success: !!fresh, media: fresh?.media || [], pageInfo: fresh?.pageInfo || { total: 0 } });
+      const fresh = await fetchUpstream(section, fetch, params);
+      return json(shape(fresh, 'miss'));
     }
-    const raw = await env.ANIKO_CACHE.get(`home:v1:${name}`);
+    const raw = await env.ANIKO_CACHE.get(kvKey(name, params));
     const cached = raw ? JSON.parse(raw) : null;
     const age = cached ? (Date.now() - cached.fetchedAt) / 1000 : Infinity;
-    if (cached?.media?.length && age < section.ttl) {
-      return json({ success: true, media: cached.media, pageInfo: cached.pageInfo, cached: 'fresh' });
-    }
-    if (cached?.media?.length) {
+    if (payloadItems(cached).length && age < section.ttl) return json(shape(cached, 'fresh'));
+    if (payloadItems(cached).length) {
       // Stale-while-revalidate: serve last-good now, refresh in background.
-      waitUntil?.(refreshSection(env, name).catch(() => {}));
-      return json({ success: true, media: cached.media, pageInfo: cached.pageInfo, cached: 'stale' }, 30);
+      waitUntil?.(refreshSection(env, name, fetch, params).catch(() => {}));
+      return json(shape(cached, 'stale'), 30);
     }
-    const fresh = await refreshSection(env, name);
-    return json({ success: !!fresh, media: fresh?.media || [], pageInfo: fresh?.pageInfo || { total: 0 }, cached: 'miss' }, fresh ? 60 : 0);
+    const fresh = await refreshSection(env, name, fetch, params);
+    return json(shape(fresh, 'miss'), fresh ? 60 : 0);
   } catch {
-    return json({ success: false, media: [] }, 0);
+    return json({ success: false, media: [], entries: [] }, 0);
   }
 }
 
@@ -164,20 +219,26 @@ export async function onRequestGet({ request, env, waitUntil }) {
 // seeds the last-good blob for everyone else. Only accepted when KV is
 // missing or older than half the section TTL (anti-churn).
 export async function onRequestPost({ request, env }) {
-  const name = new URL(request.url).searchParams.get('section');
+  const url = new URL(request.url);
+  const name = url.searchParams.get('section');
   const section = SECTIONS[name];
   if (!section || !env.ANIKO_CACHE) return json({ success: false }, 0);
+  const params = section.kind === 'schedule' ? parseScheduleParams(url) : undefined;
+  if (section.kind === 'schedule' && !params) return json({ success: false }, 0);
   try {
     const body = await request.json();
-    const media = cleanMedia(body?.media).filter(a => Number.isFinite(Number(a.id))).slice(0, 30);
-    if (!media.length) return json({ success: false }, 0);
-    const raw = await env.ANIKO_CACHE.get(`home:v1:${name}`);
+    const items = section.kind === 'schedule'
+      ? cleanSchedule(body?.entries).filter(e => e.airingAt >= params.start && e.airingAt < params.end).slice(0, 100)
+      : cleanMedia(body?.media).filter(a => Number.isFinite(Number(a.id))).slice(0, 30);
+    if (!items.length) return json({ success: false }, 0);
+    const raw = await env.ANIKO_CACHE.get(kvKey(name, params));
     const cached = raw ? JSON.parse(raw) : null;
     const age = cached ? (Date.now() - cached.fetchedAt) / 1000 : Infinity;
-    if (cached?.media?.length && age < section.ttl / 2) return json({ success: true, seeded: false }, 0);
-    await env.ANIKO_CACHE.put(`home:v1:${name}`,
-      JSON.stringify({ fetchedAt: Date.now(), media, pageInfo: body.pageInfo || { total: media.length } }),
-      { expirationTtl: 7 * 24 * 3600 });
+    if (payloadItems(cached).length && age < section.ttl / 2) return json({ success: true, seeded: false }, 0);
+    const blob = section.kind === 'schedule'
+      ? { fetchedAt: Date.now(), entries: items, pageInfo: body.pageInfo || { total: items.length } }
+      : { fetchedAt: Date.now(), media: items, pageInfo: body.pageInfo || { total: items.length } };
+    await env.ANIKO_CACHE.put(kvKey(name, params), JSON.stringify(blob), { expirationTtl: 7 * 24 * 3600 });
     return json({ success: true, seeded: true }, 0);
   } catch {
     return json({ success: false }, 0);

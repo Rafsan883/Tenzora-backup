@@ -14,8 +14,9 @@ function kv(initial = {}) {
 }
 const req = s => new Request(`https://x/api/home-sections?section=${s}`);
 
-test('all six sections defined with TTLs', () => {
-  assert.deepEqual(Object.keys(SECTIONS).sort(), ['completed', 'new', 'popular', 'top-movies', 'trending', 'upcoming']);
+test('all ten sections defined with TTLs', () => {
+  assert.deepEqual(Object.keys(SECTIONS).sort(), ['completed', 'most-viewed-day', 'most-viewed-month', 'most-viewed-week', 'new', 'popular', 'schedule', 'top-movies', 'trending', 'upcoming']);
+  for (const v of Object.values(SECTIONS)) assert.ok(v.ttl > 0);
 });
 
 test('AniList success used directly', async () => {
@@ -93,4 +94,56 @@ test('seed rejected when KV fresh (anti-churn) and when empty', async () => {
   assert.equal((await (await onRequestPost({ request: postReq('trending', { media }), env })).json()).seeded, false);
   const env2 = { ANIKO_CACHE: kv() };
   assert.equal((await (await onRequestPost({ request: postReq('trending', { media: [] }), env: env2 })).json()).success, false);
+});
+
+
+// --- Most Viewed + Schedule coverage (2026-12-29) ---
+const nowS = Math.floor(Date.now() / 1000);
+const dayStart = nowS - (nowS % 86400);
+const entries = [{ id: 9, airingAt: dayStart + 3600, episode: 3, media: { id: 42, isAdult: false, title: { romaji: 'S' } } }];
+const schedReq = () => new Request(`https://x/api/home-sections?section=schedule&start=${dayStart}&end=${dayStart + 86400}`);
+const okSchedule = async () => ({ ok: true, json: async () => ({ data: { Page: { airingSchedules: entries, pageInfo: { total: 1 } } } }) });
+
+test('most-viewed sections fetch + 429 fallback', async () => {
+  for (const n of ['most-viewed-day', 'most-viewed-week', 'most-viewed-month']) {
+    assert.equal((await fetchUpstream(SECTIONS[n], okAniList)).media[0].id, 1);
+    let c = 0; const f = async (...a) => (++c === 1 ? fail429(...a) : okJikan(...a));
+    assert.equal((await fetchUpstream(SECTIONS[n], f)).media[0].id, 5);
+    assert.equal(await fetchUpstream(SECTIONS[n], fail429), null);
+  }
+});
+
+test('schedule upstream success, 429/empty => null (no overwrite)', async () => {
+  const r = await fetchUpstream(SECTIONS.schedule, okSchedule, { start: dayStart, end: dayStart + 86400 });
+  assert.equal(r.entries[0].media.id, 42);
+  assert.equal(await fetchUpstream(SECTIONS.schedule, fail429, { start: dayStart, end: dayStart + 86400 }), null);
+  const empty = async () => ({ ok: true, json: async () => ({ data: { Page: { airingSchedules: [] } } }) });
+  assert.equal(await fetchUpstream(SECTIONS.schedule, empty, { start: dayStart, end: dayStart + 86400 }), null);
+});
+
+test('schedule seed fills KV per-day, GET serves, stale served on upstream fail', async () => {
+  const env = { ANIKO_CACHE: kv() };
+  const post = new Request(`https://x/api/home-sections?section=schedule&start=${dayStart}&end=${dayStart + 86400}`,
+    { method: 'POST', body: JSON.stringify({ entries }), headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await (await onRequestPost({ request: post, env })).json()).seeded, true);
+  const g = await (await onRequestGet({ request: schedReq(), env, waitUntil: () => {} })).json();
+  assert.equal(g.entries.length, 1); assert.equal(g.cached, 'fresh');
+  // make stale, upstream 429: last-good still served
+  const key = `home:v1:schedule:${dayStart}`;
+  const blob = JSON.parse(env.ANIKO_CACHE.store.get(key)); blob.fetchedAt = Date.now() - 3600e3;
+  env.ANIKO_CACHE.store.set(key, JSON.stringify(blob));
+  const orig = globalThis.fetch; globalThis.fetch = fail429;
+  let queued; const g2 = await (await onRequestGet({ request: schedReq(), env, waitUntil: p => { queued = p; } })).json();
+  await queued.catch(() => {}); globalThis.fetch = orig;
+  assert.equal(g2.cached, 'stale'); assert.equal(g2.entries.length, 1);
+  assert.equal(JSON.parse(env.ANIKO_CACHE.store.get(key)).entries.length, 1);
+});
+
+test('schedule rejects bad window and out-of-window seed entries', async () => {
+  const env = { ANIKO_CACHE: kv() };
+  const bad = await onRequestGet({ request: new Request('https://x/api/home-sections?section=schedule&start=1&end=9999999999'), env, waitUntil: () => {} });
+  assert.deepEqual((await bad.json()).entries, []);
+  const post = new Request(`https://x/api/home-sections?section=schedule&start=${dayStart}&end=${dayStart + 86400}`,
+    { method: 'POST', body: JSON.stringify({ entries: [{ id: 1, airingAt: dayStart - 5000, episode: 1, media: { id: 7, isAdult: false } }] }), headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await (await onRequestPost({ request: post, env })).json()).success, false);
 });

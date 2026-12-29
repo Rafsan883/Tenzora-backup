@@ -289,6 +289,18 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
 
+  // Server KV last-good (home-sections schedule): survives AniList 429 for everyone.
+  try {
+    const kv = await axios.get(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { timeout: 8000, signal });
+    if (Array.isArray(kv.data?.entries) && kv.data.entries.length) {
+      cache.set(cacheKey, kv.data.entries, CACHE_TTL.SCHEDULE);
+      return kv.data.entries;
+    }
+  } catch { /* fall through to backend/AniList */ }
+  const seedSchedule = (entries) => {
+    if (entries?.length) axios.post(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { entries }, { timeout: 8000 }).catch(() => {});
+  };
+
   // Prefer the backend's provider-backed route. It avoids the stripped-down
   // Mongo catalog and normalizes future-day timestamp bounds before querying
   // AniList.
@@ -300,7 +312,7 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
     const response = await smartRequest("get", path, { timeout: 12000, signal });
     const scheduleData = response.data?.entries || response.data?.schedule;
     if (Array.isArray(scheduleData)) {
-      if (scheduleData.length > 0) cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE);
+      if (scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); }
       return scheduleData;
     }
   } catch (err) {
@@ -351,7 +363,7 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
       return [];
     }
     const scheduleData = data.data?.Page?.airingSchedules || [];
-    if (scheduleData.length > 0) cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE);
+    if (scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); }
     return scheduleData;
   }
 
@@ -1015,6 +1027,8 @@ export async function getPopularThisSeason(page = 1) {
 }
 
 export async function getMostViewedAnime(timeframe, page = 1, signal) {
+  const kvName = `most-viewed-${String(timeframe).toLowerCase()}`;
+  if (page === 1) { const s = await fetchHomeSection(kvName, signal); if (s) return s; }
   const date = new Date();
   const month = date.getMonth();
   const year = date.getFullYear();
@@ -1060,9 +1074,12 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
 
   const anilistRes = await fetchFromAniList(query, variables, signal);
   if (anilistRes?.media?.length > 0) {
+    if (page === 1) seedHomeSection(kvName, anilistRes);
     return anilistRes;
   }
-  return fetchFromJikan("/top/anime", { page, filter: "bypopularity", limit: 24 }, signal);
+  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "bypopularity", limit: 24 }, signal);
+  if (page === 1 && jikanRes?.media?.length) seedHomeSection(kvName, jikanRes);
+  return jikanRes;
 }
 
 
