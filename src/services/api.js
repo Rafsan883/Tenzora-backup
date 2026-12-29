@@ -291,7 +291,7 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
 
   // Server KV last-good (home-sections schedule): survives AniList 429 for everyone.
   try {
-    const kv = await axios.get(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { timeout: 8000, signal });
+    const kv = await axios.get(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { timeout: 3000, signal });
     if (Array.isArray(kv.data?.entries) && kv.data.entries.length) {
       cache.set(cacheKey, kv.data.entries, CACHE_TTL.SCHEDULE);
       return kv.data.entries;
@@ -312,8 +312,8 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
     const response = await smartRequest("get", path, { timeout: 12000, signal });
     const scheduleData = response.data?.entries || response.data?.schedule;
     if (Array.isArray(scheduleData)) {
-      if (scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); }
-      return scheduleData;
+      if (scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); return scheduleData; }
+      // empty backend result: fall through to AniList, never return empty early
     }
   } catch (err) {
     console.warn("[Schedule] Backend proxy failed, trying AniList proxy...", err.message);
@@ -818,7 +818,7 @@ function seedHomeSection(name, res) {
 
 async function fetchHomeSection(name, signal) {
   try {
-    const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 8000, signal });
+    const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 3000, signal });
     if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length } };
   } catch { /* fall through to direct fetch */ }
   return null;

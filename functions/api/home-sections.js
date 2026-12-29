@@ -207,8 +207,10 @@ export async function onRequestGet({ request, env, waitUntil }) {
       waitUntil?.(refreshSection(env, name, fetch, params).catch(() => {}));
       return json(shape(cached, 'stale'), 30);
     }
-    const fresh = await refreshSection(env, name, fetch, params);
-    return json(shape(fresh, 'miss'), fresh ? 60 : 0);
+    // KV miss: never block client on blocked upstream (8s+). Return empty
+    // immediately so client falls back to browser fetch + seeds KV.
+    waitUntil?.(refreshSection(env, name, fetch, params).catch(() => {}));
+    return json(shape(null, 'miss'), 0);
   } catch {
     return json({ success: false, media: [], entries: [] }, 0);
   }
