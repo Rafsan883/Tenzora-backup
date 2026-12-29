@@ -302,60 +302,29 @@ export async function getSchedule(startTimestamp, endTimestamp, signal) {
     if (entries?.length) axios.post(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { entries }, { timeout: 8000 }).catch(() => {});
   };
 
-  // Prefer the backend's provider-backed route. It avoids the stripped-down
-  // Mongo catalog and normalizes future-day timestamp bounds before querying
-  // AniList.
-  try {
-    const path = buildAnimeProxyPath("/api/anime/schedule", {
-      startTimestamp,
-      endTimestamp,
-    });
-    const response = await smartRequest("get", path, { timeout: 12000, signal });
-    const scheduleData = response.data?.entries || response.data?.schedule;
-    if (Array.isArray(scheduleData)) {
-      if (scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); return scheduleData; }
-      // empty backend result: fall through to AniList, never return empty early
-    }
-  } catch (err) {
-    console.warn("[Schedule] Backend proxy failed, trying AniList proxy...", err.message);
-  }
-
-  const variables = {
-    page: 1,
-    airingAt_greater: startTimestamp,
-    airingAt_lesser: endTimestamp,
-  };
+  const variables = { page: 1, airingAt_greater: startTimestamp, airingAt_lesser: endTimestamp };
   const payload = { query: SCHEDULE_QUERY, variables };
   const headers = { "Content-Type": "application/json", "Accept": "application/json" };
-
   let data = null;
-
-  // 1. Try proxy
-  try {
-    const response = await smartRequest("post", "/api/anilist/proxy", {
-      data: payload,
-      headers,
-      timeout: 10000,
-      signal,
-    });
-    data = response.data;
-  } catch (err) {
-    console.warn("[Schedule] Proxy failed, trying direct AniList...", err.message);
+  // Direct AniList first (backend schedule route 502s on Cloudflare by
+  // design, proxy adds a failing hop). One retry on 429.
+  for (let attempt = 0; attempt < 2 && !data; attempt++) {
+    try {
+      const response = await axios.post("https://graphql.anilist.co", payload, { headers, timeout: 10000, signal });
+      data = response.data;
+    } catch (err) {
+      if (err.response?.status === 429 && attempt === 0) { await new Promise(r => setTimeout(r, 2500)); continue; }
+      console.warn("[Schedule] Direct AniList failed:", err.message);
+      break;
+    }
   }
-
-  // 2. Fallback to direct AniList
   if (!data) {
     try {
-      const response = await axios.post("https://graphql.anilist.co", payload, {
-        headers,
-        timeout: 10000,
-        signal,
-      });
-      data = response.data;
-      console.info("[Schedule] ✓ Direct AniList succeeded");
-    } catch (err) {
-      console.warn("[Schedule] Direct AniList failed:", err.message);
-    }
+      const path = buildAnimeProxyPath("/api/anime/schedule", { startTimestamp, endTimestamp });
+      const response = await smartRequest("get", path, { timeout: 8000, signal });
+      const scheduleData = response.data?.entries || response.data?.schedule;
+      if (Array.isArray(scheduleData) && scheduleData.length > 0) { cache.set(cacheKey, scheduleData, CACHE_TTL.SCHEDULE); seedSchedule(scheduleData); return scheduleData; }
+    } catch (err) { console.warn("[Schedule] Backend proxy failed:", err.message); }
   }
 
   if (data) {

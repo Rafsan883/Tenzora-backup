@@ -101,14 +101,16 @@ export default function EstimatedSchedule() {
   const endTs = startTs + 86400;
 
   const queryClient = useQueryClient();
-  // Prefetch every date in strip (KV-backed, sequential) so switching is instant.
+  // Prefetch only today..+3 (KV-backed). Prefetching all 21 dates hammered
+  // AniList 21x on KV miss -> 429 -> every date empty (2026-12-29).
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(async () => {
-      for (const d of days) {
+      for (const d of days.slice(3, 7)) {
         if (cancelled) break;
         const s = Math.floor(new Date(d).setHours(0, 0, 0, 0) / 1000);
         await queryClient.prefetchQuery({ queryKey: ["schedule-section", s, s + 86400], queryFn: () => getSchedule(s, s + 86400), staleTime: 5 * 60 * 1000 }).catch(() => {});
+        await new Promise(r => setTimeout(r, 900));
       }
     }, 1200);
     return () => { cancelled = true; clearTimeout(t); };
@@ -116,7 +118,8 @@ export default function EstimatedSchedule() {
 
   const { data: scheduleData = [], isLoading } = useQuery({
     queryKey: ["schedule-section", startTs, endTs],
-    queryFn: () => getSchedule(startTs, endTs),
+    queryFn: async () => { const r = await getSchedule(startTs, endTs); if (!r?.length) throw new Error('schedule empty'); return r; },
+    retry: 2, retryDelay: 3000,
     staleTime: 5 * 60 * 1000, placeholderData: (prev) => prev,
   });
 
