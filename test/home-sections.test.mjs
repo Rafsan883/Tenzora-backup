@@ -174,3 +174,14 @@ test('most-viewed KV miss falls back to trending, never blank', async () => {
   assert.deepEqual(SECTIONS['most-viewed-day'].variables().sort, ['TRENDING_DESC']);
   assert.deepEqual(SECTIONS['most-viewed-month'].variables().sort, ['POPULARITY_DESC']);
 });
+
+test('most-viewed tabs stay distinct: stale KV served, Jikan never seeded, no placeholder list', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const api = await readFile(new URL('../src/services/api.js', import.meta.url), 'utf8');
+  const mv = api.slice(api.indexOf('export async function getMostViewedAnime'));
+  assert.ok(!mv.includes('seedHomeSection(kvName, jikanRes)'), 'shared Jikan list must not poison per-tab KV');
+  assert.ok(mv.includes("if (s?.media?.length)"), 'stale distinct KV list served instantly');
+  const three = await readFile(new URL('../src/components/home/ThreeColumnSection.jsx', import.meta.url), 'utf8');
+  assert.ok(!three.includes('placeholderData'), 'previous tab list must not stay on screen');
+  assert.ok(three.includes('queryKey: ["mostViewed", activeTab]'));
+});

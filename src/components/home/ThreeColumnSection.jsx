@@ -179,9 +179,11 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
   const queryClient = useQueryClient();
   // Prefetch all Most Viewed tabs (KV-backed) so switching is instant.
   useEffect(() => {
-    const t = setTimeout(() => {
+    const t = setTimeout(async () => {
+      // Sequential + paced: parallel tab fetches hammer AniList into 429s.
       for (const tab of ["Day", "Week", "Month"]) {
-        queryClient.prefetchQuery({ queryKey: ["mostViewed", tab], queryFn: ({ signal }) => getMostViewedAnime(tab, 1, signal), staleTime: 1000 * 60 * 5 });
+        await queryClient.prefetchQuery({ queryKey: ["mostViewed", tab], queryFn: ({ signal }) => getMostViewedAnime(tab, 1, signal), staleTime: 1000 * 60 * 5 });
+        await new Promise((r) => setTimeout(r, 400));
       }
     }, 800);
     return () => clearTimeout(t);
@@ -193,7 +195,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
       const res = await getMostViewedAnime(activeTab, 1, signal);
       return res;
     },
-    staleTime: 1000 * 60 * 5, placeholderData: (prev) => prev,
+    staleTime: 1000 * 60 * 5,
   });
 
   return (

@@ -996,71 +996,50 @@ export async function getPopularThisSeason(page = 1) {
   return fetchFromJikan("/top/anime", { page, filter: "airing", limit: 20 });
 }
 
+async function fetchMostViewedFromAniList(timeframe, page, signal) {
+  const year = new Date().getFullYear();
+  let query, variables;
+  if (timeframe === "Day") {
+    query = BROWSE_QUERY;
+    variables = { page, perPage: 30, sort: ["TRENDING_DESC"], status: "RELEASING", isAdult: false };
+  } else if (timeframe === "Week") {
+    query = SEASONAL_QUERY;
+    variables = { page, sort: ["TRENDING_DESC", "POPULARITY_DESC"], status_in: ["RELEASING", "FINISHED"], startDate_greater: (year - 1) * 10000 + 101 };
+  } else {
+    query = SEASONAL_QUERY;
+    variables = { page, sort: ["POPULARITY_DESC"], status_in: ["RELEASING", "FINISHED"], startDate_greater: (year - 1) * 10000 + 101 };
+  }
+  return fetchFromAniList(query, variables, signal);
+}
+
 export async function getMostViewedAnime(timeframe, page = 1, signal) {
   const kvName = `most-viewed-${String(timeframe).toLowerCase()}`;
-  let kvFallback = null;
   if (page === 1) {
     const s = await fetchHomeSection(kvName, signal);
-    if (s?.cached === 'fresh') return s;
-    kvFallback = s; // stale/fallback: refresh from AniList + re-seed below
+    if (s?.media?.length) {
+      // Distinct KV list per tab: serve it instantly even when stale.
+      // Refresh in background only; never block tab switching on AniList,
+      // and never let a shared Jikan fallback make all tabs identical.
+      if (s.cached !== 'fresh') {
+        fetchMostViewedFromAniList(timeframe, 1)
+          .then((res) => { if (res?.media?.length) seedHomeSection(kvName, res); })
+          .catch(() => {});
+      }
+      return s;
+    }
   }
-  const date = new Date();
-  const month = date.getMonth();
-  const year = date.getFullYear();
-
-  let season;
-  if (month >= 0 && month <= 2) season = "WINTER";
-  else if (month >= 3 && month <= 5) season = "SPRING";
-  else if (month >= 6 && month <= 8) season = "SUMMER";
-  else season = "FALL";
-
-  let query, variables;
-
-  if (timeframe === "Day") {
-    // Current highest trending globally right now
-    query = BROWSE_QUERY;
-    variables = {
-      page,
-      perPage: 30,
-      sort: ["TRENDING_DESC"],
-      status: "RELEASING",
-      isAdult: false
-    };
-  } else if (timeframe === "Week") {
-    // Trending this season (weekly)
-    query = SEASONAL_QUERY;
-    variables = {
-      page,
-      sort: ["TRENDING_DESC", "POPULARITY_DESC"],
-      status_in: ["RELEASING", "FINISHED"],
-      startDate_greater: (year - 1) * 10000 + 101
-    };
-  } else {
-    // Month: most popular this season (seasonYear alone is ignored by
-    // AniList and returned all-time old titles)
-    query = SEASONAL_QUERY;
-    variables = {
-      page,
-      sort: ["POPULARITY_DESC"],
-      status_in: ["RELEASING", "FINISHED"],
-      startDate_greater: (year - 1) * 10000 + 101
-    };
-  }
-
-  const anilistRes = await fetchFromAniList(query, variables, signal);
+  const anilistRes = await fetchMostViewedFromAniList(timeframe, page, signal);
   if (anilistRes?.media?.length > 0) {
     if (page === 1) seedHomeSection(kvName, anilistRes);
     return anilistRes;
   }
+  // No KV and AniList down: Jikan as last resort, but do NOT seed it —
+  // it is identical for Day/Week/Month and would poison the KV keys.
   const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "airing", limit: 24 }, signal);
-  if (page === 1 && jikanRes?.media?.length) { seedHomeSection(kvName, jikanRes); return jikanRes; }
   if (jikanRes?.media?.length) return jikanRes;
-  if (kvFallback) return kvFallback;
-  // Never blank: last-good trending KV.
   if (page === 1) { const fb = await fetchHomeSection("trending", signal); if (fb) return fb; }
   return jikanRes;
 }
-
 
 
 
