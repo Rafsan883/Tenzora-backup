@@ -88,7 +88,7 @@ export default function NavSidebar({ open, onClose, initialTab = "menu" }) {
  {/* Header with Close */}
  <div className="px-4 py-3 flex items-center justify-between">
  <div className="flex items-center gap-0">
- <img src="/logo.png" alt="TenZora" className="h-[98px] object-contain -ml-2" />
+ <img src="/logo-transparent.svg" alt="TenZora" className="h-[98px] object-contain -ml-2" style={{ filter: "drop-shadow(0 0 18px rgba(59,130,246,.8))" }} />
  </div>
  <button onClick={onClose} aria-label="Close menu" className="flex h-8 w-8 items-center justify-center rounded-full border border-white/10 text-white/40 hover:border-discord-400/50 hover:text-white transition-colors"><X size={16} /></button>
  </div>

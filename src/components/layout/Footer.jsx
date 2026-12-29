@@ -124,9 +124,10 @@ export default function Footer() {
                 aria-label="TenZora Home"
               >
                 <img
-                  src="/logo.png"
+                  src="/logo-transparent.svg"
                   alt="TenZora - Free Anime Streaming"
                   className="h-[60px] md:h-[100px] object-contain hover:scale-105 transition"
+                  style={{ filter: "drop-shadow(0 0 18px rgba(59,130,246,.8))" }}
                 />
               </Link>
 
