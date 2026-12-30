@@ -128,7 +128,7 @@ test('schedule query has bannerImage, window allows +21 days', () => {
   assert.ok(SCHEDULE_QUERY.includes('bannerImage'));
   const start = Math.floor(Date.now() / 1000) + 17 * 86400;
   assert.ok(parseScheduleParams(new URL(`https://x/?start=${start}&end=${start + 86400}`)));
-  const far = Math.floor(Date.now() / 1000) + 25 * 86400;
+  const far = Math.floor(Date.now() / 1000) + 40 * 86400;
   assert.equal(parseScheduleParams(new URL(`https://x/?start=${far}&end=${far + 86400}`)), null);
   const mapped = mapJikanSchedule([{ mal_id: 1, title: 'A', broadcast: { time: '01:00' } }], { start: dayStart, end: dayStart + 86400 });
   assert.equal(mapped[0].airingAt, dayStart + 22 * 3600); // 01:00 JST = 22:00 Dhaka prev offset in window
@@ -184,4 +184,30 @@ test('most-viewed tabs stay distinct: stale KV served, Jikan never seeded, no pl
   const three = await readFile(new URL('../src/components/home/ThreeColumnSection.jsx', import.meta.url), 'utf8');
   assert.ok(!three.includes('placeholderData'), 'previous tab list must not stay on screen');
   assert.ok(three.includes('queryKey: ["mostViewed", activeTab]'));
+});
+
+test('rolling schedule: new far date derives from previous week, KV-cached, real seed replaces', async () => {
+  const { deriveScheduleEntries } = await import('../functions/api/home-sections.js');
+  const start = dayStart + 17 * 86400, end = start + 86400;
+  const prevEntries = [{ id: 9, airingAt: start - 7 * 86400 + 3600, episode: 3, media: { id: 42, isAdult: false, title: { romaji: 'S' } } }];
+  const derived = deriveScheduleEntries(prevEntries, { start, end });
+  assert.equal(derived[0].airingAt, start + 3600); assert.equal(derived[0].episode, 4);
+  const env = { ANIKO_CACHE: kv({ [`home:v1:schedule:${start - 7 * 86400}`]: JSON.stringify({ fetchedAt: Date.now(), entries: prevEntries }) }) };
+  const orig = globalThis.fetch; globalThis.fetch = fail429;
+  const g = await (await onRequestGet({ request: new Request(`https://x/api/home-sections?section=schedule&start=${start}&end=${end}`), env, waitUntil: p => p.catch(() => {}) })).json();
+  globalThis.fetch = orig;
+  assert.equal(g.cached, 'derived'); assert.equal(g.entries.length, 1); assert.equal(g.entries[0].episode, 4);
+  assert.ok(env.ANIKO_CACHE.store.has(`home:v1:schedule:${start}`), 'derived seeded into KV for fast load');
+  // real client-seed replaces derived immediately
+  const real = [{ id: 10, airingAt: start + 7200, episode: 4, media: { id: 43, isAdult: false, title: { romaji: 'R' } } }];
+  const post = new Request(`https://x/api/home-sections?section=schedule&start=${start}&end=${end}`,
+    { method: 'POST', body: JSON.stringify({ entries: real }), headers: { 'Content-Type': 'application/json' } });
+  assert.equal((await (await onRequestPost({ request: post, env })).json()).seeded, true);
+  const g2 = await (await onRequestGet({ request: new Request(`https://x/api/home-sections?section=schedule&start=${start}&end=${end}`), env, waitUntil: () => {} })).json();
+  assert.equal(g2.cached, 'fresh'); assert.equal(g2.entries[0].media.id, 43);
+  // window now +35d so 30th/31st can seed ahead; +40d rejected
+  const s30 = Math.floor(Date.now() / 1000) + 30 * 86400;
+  assert.ok(parseScheduleParams(new URL(`https://x/?start=${s30}&end=${s30 + 86400}`)));
+  const s40 = Math.floor(Date.now() / 1000) + 40 * 86400;
+  assert.equal(parseScheduleParams(new URL(`https://x/?start=${s40}&end=${s40 + 86400}`)), null);
 });

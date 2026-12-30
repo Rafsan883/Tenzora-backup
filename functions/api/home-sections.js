@@ -213,8 +213,21 @@ export function parseScheduleParams(url) {
   const end = Number(url.searchParams.get('end'));
   const now = Math.floor(Date.now() / 1000);
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start || end - start > 2 * 86400) return null;
-  if (start < now - 7 * 86400 || start > now + 21 * 86400) return null;
+  if (start < now - 7 * 86400 || start > now + 35 * 86400) return null;
   return { start: Math.floor(start), end: Math.floor(end) };
+}
+
+// Rolling schedule guarantee: a brand-new far date (16th, 17th, ... 31st)
+// has no KV seed yet and server AniList/Jikan are blocked from Cloudflare,
+// so it showed NO SCHEDULE. Weekly anime air same weekday/time, so derive
+// from previous week's KV entries (+7 days, episode +1), cache in KV for
+// fast load, and mark derived/stale so a real client-seed replaces it.
+export function deriveScheduleEntries(entries, params) {
+  return cleanSchedule(entries)
+    .map(e => ({ ...e, id: `derived-${e.id}-${params.start}`, airingAt: e.airingAt + 7 * 86400,
+      episode: Number.isFinite(Number(e.episode)) && e.episode != null ? Number(e.episode) + 1 : e.episode }))
+    .filter(e => e.airingAt >= params.start && e.airingAt < params.end)
+    .sort((a, b) => a.airingAt - b.airingAt);
 }
 
 export async function refreshSection(env, name, fetchImpl = fetch, params) {
@@ -239,7 +252,7 @@ export async function onRequestGet({ request, env, waitUntil }) {
   const params = section.kind === 'schedule' ? parseScheduleParams(url) : undefined;
   if (section.kind === 'schedule' && !params) return json({ success: false, entries: [] }, 0);
   const shape = (blob, cached) => section.kind === 'schedule'
-    ? { success: !!blob, entries: blob?.entries || [], pageInfo: blob?.pageInfo || { total: 0 }, cached }
+    ? { success: !!blob, entries: blob?.entries || [], pageInfo: blob?.pageInfo || { total: 0 }, cached, derived: !!blob?.derived, fetchedAt: blob?.fetchedAt || null }
     : { success: !!blob, media: blob?.media || [], pageInfo: blob?.pageInfo || { total: 0 }, cached };
   try {
     if (!env.ANIKO_CACHE) {
@@ -258,6 +271,16 @@ export async function onRequestGet({ request, env, waitUntil }) {
     // KV miss: never block client on blocked upstream (8s+). Return empty
     // immediately so client falls back to browser fetch + seeds KV.
     waitUntil?.(refreshSection(env, name, fetch, params).catch(() => {}));
+    if (section.kind === 'schedule') {
+      const prevRaw = await env.ANIKO_CACHE.get(kvKey(name, { start: params.start - 7 * 86400 }));
+      const prev = prevRaw ? JSON.parse(prevRaw) : null;
+      const derived = deriveScheduleEntries(prev?.entries, params);
+      if (derived.length) {
+        const blob = { fetchedAt: Date.now() - section.ttl * 1000, derived: true, entries: derived, pageInfo: { total: derived.length } };
+        await env.ANIKO_CACHE.put(kvKey(name, params), JSON.stringify(blob), { expirationTtl: 7 * 24 * 3600 });
+        return json(shape(blob, 'derived'), 30);
+      }
+    }
     // Never blank: Most Viewed falls back to last-good trending KV.
     if (name.startsWith('most-viewed')) {
       const fb = await env.ANIKO_CACHE.get(kvKey('trending'));
@@ -290,7 +313,7 @@ export async function onRequestPost({ request, env }) {
     const raw = await env.ANIKO_CACHE.get(kvKey(name, params));
     const cached = raw ? JSON.parse(raw) : null;
     const age = cached ? (Date.now() - cached.fetchedAt) / 1000 : Infinity;
-    if (payloadItems(cached).length && age < section.ttl / 2) return json({ success: true, seeded: false }, 0);
+    if (payloadItems(cached).length && !cached.derived && age < section.ttl / 2) return json({ success: true, seeded: false }, 0);
     const blob = section.kind === 'schedule'
       ? { fetchedAt: Date.now(), entries: items, pageInfo: body.pageInfo || { total: items.length } }
       : { fetchedAt: Date.now(), media: items, pageInfo: body.pageInfo || { total: items.length } };

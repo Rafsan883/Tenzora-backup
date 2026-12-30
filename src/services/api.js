@@ -285,22 +285,47 @@ const SCHEDULE_QUERY = `
   }
 `;
 
+const scheduleRefreshing = new Set();
+async function fetchScheduleAniList(startTimestamp, endTimestamp, signal) {
+  const payload = { query: SCHEDULE_QUERY, variables: { page: 1, airingAt_greater: startTimestamp, airingAt_lesser: endTimestamp } };
+  const headers = { "Content-Type": "application/json", "Accept": "application/json" };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await axios.post("https://graphql.anilist.co", payload, { headers, timeout: 10000, signal });
+      if (response.data?.errors) return [];
+      return response.data?.data?.Page?.airingSchedules || [];
+    } catch (err) {
+      if (err.response?.status === 429 && attempt === 0) { await new Promise(r => setTimeout(r, 2500)); continue; }
+      return null;
+    }
+  }
+  return null;
+}
+
 export async function getSchedule(startTimestamp, endTimestamp, signal) {
   const cacheKey = `schedule_${startTimestamp}_${endTimestamp}`;
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
 
+  const seedSchedule = (entries) => {
+    if (entries?.length) axios.post(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { entries }, { timeout: 8000 }).catch(() => {});
+  };
   // Server KV last-good (home-sections schedule): survives AniList 429 for everyone.
   try {
     const kv = await axios.get(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { timeout: 3000, signal });
     if (Array.isArray(kv.data?.entries) && kv.data.entries.length) {
       cache.set(cacheKey, kv.data.entries, CACHE_TTL.SCHEDULE);
+      // Stale/derived KV (e.g. new far date derived from previous week):
+      // serve instantly, refresh real AniList data in background + re-seed.
+      if (kv.data.cached !== 'fresh' && !scheduleRefreshing.has(cacheKey)) {
+        scheduleRefreshing.add(cacheKey);
+        fetchScheduleAniList(startTimestamp, endTimestamp)
+          .then(real => { if (real?.length) { cache.set(cacheKey, real, CACHE_TTL.SCHEDULE); seedSchedule(real); } })
+          .catch(() => {}).finally(() => scheduleRefreshing.delete(cacheKey));
+      }
       return kv.data.entries;
     }
   } catch { /* fall through to backend/AniList */ }
-  const seedSchedule = (entries) => {
-    if (entries?.length) axios.post(`/api/home-sections?section=schedule&start=${startTimestamp}&end=${endTimestamp}`, { entries }, { timeout: 8000 }).catch(() => {});
-  };
 
   const variables = { page: 1, airingAt_greater: startTimestamp, airingAt_lesser: endTimestamp };
   const payload = { query: SCHEDULE_QUERY, variables };

@@ -106,10 +106,10 @@ export default function EstimatedSchedule() {
   useEffect(() => {
     let cancelled = false;
     const t = setTimeout(async () => {
-      for (const d of days.slice(3)) {
+      for (const d of [...days.slice(3)].reverse()) { // farthest/newest date first: it is the unseeded one
         if (cancelled) break;
         const s = Math.floor(new Date(d).setHours(0, 0, 0, 0) / 1000);
-        await queryClient.prefetchQuery({ queryKey: ["schedule-section", s, s + 86400], queryFn: () => getSchedule(s, s + 86400), staleTime: 5 * 60 * 1000 }).catch(() => {});
+        await queryClient.prefetchQuery({ queryKey: ["schedule-section", s, s + 86400], queryFn: async () => { const r = await getSchedule(s, s + 86400); if (!r?.length) throw new Error('schedule empty'); return r; }, staleTime: 5 * 60 * 1000 }).catch(() => {});
         await new Promise(r => setTimeout(r, 1200));
       }
     }, 1200);
