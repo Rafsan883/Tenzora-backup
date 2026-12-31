@@ -377,6 +377,56 @@ const body = async (res) => { ok(res.status === 200, 'status 200'); return res.j
   ok(out2.edges.length >= 2, 'blind MAL reinterpret edges=' + out2.edges.length);
 }
 
+// ── 11. D1-first cache write: KV put only when D1 write fails
+{
+  const graph = new Map([
+    [900, [{ role: 'prequel', dest: 901, subtype: 'TV', year: 2013, title: 'AoT S1' },
+           { role: 'sequel', dest: 902, subtype: 'TV', year: 2018, title: 'AoT S3' }]],
+    [901, [{ role: 'sequel', dest: 900, subtype: 'TV', year: 2017, title: 'AoT S2' }]],
+    [902, [{ role: 'prequel', dest: 900, subtype: 'TV', year: 2017, title: 'AoT S2' }]],
+  ]);
+  const rows = [d1Row(20958, 25777, 900, 'Attack on Titan Season 2'),
+                d1Row(16498, 16498, 901, 'Attack on Titan'),
+                d1Row(99147, 38524, 902, 'Attack on Titan Season 3')];
+  const withRun = (runImpl) => {
+    const base = mockD1(rows);
+    const inserts = [];
+    return { inserts, prepare(sql) {
+      const stmt = base.prepare(sql);
+      return { bind(...binds) {
+        const bound = stmt.bind(...binds);
+        return { ...bound, run: async () => { inserts.push({ sql, binds }); return runImpl(); } };
+      } };
+    } };
+  };
+  // D1 write lands -> zero KV writes, edges still served
+  {
+    const calls = [];
+    const kv = mockKV();
+    const d1 = withRun(async () => ({ success: true }));
+    const out = await body(await handleWatchOrder({
+      request: req('anilist_id=20958'), env: { ANIKO_CACHE: kv, DB: d1 },
+      fetchImpl: router({ kitsu: kitsuFetch(graph, calls), anizip: anizipFetch(calls) }, calls),
+    }));
+    ok(out.edges.length >= 2, 'D1-first edges served=' + out.edges.length);
+    ok(d1.inserts.some((i) => i.sql.includes('INSERT INTO watch_order_cache')), 'D1 cache insert attempted');
+    ok(kv.puts.length === 0, 'D1 write ok -> no KV put, puts=' + kv.puts.length);
+  }
+  // D1 write throws -> KV fallback put with tiered TTL, edges still served
+  {
+    const calls = [];
+    const kv = mockKV();
+    const d1 = withRun(async () => { throw new Error('d1 down'); });
+    const out = await body(await handleWatchOrder({
+      request: req('anilist_id=20958'), env: { ANIKO_CACHE: kv, DB: d1 },
+      fetchImpl: router({ kitsu: kitsuFetch(graph, calls), anizip: anizipFetch(calls) }, calls),
+    }));
+    ok(out.edges.length >= 2, 'D1-fail fallback edges served=' + out.edges.length);
+    ok(kv.puts.length === 1 && kv.puts[0].k === 'watchorder:v3:al:20958',
+      'D1 write fail -> one KV fallback put ' + JSON.stringify(kv.puts));
+  }
+}
+
 console.log(`pass=${pass} fail=${fail}`);
 process.exit(fail ? 1 : 0);
 

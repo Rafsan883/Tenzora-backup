@@ -346,14 +346,15 @@ async function readD1Cache(env, cacheKey) {
 }
 async function writeD1Cache(env, cacheKey, ids, body) {
   const db = env?.DB;
-  if (!db?.prepare) return;
+  if (!db?.prepare) return false;
   try {
     await db.prepare(`INSERT INTO watch_order_cache (cache_key, anilist_id, mal_id, edges_json, complete, source, updated_at)
       VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(cache_key) DO UPDATE SET edges_json=excluded.edges_json,
       complete=excluded.complete, source=excluded.source, updated_at=excluded.updated_at`)
       .bind(cacheKey, ids.anilist ?? null, ids.mal ?? null, JSON.stringify(body.edges),
         body.complete ? 1 : 0, body.source, new Date().toISOString()).run();
-  } catch { /* fail-soft */ }
+    return true;
+  } catch { return false; /* fail-soft: caller falls back to KV */ }
 }
 
 /** Enrich collected nodes from D1 by any provider id (chunked IN). */
@@ -761,14 +762,20 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
       complete,
       source: sources.length ? sources.join('+') : 'none',
     };
-    if (kv && (edges.length > 0 || genuineSingle)) {
-      try {
-        await kv.put(cacheKey, JSON.stringify(body), {
-          expirationTtl: watchOrderTtl({ complete, edges }),
-        });
-      } catch { /* fail-soft */ }
+    // D1 is the durable cache (100k row-writes/day); KV writes are the
+    // scarce shared budget (1,000/day, also home/schedule), so KV is
+    // only a fallback when the D1 write did not land. Existing KV keys
+    // are still read above and expire naturally.
+    if (edges.length > 0 || genuineSingle) {
+      const d1Written = await writeD1Cache(env, cacheKey, ids, body);
+      if (!d1Written && kv) {
+        try {
+          await kv.put(cacheKey, JSON.stringify(body), {
+            expirationTtl: watchOrderTtl({ complete, edges }),
+          });
+        } catch { /* fail-soft */ }
+      }
     }
-    if (edges.length > 0 || genuineSingle) await writeD1Cache(env, cacheKey, ids, body);
     return json(body);
   } catch {
     return json({ ...EMPTY });
