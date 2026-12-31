@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { io } from "socket.io-client";
-import { Clock } from "lucide-react";
+import { Clock, ChevronLeft, ChevronRight } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { getAnimeDetails } from "../services/api";
 import { useAuth } from "../hooks/useAuth";
@@ -21,6 +21,35 @@ const LiveComments = () => {
   };
   const [comments, setComments] = useState([]);
   const [animeTitles, setAnimeTitles] = useState({});
+  const scrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const checkScroll = useCallback(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 10);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    checkScroll();
+    el.addEventListener("scroll", checkScroll, { passive: true });
+    window.addEventListener("resize", checkScroll);
+    return () => {
+      el.removeEventListener("scroll", checkScroll);
+      window.removeEventListener("resize", checkScroll);
+    };
+  }, [comments, checkScroll]);
+
+  const scroll = (direction) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const scrollAmount = el.clientWidth * 0.75;
+    el.scrollBy({ left: direction === "left" ? -scrollAmount : scrollAmount, behavior: "smooth" });
+  };
 
   useEffect(() => {
     const fetchedAnimeIds = new Set();
@@ -84,12 +113,41 @@ const LiveComments = () => {
   return (
     <section className="mt-2 md:mt-8 max-w-[1720px] mx-auto px-2 md:px-4">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-3 md:mb-6">
-        {/* Vertical Accent Bar */}
-        <div className="w-[3.5px] h-6 bg-discord-600 rounded-full" />
-        <h2 className="text-xl md:text-2xl font-bold text-white uppercase leading-none tracking-tighter">
-          Live Comments
-        </h2>
+      <div className="flex items-center justify-between gap-3 mb-3 md:mb-6">
+        <div className="flex items-center gap-3">
+          {/* Vertical Accent Bar */}
+          <div className="w-[3.5px] h-6 bg-discord-600 rounded-full" />
+          <h2 className="text-xl md:text-2xl font-bold text-white uppercase leading-none tracking-tighter">
+            Live Comments
+          </h2>
+        </div>
+        {/* Scroll Navigation Controls (same style as Watch History) */}
+        <div className="hidden md:flex items-center gap-1 shrink-0">
+          <button
+            onClick={() => scroll("left")}
+            disabled={!canScrollLeft}
+            aria-label="Scroll live comments left"
+            className={`flex h-8 w-8 items-center justify-center border transition-all duration-200 ${
+              canScrollLeft
+                ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-discord-400"
+                : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-textMuted opacity-50"
+            }`}
+          >
+            <ChevronLeft size={16} />
+          </button>
+          <button
+            onClick={() => scroll("right")}
+            disabled={!canScrollRight}
+            aria-label="Scroll live comments right"
+            className={`flex h-8 w-8 items-center justify-center border transition-all duration-200 ${
+              canScrollRight
+                ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-discord-400"
+                : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-textMuted opacity-50"
+            }`}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
 
       {/* Scrollable Section with Image */}
@@ -106,6 +164,7 @@ const LiveComments = () => {
         {/* Scrollable Comments Container - The key fix: min-w-0 */}
         <div className="flex-1 min-w-0">
           <div
+            ref={scrollRef}
             className="flex flex-nowrap overflow-x-auto scrollbar-hide pb-4 gap-4 min-h-[100px]"
           >
             {comments.length === 0 ? (
