@@ -28,6 +28,20 @@ const updateUserInOnlineServer = async (userData) => {
 
 
 
+// Demo-pool accounts must always carry the visible "(Demo)" label.
+// A profile edit (or any displayName sync) must not strip it, otherwise
+// automated comments would look like ordinary user activity.
+export function ensureDemoLabel(user) {
+  if (!user || user.isDemoAccount !== true) return false;
+  const base = String(user.displayName || user.username || '').trim();
+  if (/\(demo\)$/i.test(base)) {
+    if (user.displayName !== base) { user.displayName = base; return true; }
+    return false;
+  }
+  user.displayName = `${base} (Demo)`;
+  return true;
+}
+
 // Generate JWT Token
 const generateToken = (id, env = {}, ver = 0) => {
   const secret = env.JWT_SECRET || process.env.JWT_SECRET;
@@ -303,6 +317,7 @@ export const login = async (req, res) => {
         user.profileId = generatedId;
       }
 
+      ensureDemoLabel(user);
       await user.save();
       // MANA_SERVER_V2: daily-login Mana, once per Dhaka day per account
       const manaClaim = await claimDailyMana(user._id).catch(() => null);
@@ -427,6 +442,7 @@ export const googleLogin = async (req, res) => {
         user.profileId = generatedId;
       }
 
+      ensureDemoLabel(user);
       await user.save();
     }
 
@@ -528,6 +544,7 @@ export const getMe = async (req, res) => {
       await user.save();
     }
 
+    if (ensureDemoLabel(user)) await user.save();
     // MANA_SERVER_V2: existing sessions also claim the daily Mana here
     const manaClaim = await claimDailyMana(user._id).catch(() => null);
     if (manaClaim) { user.mana = manaClaim.mana; user.manaStreakDays = manaClaim.streakDays ?? user.manaStreakDays; }
@@ -581,6 +598,8 @@ export const updateMe = async (req, res) => {
       user.displayName = req.body.displayName;
       displayNameChanged = true;
     }
+    // Demo label cannot be removed by a profile edit.
+    if (ensureDemoLabel(user)) displayNameChanged = true;
     if (req.body.avatar !== undefined && typeof req.body.avatar !== 'string') return res.status(400).json({ success: false, message: 'Invalid avatar.' });
     if (req.body.avatar !== undefined && req.body.avatar !== user.avatar) {
       user.avatar = req.body.avatar;
