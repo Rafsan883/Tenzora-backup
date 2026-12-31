@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
 import DecoratedAvatar from "../user/DecoratedAvatar";
-import { useState } from "react"; // MANA_SERVER_V2
+import { useState, useRef, useEffect, useCallback } from "react"; // MANA_SERVER_V2
 import { ManaModal, manaRankOf } from "../mana/ManaSection.jsx"; // MANA_SERVER_V2
 import {
   User,
@@ -15,6 +15,8 @@ import {
   Pencil,
   Shield,
   Crown,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 const navItems = [
@@ -40,6 +42,32 @@ const getMana = (user) => {
 export default function AccountSidebar({ onAvatarEdit, customization }) {
   const { user } = useAuth();
   const location = useLocation();
+  const tabsScrollRef = useRef(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const checkTabsScroll = useCallback(() => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 10);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 10);
+  }, []);
+  useEffect(() => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    checkTabsScroll();
+    el.addEventListener("scroll", checkTabsScroll, { passive: true });
+    window.addEventListener("resize", checkTabsScroll);
+    return () => {
+      el.removeEventListener("scroll", checkTabsScroll);
+      window.removeEventListener("resize", checkTabsScroll);
+    };
+  }, [checkTabsScroll, user]);
+  const scrollTabs = (direction) => {
+    const el = tabsScrollRef.current;
+    if (!el) return;
+    const amount = el.clientWidth * 0.75;
+    el.scrollBy({ left: direction === "left" ? -amount : amount, behavior: "smooth" });
+  };
 
   if (!user) return null;
 
@@ -127,9 +155,13 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   );
 
   return (
-    <div data-profile-ui="anixo-exact-v3" className="w-full">
+    <div data-profile-ui="anixo-exact-v3" className="w-full xl:-mt-12">
       {manaOpen && <ManaModal mana={user.mana ?? user.totalMana ?? 0} onClose={() => setManaOpen(false)} />}
-      <div className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide lg:mx-0 lg:px-0">{renderMenu(true)}</div>
+      <div className="-mt-12 mb-1.5 flex items-center justify-end gap-2 xl:hidden">
+        <button type="button" onClick={() => scrollTabs("left")} disabled={!canScrollLeft} aria-label="Scroll account tabs left" className={`flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-200 ${canScrollLeft ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-cyan-400" : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-white/40 opacity-50"}`}><ChevronLeft size={16} /></button>
+        <button type="button" onClick={() => scrollTabs("right")} disabled={!canScrollRight} aria-label="Scroll account tabs right" className={`flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-200 ${canScrollRight ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-cyan-400" : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-white/40 opacity-50"}`}><ChevronRight size={16} /></button>
+      </div>
+      <div ref={tabsScrollRef} className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide lg:mx-0 lg:px-0">{renderMenu(true)}</div>
       <div className="mx-auto mt-3 w-full max-w-[1418px] rounded-[20px] border border-white/[0.08] bg-[#151517] px-5 py-6 shadow-[0_20px_60px_rgba(0,0,0,.18)]">
         {renderProfileIdentity()}
         <div className="mt-6 border-t border-white/[0.08] pt-4">
