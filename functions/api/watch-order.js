@@ -33,9 +33,10 @@ const JIKAN_API = 'https://api.jikan.moe/v4';
 const ANIZIP_API = 'https://api.ani.zip/mappings';
 
 export const WATCH_ORDER_KV_PREFIX = 'watchorder:v3:';
-// Tiered TTL (KV writes cap 1000/day shared): finished complete 30d,
-// releasing/upcoming/genuine-single 24h, partial 1h.
-export const KV_TTL_FINISHED = 30 * 24 * 60 * 60;
+// Tiered TTL: finished complete 24h (D1-first writes are cheap, so a
+// newly announced sequel shows within a day), releasing/upcoming/
+// genuine-single 24h, partial 1h.
+export const KV_TTL_FINISHED = 24 * 60 * 60;
 export const KV_TTL_ACTIVE = 24 * 60 * 60;
 export const KV_TTL_PARTIAL = 60 * 60;
 export function watchOrderTtl({complete, edges}) {
@@ -629,7 +630,17 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
         const raw = await kv.get(cacheKey);
         if (raw) {
           const hit = JSON.parse(raw);
-          if (hit && Array.isArray(hit.edges)) return json({ ...hit, cached: true });
+          if (hit && Array.isArray(hit.edges)) {
+            // Legacy KV bodies were written with a 30d expiration and no
+            // timestamp; a finished chain must not be served past 24h,
+            // so legacy/stale finished hits fall through to D1/BFS.
+            const ttlMs = watchOrderTtl({ complete: !!hit.complete, edges: hit.edges }) * 1000;
+            const ageMs = hit.cachedAt ? Date.now() - hit.cachedAt : Infinity;
+            if (ageMs <= ttlMs) {
+              const { cachedAt, ...rest } = hit;
+              return json({ ...rest, cached: true });
+            }
+          }
         }
       } catch { /* cache is an optimization, never a failure */ }
     }
@@ -770,7 +781,7 @@ export async function handleWatchOrder({ request, env, fetchImpl } = {}) {
       const d1Written = await writeD1Cache(env, cacheKey, ids, body);
       if (!d1Written && kv) {
         try {
-          await kv.put(cacheKey, JSON.stringify(body), {
+          await kv.put(cacheKey, JSON.stringify({ ...body, cachedAt: Date.now() }), {
             expirationTtl: watchOrderTtl({ complete, edges }),
           });
         } catch { /* fail-soft */ }
