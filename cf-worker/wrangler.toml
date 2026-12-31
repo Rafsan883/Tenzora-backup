@@ -3,10 +3,13 @@ main = "src/index.js"
 compatibility_date = "2024-09-23"
 compatibility_flags = ["nodejs_compat"]
 workers_dev = false
+keep_vars = true
 routes = [{ pattern = "tenzora.top/*", zone_name = "tenzora.top" }]
 
 [vars]
 CF_WORKER = "true"
+OLD_AI_BOT_ENABLED = "false"
+OLD_AI_EPISODE_COMMENTS_ENABLED = "false"
 
 [triggers]
 crons = ["*/10 * * * *", "*/15 * * * *", "*/30 * * * *", "0 0 * * *"]

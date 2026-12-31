@@ -7,6 +7,7 @@ import CommunityPost from '../models/CommunityPost.js';
 import CommunityComment from '../models/CommunityComment.js';
 import RealtimeComment from '../models/RealtimeComment.js';
 import { BOT_PROFILES } from '../data/botProfiles.js';
+import { OLD_AI_BOT_RENAMES, oldUsernameVariants } from '../data/botRenameMap.js';
 
 // Groq model to use for all bot AI generation
 const GROQ_MODEL = 'qwen/qwen3.8-27b';
@@ -78,12 +79,22 @@ const TOPIC_IDEAS = [
 
 // Initialize all bots in database
 export const initAllBots = async () => {
-  // Clean up old bots without username
-  await AIBot.deleteMany({ username: { $exists: false } });
-  await AIBot.deleteMany({ username: { $in: [null, ""] } });
-  
+  // Legacy accounts are preserved. Malformed rows are ignored by the
+  // profile loop below instead of being deleted.
+
   for (const profile of BOT_PROFILES) {
+    const rename = OLD_AI_BOT_RENAMES.find((entry) => entry.username === profile.username);
+    const oldVariants = rename ? oldUsernameVariants(rename) : [];
     let bot = await AIBot.findOne({ username: profile.username });
+    const oldBot = oldVariants.length ? await AIBot.findOne({ username: { $in: oldVariants } }) : null;
+    const existingUser = await User.findOne({ username: profile.username });
+    const oldUser = oldVariants.length ? await User.findOne({ username: { $in: oldVariants } }) : null;
+    // Fail closed before rename migration: never auto-rename, duplicate, or
+    // overwrite a real user who owns the new username.
+    if (oldBot || oldUser || (existingUser && !existingUser.isBot && !String(existingUser.email || '').endsWith('@tenzora-bot.online'))) {
+      console.warn(`[AI Bot] Rename migration required/collision for ${profile.username}; skipping init`);
+      continue;
+    }
     if (!bot) {
       bot = new AIBot({
         username: profile.username,
@@ -107,7 +118,7 @@ export const initAllBots = async () => {
     }
 
     // Ensure user exists
-    let user = await User.findOne({ username: profile.username });
+    let user = existingUser;
     if (!user) {
       user = new User({
         username: profile.username,

@@ -68,13 +68,14 @@ export const saveProgress = async (req, res) => {
         title, 
         coverImage,
         anilistId, idMal, isMAL: isMAL && !anilistId,
+        'autoComment.created': false,
         updatedAt: Date.now()
       },
       { upsert: true, new: true, setDefaultsOnInsert: true, runValidators: true }
-    );
+    ).select('-autoComment');
 
     // MANA_SERVER_V2: watch Mana (never blocks/fails the progress save)
-    await awardWatchMana({ userId: req.user._id, animeId: key, episode, prev: prevProgress, currentTime }).catch(() => {});
+    await awardWatchMana({ userId: req.user._id, animeId: key, episode, prev: prevProgress?.autoComment?.created ? null : prevProgress, currentTime }).catch(() => {});
     // Sync to AniList in background if linked
     if (req.user.anilist?.accessToken && (!isMAL || anilistId)) {
       syncToAnilist(req.user, animeId, anilistId, episode);
@@ -93,7 +94,7 @@ export const saveProgress = async (req, res) => {
 // @desc    Get all progress for a user
 export const getProgress = async (req, res) => {
   try {
-    const progressList = await Progress.find({ user: req.user._id })
+    const progressList = await Progress.find({ user: req.user._id }).select('-autoComment')
       .sort({ updatedAt: -1 })
       .limit(100);
 

@@ -9,10 +9,14 @@ import {
 } from '../services/aiBotService.js';
 import { checkAndPost, checkAndReply, checkAndCommentEpisode, initializeBots } from '../workers/aiBotWorker.js';
 
+export const oldAiBotEnabled = () => String(process.env.OLD_AI_BOT_ENABLED || '').trim().toLowerCase() === 'true';
+const oldAiBotDisabled = (res) => res.status(200).json({ success: true, skipped: true, reason: 'old_ai_bot_disabled' });
+
 // Get all bot configs (public)
 
 export const getBotConfig = async (req, res) => {
   try {
+    if (!oldAiBotEnabled()) return res.status(200).json({ success: true, skipped: true, reason: 'old_ai_bot_disabled', bots: [] });
     await initAllBots();
     const bots = await getAllActiveBots();
     res.status(200).json({ success: true, bots });
@@ -56,6 +60,7 @@ export const updateBotConfig = async (req, res) => {
 
 // Manual trigger a random bot to post
 export const manualCreatePost = async (req, res) => {
+  if (!oldAiBotEnabled()) return oldAiBotDisabled(res);
   try {
     if (req.user.role !== 'admin' && req.user.role !== 'moderator') {
       return res.status(403).json({ success: false, message: 'Unauthorized' });
@@ -76,6 +81,7 @@ export const manualCreatePost = async (req, res) => {
 
 // Manual trigger a random bot to reply
 export const manualCreateReply = async (req, res) => {
+  if (!oldAiBotEnabled()) return oldAiBotDisabled(res);
   try {
     if (req.user.role !== 'admin' && req.user.role !== 'moderator') {
       return res.status(403).json({ success: false, message: 'Unauthorized' });
@@ -97,6 +103,7 @@ export const manualCreateReply = async (req, res) => {
 
 // Test post generation with random bot
 export const testPostGeneration = async (req, res) => {
+  if (!oldAiBotEnabled()) return oldAiBotDisabled(res);
   try {
     if (req.user.role !== 'admin' && req.user.role !== 'moderator') {
       return res.status(403).json({ success: false, message: 'Unauthorized' });
@@ -118,6 +125,7 @@ export const testPostGeneration = async (req, res) => {
 // Cron: Check all bots and create posts if due
 export const cronPost = async (req, res) => {
   const startTime = Date.now();
+  if (!oldAiBotEnabled()) return oldAiBotDisabled(res);
   try {
     // Verify Groq API key is configured
     if (!process.env.GROQ_API_KEY) {
@@ -153,6 +161,7 @@ export const cronPost = async (req, res) => {
 // Cron: Check recent posts and have bots reply
 export const cronReply = async (req, res) => {
   const startTime = Date.now();
+  if (!oldAiBotEnabled()) return oldAiBotDisabled(res);
   try {
     if (!process.env.GROQ_API_KEY) {
       console.error('[AI Bots CRON] ❌ GROQ_API_KEY is not set! Bots cannot generate replies.');
@@ -186,6 +195,11 @@ export const cronReply = async (req, res) => {
 // Cron: Have bots comment on anime episodes
 export const cronEpisodeComment = async (req, res) => {
   const startTime = Date.now();
+  // Reversible set-aside: legacy code/accounts remain, but episode comments
+  // only run when OLD_AI_EPISODE_COMMENTS_ENABLED=true is explicitly set.
+  if (!oldAiBotEnabled() || String(process.env.OLD_AI_EPISODE_COMMENTS_ENABLED || '').trim().toLowerCase() !== 'true') {
+    return res.status(200).json({ success: true, skipped: true, reason: 'old_ai_episode_comments_disabled' });
+  }
   try {
     if (!process.env.GROQ_API_KEY) {
       console.error('[AI Bots CRON] ❌ GROQ_API_KEY is not set! Episode commenting disabled.');

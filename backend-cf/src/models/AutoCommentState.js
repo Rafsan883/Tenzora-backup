@@ -1,0 +1,23 @@
+import mongoose from 'mongoose';
+
+const autoCommentStateSchema = new mongoose.Schema({
+  key: { type: String, required: true, unique: true, default: 'default' },
+  lastActionAt: { type: Date, default: null },
+  lastActionType: { type: String, default: null },
+  lastUsername: { type: String, default: null },
+  lastAnimeId: { type: String, default: null },
+  lastEpisodeNumber: { type: String, default: null },
+  catalogCursor: { type: String, default: '' },
+  actionCounts: {
+    comment: { type: Number, default: 0 },
+    question: { type: Number, default: 0 },
+    reply: { type: Number, default: 0 },
+    like: { type: Number, default: 0 },
+  },
+  lastIdempotencyKey: { type: String, default: null },
+  lastResult: { type: Object, default: null },
+}, { timestamps: true });
+
+const AutoCommentState = mongoose.models.AutoCommentState
+  || mongoose.model('AutoCommentState', autoCommentStateSchema);
+export default AutoCommentState;

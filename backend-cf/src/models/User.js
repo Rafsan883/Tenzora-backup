@@ -40,6 +40,9 @@ const userSchema = new mongoose.Schema({
   },
   tokenVersion: { type: Number, default: 0 },
   isBot: { type: Boolean, default: false },
+  isDemoAccount: { type: Boolean, default: false, index: true },
+  // Created from AUTO_COMMENT_EXTRA_USERNAMES; only used while still listed.
+  autoCommentExtra: { type: Boolean, default: false },
   anilistOAuthState: String,
   anilistOAuthExpire: Date,
   // Email verification (new password signups only).

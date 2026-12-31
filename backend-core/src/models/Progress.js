@@ -33,6 +33,12 @@ const progressSchema = new mongoose.Schema({
   coverImage: {
     type: String
   },
+  autoComment: {
+    created: { type: Boolean, default: false, index: true },
+    source: { type: String, default: null },
+    createdAt: { type: Date, default: null },
+    lastActionAt: { type: Date, default: null }
+  },
   updatedAt: {
     type: Date,
     default: Date.now

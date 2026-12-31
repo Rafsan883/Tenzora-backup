@@ -40,6 +40,8 @@ const userSchema = new mongoose.Schema({
   },
   tokenVersion: { type: Number, default: 0 },
   isBot: { type: Boolean, default: false },
+  isDemoAccount: { type: Boolean, default: false, index: true },
+  autoCommentExtra: { type: Boolean, default: false },
   anilistOAuthState: String,
   anilistOAuthExpire: Date,
   pendingEmail: String,

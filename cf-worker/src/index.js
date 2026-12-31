@@ -1724,7 +1724,14 @@ export default {
 
     try {
       // ── AI Bot Crons ──
+      // Legacy AI bots are set aside (not deleted) while the new
+      // auto-comment system runs alone. Re-enable later with Cloudflare
+      // Key/Value OLD_AI_BOT_ENABLED=true on anixo-worker AND the backend
+      // serving /ai-bot/*; episode comments additionally need
+      // OLD_AI_EPISODE_COMMENTS_ENABLED=true. Catalog refresh always runs.
+      const oldAiBotEnabled = String(env.OLD_AI_BOT_ENABLED || '').trim().toLowerCase() === 'true';
       if (event.cron === '*/30 * * * *') {
+        if (!oldAiBotEnabled) { console.log('Legacy AI bots disabled; skipping 30m post cron'); return; }
         console.log('Running 30m cron: triggering checkAndPost');
         const response = await fetch(`${backendUrl}/ai-bot/cron/post`, {
           method: 'POST',
@@ -1738,6 +1745,7 @@ export default {
         } catch (error) {
           console.error('Catalog refresh failed:', error.message);
         }
+        if (!oldAiBotEnabled) { console.log('Legacy AI bots disabled; catalog refreshed, skipping reply cron'); return; }
         console.log('Running 10m cron: triggering checkAndReply');
         const response = await fetch(`${backendUrl}/ai-bot/cron/reply`, {
           method: 'POST',
@@ -1745,6 +1753,14 @@ export default {
         });
         if (!response.ok) throw new Error(`Bot reply cron failed: ${response.status}`);
       } else if (event.cron === '*/15 * * * *') {
+        // Legacy AI episode comments are set aside (not deleted) while the
+        // new auto-comment system runs. Re-enable later with the Cloudflare
+        // Key/Value OLD_AI_EPISODE_COMMENTS_ENABLED=true on anixo-worker
+        // (and the same flag on the backend that serves /ai-bot/*).
+        if (!oldAiBotEnabled || String(env.OLD_AI_EPISODE_COMMENTS_ENABLED || '').trim().toLowerCase() !== 'true') {
+          console.log('Legacy AI episode comments disabled; skipping 15m cron');
+          return;
+        }
         console.log('Running 15m cron: triggering episode comments');
         const response = await fetch(`${backendUrl}/ai-bot/cron/episode-comment`, {
           method: 'POST',

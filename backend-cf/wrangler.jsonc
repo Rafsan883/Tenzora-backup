@@ -6,7 +6,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_id": "64b254af-eb9b-4853-b4ec-5afe0a50fc38",
+      "database_id": "dd830b0b-476e-446e-8821-b78c6cad703b",
       "database_name": "tenzora-seo"
     }
   ],
@@ -21,9 +21,10 @@
   "kv_namespaces": [
     {
       "binding": "ANIKO_CACHE",
-      "id": "7256af183c224223ae9c90a024843aa9"
+      "id": "4bc9ced95fdd43ffb260b556e45e2de5"
     }
   ],
+  "keep_vars": true,
   "main": "worker.js",
   "migrations": [
     {
@@ -37,10 +38,39 @@
   "observability": {
     "enabled": true
   },
+  "triggers": {
+    "crons": [
+      "*/30 * * * *"
+    ]
+  },
   "vars": {
+    "AUTO_COMMENTS_ENABLED": "false",
+    "AUTO_COMMENTS_PER_RUN": "1",
+    "AUTO_COMMENT_ACCOUNT_COOLDOWN_MINUTES": "360",
+    "AUTO_COMMENT_COMMENT_SERVICE_URL": "https://tenzora-comment.rafsan3821.workers.dev",
+    "AUTO_COMMENT_DEMO_USERNAMES": "__flagged__",
+    "AUTO_COMMENT_EMOJI_RATE": "0.35",
+    "AUTO_COMMENT_EPISODE_COOLDOWN_MINUTES": "1440",
+    "AUTO_COMMENT_EXTRA_USERNAMES": "",
+    "AUTO_COMMENT_INCLUDE_OLD_AI_BOTS": "false",
+    "AUTO_COMMENT_LANGUAGE": "en",
+    "AUTO_COMMENT_MIN_INTERVAL_MINUTES": "45",
+    "AUTO_COMMENT_PER_EPISODE_CAP": "3",
+    "AUTO_COMMENT_POOL_LONG_TAIL": "0.20",
+    "AUTO_COMMENT_POOL_RECENT": "0.15",
+    "AUTO_COMMENT_POOL_TOP": "0.20",
+    "AUTO_COMMENT_POOL_TRENDING": "0.45",
+    "AUTO_COMMENT_SKIP_PROBABILITY": "0.2",
+    "AUTO_COMMENT_USER_MODE": "demo_pool",
+    "AUTO_COMMENT_WEIGHT_COMMENT": "0.62",
+    "AUTO_COMMENT_WEIGHT_LIKE": "0.10",
+    "AUTO_COMMENT_WEIGHT_QUESTION": "0.13",
+    "AUTO_COMMENT_WEIGHT_REPLY": "0.15",
     "CF_WORKER": "true",
     "LOCATION_HINT": "apac",
-    "NODE_ENV": "production"
+    "NODE_ENV": "production",
+    "OLD_AI_BOT_ENABLED": "false",
+    "OLD_AI_EPISODE_COMMENTS_ENABLED": "false"
   },
   "workers_dev": true
 }

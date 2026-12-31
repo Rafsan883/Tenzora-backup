@@ -963,6 +963,7 @@ export const syncAnilistLibrary = async (req, res) => {
                 duration: 0,
                 title,
                 coverImage,
+                'autoComment.created': false,
                 updatedAt: Date.now()
               },
               { upsert: true, new: true, setDefaultsOnInsert: true }
