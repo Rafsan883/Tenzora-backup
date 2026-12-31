@@ -166,8 +166,12 @@ test('comment generation is grounded in episode metadata and varies', () => {
   const candidate = { title: 'Frieren', episodeNumber: 4, episodeTitle: 'The Land Where Souls Rest', genres: ['Adventure', 'Drama'], episodeDescription: 'Frieren revisits a place tied to memories of her former party and reflects on time.' };
   const outputs = new Set(Array.from({ length: 20 }, () => generateEpisodeComment(candidate, 'sakura_fan', random)));
   assert.ok(outputs.size > 2);
-  assert.ok([...outputs].every((text) => text.includes('Frieren') && /ep(?:isode)? 4/i.test(text)));
-  assert.ok([...outputs].some((text) => text.includes('Land Where Souls Rest') || text.includes('memories of her former party')));
+  // Natural comments on an episode page do not repeat title+ep every
+  // time; grounding = episode title / episode description / ep reference
+  // appears across outputs, with no fabricated scene claims.
+  assert.ok([...outputs].some((text) => text.includes('Land Where Souls Rest')));
+  assert.ok([...outputs].some((text) => text.includes('memories of her former party')));
+  assert.ok([...outputs].some((text) => /ep 4/i.test(text)));
   assert.ok([...outputs].every((text) => !/^(hello|best)\b/i.test(text)));
 });
 

@@ -134,13 +134,14 @@ function humanize(text, candidate, actionType, random, { emojiRate = 0.35, recen
   // Mild slang/punctuation variation; questions keep a question mark.
   if (actionType !== 'question') {
     const roll = random();
-    if (roll < 0.08) out = out.replace(/\.$/, '!!');
-    else if (roll < 0.16) out = out.replace(/\.$/, '!');
-    else if (roll < 0.22) out = out.replace(/\.$/, '...');
+    if (roll < 0.08) out = out.replace(/\.?$/, '!!');
+    else if (roll < 0.16) out = out.replace(/\.?$/, '!');
+    else if (roll < 0.22) out = out.replace(/\.?$/, '...');
     else if (roll < 0.28) out = out.replace(/\.$/, '');
-    if (random() < 0.10) out = out.replace(/[.!]+$/, ' ngl.');
-    else if (random() < 0.06) out = `ngl, ${out}`;
-    else if (random() < 0.05) out += ' lol';
+    else if (roll < 0.40 && !/[.!…]$/.test(out)) out += '.';
+    if (random() < 0.03) out = out.replace(/[.!]+$/, ' ngl.');
+    else if (random() < 0.03) out = `ngl, ${out}`;
+    else if (random() < 0.03) out += ' lol';
   } else if (random() < 0.12) out = out.replace(/\?$/, '?!');
   if (random() < emojiRate) {
     out += ` ${selectContextualEmoji(candidate, actionType, out, random, recentEmojis)}`;
@@ -150,10 +151,22 @@ function humanize(text, candidate, actionType, random, { emojiRate = 0.35, recen
 }
 
 function descriptionClause(candidate) {
-  const text = englishOnly(candidate?.episodeDescription || candidate?.description, 320);
-  if (!text) return '';
-  const sentence = text.split(/(?<=[.!?])\s+/)[0].replace(/[.!?]+$/, '');
-  return sentence.length >= 35 ? sentence : '';
+  // Prefer the EPISODE description (episode-specific). The anime synopsis
+  // describes the whole show, so quoting it as if it were this episode
+  // reads bot-like and can mislead; it is only used framed as premise.
+  const epText = englishOnly(candidate?.episodeDescription, 320);
+  const text = epText || englishOnly(candidate?.description, 320);
+  if (!text) return { clause: '', episodeSpecific: false };
+  const raw = text.split(/(?<=[.!?])\s+/)[0];
+  const sentence = raw.replace(/[.!?]+$/, '');
+  // Only use a complete, short, declarative sentence. A truncated or
+  // question-form synopsis fragment reads bot-like and ungrammatical;
+  // other templates cover those candidates instead.
+  if (sentence.length < 35 || sentence.length > 110 || raw.trim().endsWith('?')
+    || /^(what|how|why|when|who|will|can)\b/i.test(sentence)) {
+    return { clause: '', episodeSpecific: false };
+  }
+  return { clause: sentence, episodeSpecific: Boolean(epText) };
 }
 
 export function generateEpisodeComment(candidate = {}, username, random = Math.random, actionType = 'comment', options = {}) {
@@ -162,55 +175,71 @@ export function generateEpisodeComment(candidate = {}, username, random = Math.r
   const ep = Math.max(1, Math.floor(Number(candidate.episodeNumber)) || 1);
   const episodeTitle = englishOnly(candidate.episodeTitle, 140);
   const genres = genreList(candidate.genres).map((g) => englishOnly(g, 40)).filter(Boolean).slice(0, 2);
-  const clause = descriptionClause(candidate);
+  const { clause, episodeSpecific } = descriptionClause(candidate);
   const premiere = ep === 1;
   const airTime = candidate.airDate ? new Date(candidate.airDate).getTime() : 0;
   const latest = candidate.isLatest !== false && airTime > 0 && Date.now() - airTime < 21 * 86400000 && airTime <= Date.now() + 86400000;
   const templates = [];
 
-  if (clause) {
+  // Humans commenting on an episode page rarely repeat the full title +
+  // episode number every time, so mix title-less and titled phrasings.
+  if (clause && episodeSpecific) {
     templates.push(
-      `That setup in ${title} ep ${ep} — ${clause.charAt(0).toLowerCase()}${clause.slice(1)} — is the part I keep thinking about.`,
-      `${title} episode ${ep} really commits to its premise. The part about ${clause.charAt(0).toLowerCase()}${clause.slice(1)} is what stayed with me after it ended.`,
-      `I went into ${title} ep ${ep} curious, but the way it builds around ${clause.charAt(0).toLowerCase()}${clause.slice(1)} made me want to keep watching.`,
+      `that part — ${clause} — yeah, that stuck with me`,
+      `okay this bit was actually really well done: ${clause}`,
+      `wasn't expecting this: ${clause}. caught me off guard`,
+      `${title} ep ${ep} — ${clause}. that's the part everyone will be talking about`,
+    );
+  } else if (clause) {
+    templates.push(
+      `the premise still hooks me every time — ${clause}. ep ${ep} reminded me why I started this`,
+      `ep ${ep} in and the setup still hasn't gotten old for me`,
     );
   }
   if (episodeTitle && !/^(episode|ep)\s*\d+$/i.test(episodeTitle)) {
     templates.push(
-      `"${episodeTitle}" was a fitting title for ${title} ep ${ep}, and it fits the premise well.`,
-      `${title} ep ${ep} earned that "${episodeTitle}" title. It is a title that sticks in your head.`,
-      `The title "${episodeTitle}" fits ${title} episode ${ep} perfectly — it leaves me curious about what comes next.`,
+      `"${episodeTitle}" is a perfect title for this one honestly`,
+      `that title though — "${episodeTitle}" — fits ep ${ep} so well`,
+      `ep ${ep} really lived up to being called "${episodeTitle}"`,
     );
   }
   if (genres.length) {
     templates.push(
-      `The ${genres.join('/').toLowerCase()} side of ${title} really comes through in ep ${ep}. That is the side of the show I enjoy most.`,
-      `${title} episode ${ep} is a good reminder of why its ${genres.join(' and ').toLowerCase()} mix works — it gives the episode a clear identity.`,
+      `this is exactly the kind of ${genres[0].toLowerCase()} episode I signed up for`,
+      genres.length > 1
+        ? `the ${genres[0].toLowerCase()} + ${genres[1].toLowerCase()} combo in this ep just works for me`
+        : `good ${genres[0].toLowerCase()} ep, no complaints from me`,
     );
   }
   if (premiere) {
     templates.push(
-      `As a first episode, ${title} does a solid job making its world feel worth following. I finished ep 1 wanting the next chapter immediately.`,
-      `${title} ep 1 sets the tone well. It gives enough of the premise to make me curious.`,
+      `first episode and I'm already hooked, that almost never happens for me`,
+      `solid first ep. gives you just enough to want ep 2 right away`,
+      `started ${title} on a whim and ep 1 sold me`,
     );
   } else if (latest) {
     templates.push(
-      `Just caught up with ${title} ep ${ep}. I am curious where it goes from here.`,
-      `${title} episode ${ep} left me thinking about what could happen next.`,
-      `Ep ${ep} of ${title} was an easy one to stay locked into.`,
+      `just finished ep ${ep}, need the next one already`,
+      `caught up at last. ep ${ep} was worth the wait`,
+      `weekly wait is gonna hurt after this one`,
     );
   }
   templates.push(
-    `${title} ep ${ep} had a stronger pull than I expected from the premise alone.`,
-    `${title} episode ${ep} is one I could see myself revisiting later.`,
+    `ep ${ep} flew by, didn't even check the time once`,
+    `this one was better than I expected going in`,
+    `rewatching this ep later for sure`,
+    `${title} ep ${ep} was a good one, pacing felt just right`,
+    `okay that was actually a really solid episode`,
+    `finished ep ${ep} and just sat there for a second lol`,
   );
 
   if (actionType === 'question') {
     const questions = [
-      `Did anyone else feel like ${title} ep ${ep} left you curious about the next episode too?`,
-      `How did ${title} episode ${ep} land for everyone? It worked for me.`,
-      episodeTitle ? `Do you think "${episodeTitle}" was the right title for ${title} ep ${ep}, or would you have named it something else?` : `What stayed with you most from ${title} ep ${ep}?`,
-      genres.length ? `Is the ${genres.join('/').toLowerCase()} balance in ${title} ep ${ep} working for everyone, or do you want more focus on the characters?` : `Are you caught up with ${title}, or watching it at your own pace after ep ${ep}?`,
+      `anyone else watching this weekly or are you all bingeing it?`,
+      `how did ep ${ep} land for everyone else? worked for me`,
+      episodeTitle ? `was "${episodeTitle}" the right title for this ep or nah?` : `what did everyone think of ep ${ep}?`,
+      genres.length ? `is the ${genres[0].toLowerCase()} side of this show working for you guys?` : `are you caught up or watching at your own pace?`,
+      `am I the only one who liked this ep more than the last one?`,
     ];
     templates.length = 0; templates.push(...questions);
   }
@@ -218,7 +247,7 @@ export function generateEpisodeComment(candidate = {}, username, random = Math.r
   const voice = String(username || '').toLowerCase();
   if (voice.includes('otaku') && actionType !== 'question' && random() < 0.2) comment = comment.replace(/\.$/, ' fr.');
   comment = humanize(comment, candidate, actionType, random, options);
-  return isEnglishOnlyText(comment) ? comment : `${title} episode ${ep} was a strong watch. I am curious where the story goes next.`;
+  return isEnglishOnlyText(comment) ? comment : `ep ${ep} was a strong watch, curious where it goes next.`;
 }
 
 export function generateAutoReply(parent, candidate, username, random = Math.random, options = {}) {
@@ -226,14 +255,15 @@ export function generateAutoReply(parent, candidate, username, random = Math.ran
   const ep = Math.max(1, Math.floor(Number(candidate?.episodeNumber || parent?.episodeNumber)) || 1);
   const parentText = englishOnly(parent?.content, 180);
   const templates = [
-    `Exactly — that is close to how ${title} ep ${ep} landed for me too.`,
-    `I had a similar reaction. ${title} episode ${ep} left me curious about the next one.`,
-    `Hard agree. That side of ep ${ep} worked for me too.`,
-    parentText ? `This is a fair take. I keep coming back to the same point about ${title} ep ${ep} as well.` : `Good point — ep ${ep} gave me plenty to think about too.`,
-    `Right? I finished ${title} ep ${ep} wanting to see where it goes next.`,
+    `fr, same here`,
+    `yeah ep ${ep} hit the same way for me`,
+    `hard agree with this`,
+    parentText ? `this is exactly what I was thinking too` : `good point honestly`,
+    `right?? need the next ep already`,
+    `couldn't have said it better`,
   ];
   let reply = humanize(pick(templates, random), candidate || {}, 'reply', random, options);
-  return isEnglishOnlyText(reply) ? reply : `I agree — ${title} episode ${ep} worked really well for me too.`;
+  return isEnglishOnlyText(reply) ? reply : `yeah, ep ${ep} worked for me too.`;
 }
 
 export function chooseCandidatePool(config, random = Math.random, availablePools = null) {
@@ -955,10 +985,18 @@ export async function runAutoComments({ env = process.env, deps: suppliedDeps, r
             const lastCovered = lastCandidateAt.get(key);
             if (lastCovered && config.episodeCooldownMinutes > 0 && now.getTime() - lastCovered.at < config.episodeCooldownMinutes * 60_000) continue;
             if (recentUserEpisode.has(`${user.username}:${key}`)) continue;
-            const content = adapters.generator.generate(candidate, user.username, actionType, { emojiRate: config.emojiRate, recentEmojis });
-            if (!isEnglishOnlyText(content)) continue;
-            const contentHash = crypto.createHash('sha256').update(`${candidate.animeId}:${candidate.episodeNumber}:${content.toLowerCase()}`).digest('hex');
-            if (recentHashes.has(contentHash)) continue;
+            // Regenerate a few times on a duplicate hash instead of
+            // discarding the candidate: template collisions must never
+            // stall the drip or eat the 29-35min visible-comment slot.
+            let content = ''; let contentHash = '';
+            for (let attempt = 0; attempt < 4; attempt += 1) {
+              content = adapters.generator.generate(candidate, user.username, actionType, { emojiRate: config.emojiRate, recentEmojis });
+              if (!isEnglishOnlyText(content)) { content = ''; continue; }
+              contentHash = crypto.createHash('sha256').update(`${candidate.animeId}:${candidate.episodeNumber}:${content.toLowerCase()}`).digest('hex');
+              if (!recentHashes.has(contentHash)) break;
+              content = '';
+            }
+            if (!content) continue;
             // dedupeKey is always the content hash: the unique index then
             // blocks an identical comment even from a concurrent isolate
             // with a stale recent-window read / different idempotency key.
@@ -1001,8 +1039,14 @@ export async function runAutoComments({ env = process.env, deps: suppliedDeps, r
       const counts = { ...(state.actionCounts || {}) };
       counts[action.type] = (counts[action.type] || 0) + 1;
       state.actionCounts = counts;
-      const nextIntervalMinutes = config.minIntervalMinutes
-        + random() * Math.max(0, config.maxIntervalMinutes - config.minIntervalMinutes);
+      // The 29-35min slot advances ONLY once a visible comment/question
+      // exists in this run. A reply/like alone keeps nextActionAt due, so
+      // if the extra visible iteration fails, the next 5min cron tick
+      // retries instead of the slot being silently eaten for ~35min.
+      const hasVisible = actions.some((a) => a.type === 'comment' || a.type === 'question');
+      const nextIntervalMinutes = hasVisible
+        ? config.minIntervalMinutes + random() * Math.max(0, config.maxIntervalMinutes - config.minIntervalMinutes)
+        : 0;
       await saveState(deps, {
         lastActionAt: now, lastActionType: action.type, lastUsername: user.username,
         nextActionAt: new Date(now.getTime() + nextIntervalMinutes * 60_000), nextIntervalMinutes,
@@ -1017,7 +1061,12 @@ export async function runAutoComments({ env = process.env, deps: suppliedDeps, r
       // down or another action type won, so coverage cannot stick forever.
       await saveState(deps, { catalogCursor: pendingCursor });
     }
-    return { skipped: actions.length === 0, reason: actions.length ? undefined : 'no_non_duplicate_candidate', created: created.length, comments: created, actions, collisions };
+    const poolStats = {
+      poolSize: demoUsers.length,
+      neverUsed: demoUsers.filter((u) => !lastUsedAt.has(u.username)).length,
+      usedInWindow: demoUsers.filter((u) => lastUsedAt.has(u.username)).length,
+    };
+    return { skipped: actions.length === 0, reason: actions.length ? undefined : 'no_non_duplicate_candidate', created: created.length, comments: created, actions, collisions, poolStats };
   } finally {
     running = false;
   }
