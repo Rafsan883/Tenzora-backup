@@ -702,3 +702,30 @@ test('rename handles native-driver cursor collections (notifications/global chat
   assert.equal(users[0].username, entry.username);
   assert.match(notifications[0].title, new RegExp(`@${entry.username}`));
 });
+
+test('dry-run endpoint is secret-gated and can never confirm', async () => {
+  const { createAutoCommentDryRunHandler } = await import('../src/routes/internalAutoCommentRoutes.js');
+  const calls = [];
+  const handler = createAutoCommentDryRunHandler({
+    env: env(),
+    collections: {},
+    mark: async (args) => { calls.push(['mark', args]); return { dryRun: true, matched: 3, usernames: ['a', 'b', 'c'] }; },
+    rename: async (args) => { calls.push(['rename', args]); return { dryRun: true, mapping: [], collisions: [] }; },
+  });
+  // Missing/wrong secret: 401, nothing called.
+  for (const headers of [{}, { 'x-auto-comment-secret': 'wrong' }]) {
+    const res = response();
+    await handler({ headers, get: (n) => headers[n], body: { confirm: true } }, res);
+    assert.equal(res.statusCode, 401);
+  }
+  assert.equal(calls.length, 0);
+  // Correct secret + body trying to confirm: still dry-run only.
+  const headers = { 'x-auto-comment-secret': 'test-secret-test-secret-test-secret-1234' };
+  const res = response();
+  await handler({ headers, get: (n) => headers[n], body: { confirm: true, expectedTotal: 3 } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.success, true);
+  assert.equal(res.body.dryRun, true);
+  assert.equal(res.body.marking.matched, 3);
+  assert.deepEqual(calls.map(([name, args]) => [name, args.confirm]), [['mark', false], ['rename', false]]);
+});
