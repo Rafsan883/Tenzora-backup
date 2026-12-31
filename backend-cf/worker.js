@@ -200,7 +200,7 @@ export default {
           'X-Idempotency-Key': `cf-cron-${event.scheduledTime || event.cron}`,
         },
         body: JSON.stringify({}),
-      })).then((r) => console.log('cron', '/api/internal/auto-comment', r.status)),
+      })).then(async (r) => console.log('cron', '/api/internal/auto-comment', r.status, (await r.text()).slice(0, 500))),
     );
   },
 };
