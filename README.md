@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="public/logo.png" alt="TenZora Logo" width="200" />
+  <img src="public/logo-transparent.svg" alt="TenZora Logo" width="200" />
 </p>
 
 # <p align="center">🎌 TenZora — The Next-Gen Anime Experience 🎌</p>
@@ -29,7 +29,7 @@
 
 **TenZora** is a fast, premium anime discovery and watching platform built with React 19 + Vite on Cloudflare Pages, with backend services running on Cloudflare Workers and user data in MongoDB Atlas. It combines AniList metadata, TMDB artwork, a server-rendered SEO catalog in Cloudflare D1, real-time community features, AI recommendations, and a gamified Mana/rank system — all designed to run on free tiers without sacrificing speed or reliability.
 
-Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, made SEO fully automatic, and ported comments and Watch Together to native WebSocket hibernation (live on `tenzoraonline.cv`).
+Recent development (December 2026) moved the whole stack from Render/Vercel-era hosting to Cloudflare, rebuilt account security with email verification, added a full Mana economy, redesigned the profile/public-profile experience, made SEO fully automatic, and ported comments and Watch Together to native WebSocket hibernation, cached every home section in KV, and completed a catalog-wide Watch Order / Seasons system backed by D1 (live on `tenzoraonline.cv`).
 
 ---
 
@@ -63,7 +63,7 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 
 - ✅ With the KV cache, an empty or failed upstream result **never overwrites good cached data**, and every section stays populated even while AniList is rate-limiting
 
-- 📅 **Airing Schedule** — real AniList airing data per day in Asia/Dhaka time, cached in KV date-by-date; the strip rolls forward automatically, so each new day's episodes appear on their own
+- 📅 **Airing Schedule** — real AniList airing data per day in Asia/Dhaka time, cached in KV date-by-date; the strip rolls forward automatically and far dates (up to +35 days) are pre-seeded into KV, so every new date — 16th, 17th, … 30th, 31st — loads fast and never shows blank
 
 - 🔥 **Most Viewed (Day / Week / Month)** — real AniList trending/popularity, three distinct current lists (Day = trending now, Week = trending + popularity, Month = popularity), KV-cached and auto-refreshed so the data is always real and current
 
@@ -72,6 +72,10 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 - 🔎 **Browse** with universal search and filters: Types, 41 Genres (include/exclude), Status, Season, Year, Country, Language (Sub/Dub), Exclude-my-list, 18+ toggle — with glassmorphism dropdown panels
 
 - 📺 Anime details with TMDB hero backdrop/logo (animation-verified matching, so live-action adaptations never leak in), episode lists, characters, staff, relations, recommendations, and next-episode countdown timer
+
+- 🧭 **Watch Order / Seasons** — below the playing video, the full franchise chain in release order (previous seasons/movies/OVAs, **CURRENT** highlighted, upcoming marked) with banner cards, each entry's own poster, and episode-count pills; works from whichever season you open, for every anime in the catalog
+
+- 🗄️ Watch Order chains are cached **D1-first** (`watch_order_cache`, KV only as fallback), verified across the full 9,388-title catalog; new anime/seasons are added automatically by the catalog sync and chains refresh within 24 hours, so a newly announced season appears on its own — no manual work
 
 - ▶️ Native HLS player with intro/outro skip, subtitle tracks, resume playback, and 12 selectable servers in two groups:
   - **Classic Servers:** Server 1–6
@@ -125,6 +129,8 @@ Recent development (December 2026) moved the whole stack from Render/Vercel-era 
 - Self-updating sitemap (150,000+ URLs), correct 404 + noindex for fake slugs, and indexable hub pages (canonical/sitemap domain migration to `tenzoraonline.cv` is in progress)
 
 ### 🎨 UI
+- Transparent blue-glow TenZora logo (sidebar + footer) and a Brush-style "T" favicon/app icon
+
 - Dark, glassmorphism design with a semi-transparent blurred floating navbar, sticky home sidebar, redesigned menu/genre drawer with genre search, and mobile-first layouts tuned for phones (412px) and desktop
 
 - Maximum-quality artwork: TMDB original backdrops, responsive srcsets, AniList extraLarge covers, lazy loading
@@ -165,7 +171,7 @@ tenzora/
 | Frontend + SEO rendering | Cloudflare Pages (`tenzoraa.pages.dev`, custom domain `tenzoraonline.cv`) |
 | Main backend API | Cloudflare Worker (`tenzora-backend`, Durable Object) |
 | Comments / Watch Together / Online | Cloudflare Workers |
-| SEO catalog | Cloudflare D1 (`tenzora-seo`) + KV sitemap cache |
+| SEO catalog + Watch Order cache | Cloudflare D1 (`tenzora-seo`, `watch_order_cache`) + KV (home sections, schedule, sitemap; Watch Order fallback) |
 | User data (accounts, watchlist, progress, Mana) | MongoDB Atlas |
 | Metadata / artwork | AniList GraphQL, TMDB, Jikan fallback |
 
@@ -211,7 +217,7 @@ npm run verify:seo     # SEO deployment checks
 
 > **Workflow note:** visual changes are previewed and verified on localhost (desktop + 412px mobile) before anything is pushed to `main`. Production deploys automatically from `main` of `Rafsan883/Tenzora-backup` via Cloudflare Pages. A pristine original copy of the repo is kept untouched for instant rollback; every change is proven in a separate working copy first, live-tested after deploy, and rolled back immediately if a problem appears.
 >
-> **Durable Objects note:** comment, Watch Together, and online presence use native WebSocket hibernation (`acceptWebSocket()`) so idle connections do not keep Durable Objects awake or burn the free-plan duration limit. DO usage is watched every 30 minutes with an investigation trigger at 40% of the daily limit.
+> **Durable Objects note:** comment, Watch Together, and online presence use native WebSocket hibernation (`acceptWebSocket()`) so idle connections do not keep Durable Objects awake or burn the free-plan duration limit.
 
 ---
 
@@ -254,6 +260,12 @@ npm run verify:seo     # SEO deployment checks
 - [x] Custom domain cutover (`tenzoraonline.cv` live, `tenzoraa.pages.dev` fallback)
 
 - [x] Home KV cache, Airing Schedule, Most Viewed Day/Week/Month
+
+- [x] Watch Order catalog-wide verification (9,388/9,388) with D1-first cache + 24h chain refresh
+
+- [x] Airing Schedule rolling far dates pre-seeded in KV (never blank)
+
+- [x] Transparent blue-glow logo + Brush favicon
 
 - [ ] Episode spoiler shield (eye toggle: blur thumbnails & descriptions)
 
