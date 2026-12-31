@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 const autoCommentStateSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true, default: 'default' },
   lastActionAt: { type: Date, default: null },
+  nextActionAt: { type: Date, default: null },
+  nextIntervalMinutes: { type: Number, default: null },
   lastActionType: { type: String, default: null },
   lastUsername: { type: String, default: null },
   lastAnimeId: { type: String, default: null },

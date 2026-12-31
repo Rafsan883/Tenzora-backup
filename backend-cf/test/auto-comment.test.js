@@ -290,11 +290,11 @@ test('D1 catalog candidates use latest available episode and wrangler is Cloudfl
   const cfg = JSON.parse(readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8'));
   assert.equal(cfg.name, 'tenzora-backend');
   assert.equal(cfg.vars.AUTO_COMMENT_DEMO_USERNAMES, '__flagged__');
-  assert.deepEqual(cfg.triggers.crons, ['*/30 * * * *']); // anixo-worker owns live AI crons; do not duplicate them here
+  assert.deepEqual(cfg.triggers.crons, ['*/5 * * * *']); // anixo-worker owns live AI crons; do not duplicate them here
   assert.equal(cfg.vars.AUTO_COMMENT_EXTRA_USERNAMES, '');
   assert.equal(cfg.vars.AUTO_COMMENT_COMMENT_SERVICE_URL, 'https://tenzora-comment.rafsan3821.workers.dev'); // live endpoint; secret set on both Workers before enable, notify is fail-soft
   const workerSource = readFileSync(new URL('../worker.js', import.meta.url), 'utf8');
-  assert.match(workerSource, /event\.cron !== '\*\/30 \* \* \* \*'.*return/s);
+  assert.match(workerSource, /event\.cron !== '\*\/5 \* \* \* \*'.*return/s);
   assert.doesNotMatch(workerSource, /ai-bot\/cron\/(reply|episode-comment)/);
   assert.equal(cfg.d1_databases[0].database_name, 'tenzora-seo');
 });

@@ -13,7 +13,7 @@ export class BackendCore extends DurableObject {
     const knownAutoKeys = [
       'AUTO_COMMENTS_ENABLED','AUTO_COMMENT_SECRET','AUTO_COMMENT_USER_MODE','AUTO_COMMENTS_PER_RUN',
       'AUTO_COMMENT_DEMO_USERNAMES','AUTO_COMMENT_EXTRA_USERNAMES','AUTO_COMMENT_LANGUAGE',
-      'AUTO_COMMENT_MIN_INTERVAL_MINUTES','AUTO_COMMENT_SKIP_PROBABILITY','AUTO_COMMENT_ACCOUNT_COOLDOWN_MINUTES',
+      'AUTO_COMMENT_MIN_INTERVAL_MINUTES','AUTO_COMMENT_MAX_INTERVAL_MINUTES','AUTO_COMMENT_SKIP_PROBABILITY','AUTO_COMMENT_ACCOUNT_COOLDOWN_MINUTES',
       'AUTO_COMMENT_EPISODE_COOLDOWN_MINUTES','AUTO_COMMENT_PER_EPISODE_CAP','AUTO_COMMENT_EMOJI_RATE',
       'AUTO_COMMENT_POOL_TRENDING','AUTO_COMMENT_POOL_TOP','AUTO_COMMENT_POOL_RECENT','AUTO_COMMENT_POOL_LONG_TAIL',
       'AUTO_COMMENT_WEIGHT_COMMENT','AUTO_COMMENT_WEIGHT_QUESTION','AUTO_COMMENT_WEIGHT_REPLY','AUTO_COMMENT_WEIGHT_LIKE',
@@ -187,7 +187,7 @@ export default {
     // Live AI reply/episode/post cycles are owned by anixo-worker. This
     // Worker intentionally handles only the auto-comment trigger and ignores
     // any other cron event instead of duplicating those AI cycles.
-    if (event.cron !== '*/30 * * * *') return;
+    if (event.cron !== '*/5 * * * *') return;
     // Auto-comments live in this production Worker (tenzora-backend):
     // MongoDB Atlas holds users/realtimecomments; D1 is catalog-only.
     if (String(env.AUTO_COMMENTS_ENABLED || '').trim().toLowerCase() !== 'true' || String(env.AUTO_COMMENT_SECRET || '').length < 32) return;

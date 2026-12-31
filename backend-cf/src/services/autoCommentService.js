@@ -47,8 +47,9 @@ export function parseAutoCommentConfig(env = process.env) {
     secret: env.AUTO_COMMENT_SECRET || '',
     mode: String(env.AUTO_COMMENT_USER_MODE ?? 'demo_pool').trim().toLowerCase(),
     perRun: Number.isFinite(perRunRaw) ? Math.min(5, Math.max(1, perRunRaw)) : 1,
-    minIntervalMinutes: Number.isFinite(intervalRaw) ? Math.min(1440, Math.max(0, intervalRaw)) : 45,
-    skipProbability: num(env.AUTO_COMMENT_SKIP_PROBABILITY, 0.2, 0, 0.95),
+    minIntervalMinutes: Number.isFinite(intervalRaw) ? Math.min(1440, Math.max(0, intervalRaw)) : 29,
+    maxIntervalMinutes: Math.max(Number.isFinite(intervalRaw) ? Math.min(1440, Math.max(0, intervalRaw)) : 29, num(env.AUTO_COMMENT_MAX_INTERVAL_MINUTES, 35, 0, 1440)),
+    skipProbability: num(env.AUTO_COMMENT_SKIP_PROBABILITY, 0, 0, 0.95),
     accountCooldownMinutes: num(env.AUTO_COMMENT_ACCOUNT_COOLDOWN_MINUTES, 360, 0, 10080),
     episodeCooldownMinutes: num(env.AUTO_COMMENT_EPISODE_COOLDOWN_MINUTES, 1440, 0, 43200),
     perEpisodeCap: Math.round(num(env.AUTO_COMMENT_PER_EPISODE_CAP, 3, 1, 20)),
@@ -755,9 +756,14 @@ export async function runAutoComments({ env = process.env, deps: suppliedDeps, r
       return { skipped: true, reason: 'duplicate_run', created: 0, comments: [], actions: [], collisions: [] };
     }
     const lastActionAt = state.lastActionAt || latest?.createdAt;
-    if (config.minIntervalMinutes > 0 && lastActionAt
-      && now - new Date(lastActionAt) < config.minIntervalMinutes * 60_000) {
-      return { skipped: true, reason: 'rate_limited', created: 0, actions: [] };
+    // Randomized 29-35min gap: nextActionAt is stored after each action;
+    // cron ticks every 5min, so the first tick at/after it lands 30 or 35min
+    // after the previous action (never exact-30 every time, never >35).
+    const storedNext = state.nextActionAt ? new Date(state.nextActionAt).getTime() : NaN;
+    const nextActionAt = Number.isFinite(storedNext) ? storedNext
+      : (lastActionAt ? new Date(lastActionAt).getTime() + config.minIntervalMinutes * 60_000 : 0);
+    if (nextActionAt && now.getTime() < nextActionAt) {
+      return { skipped: true, reason: 'rate_limited', created: 0, actions: [], nextActionAt: new Date(nextActionAt).toISOString() };
     }
 
     const adapters = createAutoCommentAdapters({ deps, env, random });
@@ -987,8 +993,11 @@ export async function runAutoComments({ env = process.env, deps: suppliedDeps, r
       const counts = { ...(state.actionCounts || {}) };
       counts[action.type] = (counts[action.type] || 0) + 1;
       state.actionCounts = counts;
+      const nextIntervalMinutes = config.minIntervalMinutes
+        + random() * Math.max(0, config.maxIntervalMinutes - config.minIntervalMinutes);
       await saveState(deps, {
         lastActionAt: now, lastActionType: action.type, lastUsername: user.username,
+        nextActionAt: new Date(now.getTime() + nextIntervalMinutes * 60_000), nextIntervalMinutes,
         lastAnimeId: action.animeId, lastEpisodeNumber: action.episodeNumber,
         catalogCursor: pendingCursor,
         actionCounts: counts, lastIdempotencyKey: idempotencyKey || state.lastIdempotencyKey || null,

@@ -331,7 +331,7 @@ test('adversarial: weighting extremes, redistribution, garbage config clamps', (
     AUTO_COMMENT_MIN_INTERVAL_MINUTES: '99999', AUTO_COMMENT_EMOJI_RATE: '7',
   });
   assert.equal(garbage.perRun, 1);
-  assert.equal(garbage.skipProbability, 0.2);
+  assert.equal(garbage.skipProbability, 0);
   assert.equal(garbage.poolWeights.trending, 1);
   assert.equal(garbage.actionWeights.like, 0);
   assert.equal(garbage.minIntervalMinutes, 1440);
