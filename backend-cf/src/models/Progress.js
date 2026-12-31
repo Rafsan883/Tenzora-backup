@@ -33,6 +33,10 @@ const progressSchema = new mongoose.Schema({
   coverImage: {
     type: String
   },
+  demoProfile: {
+    seeded: { type: Boolean, default: false, index: true },
+    seededAt: { type: Date, default: null },
+  },
   autoComment: {
     created: { type: Boolean, default: false, index: true },
     source: { type: String, default: null },

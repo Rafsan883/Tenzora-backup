@@ -47,6 +47,13 @@ const userSchema = new mongoose.Schema({
   isDemoAccount: { type: Boolean, default: false, index: true },
   // Created from AUTO_COMMENT_EXTRA_USERNAMES; only used while still listed.
   autoCommentExtra: { type: Boolean, default: false },
+  // Demo profile stats seeding/daily-advance claims (labeled demo pool).
+  demoProfileStats: {
+    version: { type: Number, default: 0 },
+    seededAt: { type: Date, default: null },
+    lastDailyDay: { type: String, default: null },
+    lastActiveDay: { type: String, default: null },
+  },
   anilistOAuthState: String,
   anilistOAuthExpire: Date,
   // Email verification (new password signups only).

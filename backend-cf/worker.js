@@ -191,16 +191,20 @@ export default {
     // Auto-comments live in this production Worker (tenzora-backend):
     // MongoDB Atlas holds users/realtimecomments; D1 is catalog-only.
     if (String(env.AUTO_COMMENTS_ENABLED || '').trim().toLowerCase() !== 'true' || String(env.AUTO_COMMENT_SECRET || '').length < 32) return;
-    ctx.waitUntil(
-      backend(env).fetch(new Request('https://backend.internal/api/internal/auto-comment', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Auto-Comment-Secret': env.AUTO_COMMENT_SECRET,
-          'X-Idempotency-Key': `cf-cron-${event.scheduledTime || event.cron}`,
-        },
-        body: JSON.stringify({}),
-      })).then(async (r) => console.log('cron', '/api/internal/auto-comment', r.status, (await r.text()).slice(0, 500))),
-    );
+    const call = (path, body) => backend(env).fetch(new Request(`https://backend.internal${path}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Auto-Comment-Secret': env.AUTO_COMMENT_SECRET,
+        'X-Idempotency-Key': `cf-cron-${event.scheduledTime || event.cron}`,
+      },
+      body: JSON.stringify(body),
+    })).then(async (r) => console.log('cron', path, r.status, (await r.text()).slice(0, 500)));
+    // Demo profile stats: bounded seed batch, then idempotent daily
+    // advance — claims inside make every repeat tick a no-op.
+    ctx.waitUntil(Promise.all([
+      call('/api/internal/auto-comment', {}),
+      call('/api/internal/demo-profile-stats', { mode: 'auto' }),
+    ]));
   },
 };

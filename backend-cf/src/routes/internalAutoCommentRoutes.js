@@ -8,6 +8,44 @@ import {
 } from '../services/autoCommentService.js';
 import { markDemoUsers, markAndLabelDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
 import { renameOldAiBots } from '../../scripts/rename-old-ai-bots.js';
+import {
+  demoStatsDryRun, seedDemoStats, dailyDemoStats, runDemoProfileStats, verifyDemoStats,
+} from '../services/demoProfileStatsService.js';
+
+/**
+ * Secret-gated demo profile stats (watchlist/progress/Mana for the
+ * labeled "(Demo)" pool). Modes: dry-run | verify (read-only),
+ * seed | daily | auto (writes; seed needs confirm + expectedTotal).
+ */
+export function createDemoProfileStatsHandler(options = {}) {
+  return async (req, res) => {
+    const env = options.env || process.env;
+    const config = parseAutoCommentConfig(env);
+    const provided = req.get?.('x-auto-comment-secret') || req.headers?.['x-auto-comment-secret'];
+    if (String(config.secret || '').length < 32 || !timingSafeSecretEqual(provided, config.secret)) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const mode = String(req.body?.mode || 'auto');
+    try {
+      if (mode === 'dry-run') return res.json({ success: true, ...(await demoStatsDryRun(options.deps || {})) });
+      if (mode === 'verify') return res.json({ success: true, ...(await verifyDemoStats(options.deps || {}, { username: req.body?.username || null })) });
+      if (mode === 'seed') {
+        const expectedTotal = Number(req.body?.expectedTotal);
+        if (req.body?.confirm !== true || !Number.isInteger(expectedTotal) || expectedTotal <= 0) {
+          return res.status(400).json({ success: false, message: 'confirm:true and expectedTotal are required' });
+        }
+        const limit = Math.min(256, Math.max(1, Number(req.body?.limit) || 64));
+        const report = await seedDemoStats(options.deps || {}, { limit, expectedTotal });
+        return res.status(report.aborted ? 409 : 200).json({ success: !report.aborted, ...report });
+      }
+      if (mode === 'daily') return res.json({ success: true, ...(await dailyDemoStats(options.deps || {}, { limit: Math.min(256, Math.max(1, Number(req.body?.limit) || 128)) })) });
+      if (mode === 'auto') return res.json({ success: true, ...(await runDemoProfileStats(options.deps || {})) });
+      return res.status(400).json({ success: false, message: 'Unknown mode' });
+    } catch {
+      return res.status(500).json({ success: false, message: 'Demo profile stats failed' });
+    }
+  };
+}
 
 /**
  * Secret-gated DRY-RUN ONLY report for the one-time account marking and
@@ -84,4 +122,5 @@ const limiter = rateLimit({
 router.post('/auto-comment', limiter, createAutoCommentHandler());
 router.post('/auto-comment/dry-run', limiter, createAutoCommentDryRunHandler());
 router.post('/auto-comment/mark-label', limiter, createAutoCommentMarkLabelHandler());
+router.post('/demo-profile-stats', limiter, createDemoProfileStatsHandler());
 export default router;
