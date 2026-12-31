@@ -56,6 +56,10 @@ export function parseAutoCommentConfig(env = process.env) {
     language: 'en', // enforced regardless of AUTO_COMMENT_LANGUAGE
     emojiRate: num(env.AUTO_COMMENT_EMOJI_RATE, 0.35, 0, 1),
     poolWeights: {
+      // Most Viewed Day/Week/Month (home KV) is the priority pool: with
+      // live legacy weights (0.45/0.20/0.15/0.20) this default gives it
+      // ~50% of picks; the rest still cover trending/top/recent/long-tail.
+      most_viewed: num(env.AUTO_COMMENT_POOL_MOST_VIEWED, 1, 0, 5),
       trending: num(env.AUTO_COMMENT_POOL_TRENDING, 0.45, 0, 1),
       top: num(env.AUTO_COMMENT_POOL_TOP, 0.20, 0, 1),
       recent: num(env.AUTO_COMMENT_POOL_RECENT, 0.15, 0, 1),
@@ -272,7 +276,7 @@ export function chooseCandidatePool(config, random = Math.random, availablePools
   const total = Object.values(weights).reduce((sum, value) => sum + value, 0);
   if (!total) return 'long_tail';
   let roll = random() * total;
-  for (const pool of ['trending', 'top', 'recent', 'long_tail']) { roll -= weights[pool]; if (roll < 0) return pool; }
+  for (const pool of ['most_viewed', 'trending', 'top', 'recent', 'long_tail']) { roll -= weights[pool]; if (roll < 0) return pool; }
   return 'long_tail';
 }
 
@@ -307,7 +311,8 @@ async function defaultDeps() {
     import('./manaService.js'),
     import('../utils/cfBindings.js'),
   ]);
-  return { User, RealtimeComment, SeoCatalogEntry, AutoCommentState, Progress, awardCommentMana, D1: getCfBindings().DB, fetchImpl: globalThis.fetch };
+  const bindings = getCfBindings();
+  return { User, RealtimeComment, SeoCatalogEntry, AutoCommentState, Progress, awardCommentMana, D1: bindings.DB, KV: bindings.ANIKO_CACHE, fetchImpl: globalThis.fetch };
 }
 
 function catalogCandidate(entry, now) {
@@ -456,9 +461,93 @@ export async function fetchD1Candidates(db, now = new Date(), { cursor = '', poo
   return candidates;
 }
 
+
+const MOST_VIEWED_KV_KEYS = [
+  ['home:v2:most-viewed-day', 3],
+  ['home:v3:most-viewed-week', 2],
+  ['home:v2:most-viewed-month', 1],
+];
+/**
+ * Priority candidates from the home Most Viewed Day/Week/Month KV lists
+ * (same ANIKO_CACHE the home sections serve from). Day ranks weigh most,
+ * then Week, then Month; episode metadata comes from the D1 catalog so
+ * comments stay grounded in a real aired episode. Any failure returns []
+ * and the weighted pool order falls back to trending/top/recent/long-tail.
+ */
+export async function fetchMostViewedCandidates(deps, now = new Date()) {
+  if (!deps?.KV?.get || !deps?.D1?.prepare) return [];
+  const scores = new Map();
+  for (const [key, weight] of MOST_VIEWED_KV_KEYS) {
+    try {
+      const raw = await deps.KV.get(key);
+      const blob = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      const media = Array.isArray(blob?.media) ? blob.media : [];
+      media.forEach((item, rank) => {
+        const id = String(item?.id || '');
+        if (!/^\d+$/.test(id) || item?.isAdult === true) return;
+        scores.set(id, (scores.get(id) || 0) + weight * (media.length - rank));
+      });
+    } catch { /* one missing list must not kill the pool */ }
+  }
+  if (!scores.size) return [];
+  const ids = [...scores.entries()].sort((a, b) => b[1] - a[1]).slice(0, 30).map(([id]) => id);
+  const placeholders = ids.map(() => '?').join(', ');
+  const animeResult = await deps.D1.prepare(`
+    SELECT canonical_id, provider_anilist, title_canonical, title_english, title_romaji, image, description, genres
+    FROM anime
+    WHERE provider_anilist IN (${placeholders})
+      AND (genres IS NULL OR genres NOT LIKE '%"Hentai"%')`).bind(...ids).all();
+  const animeRows = animeResult?.results || [];
+  if (!animeRows.length) return [];
+  const canonicalIds = animeRows.map((row) => row.canonical_id);
+  const epPlaceholders = canonicalIds.map(() => '?').join(', ');
+  const episodeResult = await deps.D1.prepare(`
+    SELECT canonical_id, number, title, description, air_date, available FROM (
+      SELECT *, ROW_NUMBER() OVER (PARTITION BY canonical_id ORDER BY number DESC) AS rn
+      FROM episode
+      WHERE canonical_id IN (${epPlaceholders})
+        AND COALESCE(available, 1) != 0
+        AND number > 0
+        AND (air_date IS NULL OR air_date <= ?)
+    ) WHERE rn <= 3
+    ORDER BY canonical_id ASC, number DESC`).bind(...canonicalIds, now.toISOString()).all();
+  const episodesByCanonical = new Map();
+  for (const episode of episodeResult?.results || []) {
+    const list = episodesByCanonical.get(episode.canonical_id) || [];
+    list.push(episode); episodesByCanonical.set(episode.canonical_id, list);
+  }
+  const candidates = animeRows.flatMap((anime) => {
+    const episodes = episodesByCanonical.get(anime.canonical_id) || [];
+    return episodes.map((episode, episodeRank) => ({
+      animeId: String(anime.provider_anilist),
+      title: anime.title_english || anime.title_canonical || anime.title_romaji || `Anime ${anime.provider_anilist}`,
+      episodeNumber: Number(episode.number),
+      episodeTitle: episode.title || '',
+      episodeDescription: episode.description || '',
+      description: anime.description || '',
+      genres: parseD1Genres(anime.genres),
+      airDate: episode.air_date || null,
+      isLatest: episodeRank === 0,
+      episodeRank,
+      pool: 'most_viewed',
+      mvScore: scores.get(String(anime.provider_anilist)) || 0,
+      coverImage: anime.image || undefined,
+      source: 'most-viewed-kv',
+    }));
+  }).filter((candidate) => candidate.animeId && candidate.episodeNumber > 0);
+  candidates.sort((a, b) => b.mvScore - a.mvScore || a.episodeRank - b.episodeRank);
+  candidates.nextCursor = '';
+  return candidates;
+}
+
 async function loadCandidates(deps, state = {}, pool = 'trending') {
   let candidates = [];
   if (deps.candidates) return deps.candidates;
+  if (pool === 'most_viewed') {
+    try { candidates = await fetchMostViewedCandidates(deps, deps.now()); } catch { candidates = []; }
+    if (candidates.length) return candidates;
+    pool = 'trending'; // KV/D1 miss: fall through to the trending pool
+  }
   try { candidates = await fetchD1Candidates(deps.D1, deps.now(), { cursor: state.catalogCursor || '', pool }); } catch { /* Mongo catalog fallback below */ }
   const nextCursor = candidates.nextCursor ?? state.catalogCursor ?? '';
   if (candidates.length >= 5) return candidates;

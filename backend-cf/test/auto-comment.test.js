@@ -373,9 +373,9 @@ test('emoji bank is broad, contextual, rate-limited, and avoids recent repeats',
 
 test('action and pool weights match configured distribution deterministically', () => {
   const cfg = parseAutoCommentConfig({});
-  assert.deepEqual(cfg.poolWeights, { trending: 0.45, top: 0.2, recent: 0.15, long_tail: 0.2 });
+  assert.deepEqual(cfg.poolWeights, { most_viewed: 1, trending: 0.45, top: 0.2, recent: 0.15, long_tail: 0.2 });
   const counts = { comment: 0, question: 0, reply: 0, like: 0 };
-  const pools = { trending: 0, top: 0, recent: 0, long_tail: 0 };
+  const pools = { most_viewed: 0, trending: 0, top: 0, recent: 0, long_tail: 0 };
   for (let i = 0; i < 10000; i++) {
     counts[chooseAutoCommentAction(cfg, random, { canReply: true, canLike: true })]++;
     pools[chooseCandidatePool(cfg, random)]++;
@@ -383,8 +383,9 @@ test('action and pool weights match configured distribution deterministically', 
   assert.ok(Math.abs(counts.comment / 10000 - 0.62) < 0.03, JSON.stringify(counts));
   assert.ok(Math.abs(counts.reply / 10000 - 0.15) < 0.03);
   assert.ok(Math.abs(counts.like / 10000 - 0.10) < 0.03);
-  assert.ok(Math.abs(pools.trending / 10000 - 0.45) < 0.03, JSON.stringify(pools));
-  assert.ok(Math.abs(pools.long_tail / 10000 - 0.20) < 0.03);
+  assert.ok(Math.abs(pools.most_viewed / 10000 - 0.50) < 0.03, JSON.stringify(pools));
+  assert.ok(Math.abs(pools.trending / 10000 - 0.225) < 0.03, JSON.stringify(pools));
+  assert.ok(Math.abs(pools.long_tail / 10000 - 0.10) < 0.03);
 });
 
 test('coverage prioritizes zero-comment long-tail episode and respects episode cap/cooldown', async () => {
@@ -395,7 +396,7 @@ test('coverage prioritizes zero-comment long-tail episode and respects episode c
     { animeId: '999', title: 'Old Gem', episodeNumber: 7, genres: ['Drama'], pool: 'long_tail', source: 'test' },
   ];
   const deps = fakeDeps({ users, comments, candidates });
-  const result = await runAutoComments({ env: env({ AUTO_COMMENT_POOL_TRENDING: '0', AUTO_COMMENT_POOL_TOP: '0', AUTO_COMMENT_POOL_RECENT: '0', AUTO_COMMENT_POOL_LONG_TAIL: '1' }), deps, random });
+  const result = await runAutoComments({ env: env({ AUTO_COMMENT_POOL_MOST_VIEWED: '0', AUTO_COMMENT_POOL_TRENDING: '0', AUTO_COMMENT_POOL_TOP: '0', AUTO_COMMENT_POOL_RECENT: '0', AUTO_COMMENT_POOL_LONG_TAIL: '1' }), deps, random });
   assert.equal(result.actions[0].animeId, '999');
   assert.equal(result.actions[0].episodeNumber, '7');
 });

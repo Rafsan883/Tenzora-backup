@@ -312,17 +312,18 @@ test('adversarial: emoji rate bounds and punctuation variation', () => {
 
 // --- Weighting distribution sanity ---
 test('adversarial: weighting extremes, redistribution, garbage config clamps', () => {
-  const trendingOnly = parseAutoCommentConfig({ AUTO_COMMENT_POOL_TRENDING: '1', AUTO_COMMENT_POOL_TOP: '0', AUTO_COMMENT_POOL_RECENT: '0', AUTO_COMMENT_POOL_LONG_TAIL: '0' });
+  const trendingOnly = parseAutoCommentConfig({ AUTO_COMMENT_POOL_MOST_VIEWED: '0', AUTO_COMMENT_POOL_TRENDING: '1', AUTO_COMMENT_POOL_TOP: '0', AUTO_COMMENT_POOL_RECENT: '0', AUTO_COMMENT_POOL_LONG_TAIL: '0' });
   for (let i = 0; i < 200; i++) assert.equal(chooseCandidatePool(trendingOnly, random), 'trending');
   const cfg = parseAutoCommentConfig({});
-  const pools = { trending: 0, top: 0, recent: 0, long_tail: 0 };
+  const pools = { most_viewed: 0, trending: 0, top: 0, recent: 0, long_tail: 0 };
   const actions = { comment: 0, question: 0, reply: 0, like: 0 };
   for (let i = 0; i < 20000; i++) {
     pools[chooseCandidatePool(cfg, random)]++;
     actions[chooseAutoCommentAction(cfg, random, { canReply: false, canLike: false })]++;
   }
-  assert.ok(Math.abs(pools.top / 20000 - 0.20) < 0.02, JSON.stringify(pools));
-  assert.ok(Math.abs(pools.recent / 20000 - 0.15) < 0.02, JSON.stringify(pools));
+  assert.ok(Math.abs(pools.most_viewed / 20000 - 0.50) < 0.02, JSON.stringify(pools));
+  assert.ok(Math.abs(pools.top / 20000 - 0.10) < 0.02, JSON.stringify(pools));
+  assert.ok(Math.abs(pools.recent / 20000 - 0.075) < 0.02, JSON.stringify(pools));
   assert.equal(actions.reply, 0); assert.equal(actions.like, 0);
   assert.ok(Math.abs(actions.question / 20000 - 0.13) < 0.02, JSON.stringify(actions));
   const garbage = parseAutoCommentConfig({
