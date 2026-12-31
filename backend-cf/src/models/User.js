@@ -21,6 +21,10 @@ const userSchema = new mongoose.Schema({
   displayName: {
     type: String,
   },
+  bio: {
+    type: String,
+    default: '',
+  },
   role: {
     type: String,
     enum: ['user', 'moderator', 'admin'],

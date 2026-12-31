@@ -66,6 +66,7 @@ export const getPublicProfile = async (req, res) => {
         username: user.username,
         profileId: user.profileId,
         displayName: user.displayName,
+        bio: user.bio || '',
         avatar: user.avatar,
         userFrame: user.userFrame,
         userTitle: user.userTitle,

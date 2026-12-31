@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { chooseAutoCommentAction, chooseCandidatePool, createAutoCommentHandler, EMOJI_BANK, emojiCategoryFor, fetchD1Candidates, generateAutoReply, generateEpisodeComment, isEnglishOnlyText, parseAutoCommentConfig, runAutoComments, selectContextualEmoji } from '../src/services/autoCommentService.js';
 import { readFileSync } from 'node:fs';
 import { createAutoCommentBroadcastHandler } from '../../comment-service/autoCommentBroadcast.js';
-import { markDemoUsers } from '../scripts/mark-auto-comment-demo-users.js';
+import { markDemoUsers, markAndLabelDemoUsers, labelDisplayName, DEMO_BIO } from '../scripts/mark-auto-comment-demo-users.js';
 import { AUTO_COMMENT_CLEANUP_FILTER, cleanupAutoComments } from '../scripts/cleanup-auto-comments.js';
 import { renameOldAiBots } from '../scripts/rename-old-ai-bots.js';
 import { OLD_AI_BOT_RENAMES } from '../src/data/botRenameMap.js';
@@ -728,4 +728,66 @@ test('dry-run endpoint is secret-gated and can never confirm', async () => {
   assert.equal(res.body.dryRun, true);
   assert.equal(res.body.marking.matched, 3);
   assert.deepEqual(calls.map(([name, args]) => [name, args.confirm]), [['mark', false], ['rename', false]]);
+});
+
+test('mark-label labels eligible accounts (Demo), excludes old AI bots, guards count', async () => {
+  assert.equal(labelDisplayName('Rafsan', 'rafsan'), 'Rafsan (Demo)');
+  assert.equal(labelDisplayName('Rafsan (Demo)', 'rafsan'), 'Rafsan (Demo)');
+  assert.equal(labelDisplayName('', 'rafsan'), 'rafsan (Demo)');
+  const users = [
+    { _id: '1', username: 'owner_admin', email: 'a@x.com', role: 'admin', displayName: 'Owner' },
+    { _id: '2', username: 'test_two', email: 'b@x.com', role: 'user', displayName: '' },
+    { _id: '3', username: 'old_bot', email: 'old_bot@tenzora-bot.online', role: 'user', isBot: true, displayName: 'Old Bot' },
+  ];
+  const UserModel = {
+    countDocuments: async () => users.length,
+    find: (filter) => ({
+      select: () => ({ lean: async () => users.filter((u) => !filter.username || filter.username.$in.includes(u.username)) }),
+    }),
+    bulkWrite: async (ops) => {
+      let modified = 0;
+      for (const op of ops) {
+        const u = users.find((x) => x._id === op.updateOne.filter._id);
+        const before = JSON.stringify(u);
+        Object.assign(u, op.updateOne.update.$set);
+        if (JSON.stringify(u) !== before) modified += 1;
+      }
+      return { modifiedCount: modified };
+    },
+  };
+  let snapshotCall = null;
+  const CommentCollection = { updateMany: async (filter, pipeline) => { snapshotCall = { filter, pipeline }; return { modifiedCount: 7 }; } };
+  const dry = await markAndLabelDemoUsers({ UserModel, CommentCollection });
+  assert.equal(dry.eligibleTotal, 2); assert.equal(dry.excludedOldAiBotCount, 1); assert.equal(dry.labeled, 0);
+  const aborted = await markAndLabelDemoUsers({ UserModel, CommentCollection, confirm: true, expectedTotal: 383 });
+  assert.equal(aborted.aborted, true); assert.equal(users[0].isDemoAccount, undefined);
+  const done = await markAndLabelDemoUsers({ UserModel, CommentCollection, confirm: true, expectedTotal: 2 });
+  assert.equal(done.labeled, 2); assert.equal(done.modified, 2); assert.equal(done.commentSnapshotsModified, 7);
+  assert.equal(users[0].displayName, 'Owner (Demo)'); assert.equal(users[0].bio, DEMO_BIO); assert.equal(users[0].isDemoAccount, true);
+  assert.equal(users[1].displayName, 'test_two (Demo)');
+  assert.equal(users[2].displayName, 'Old Bot'); assert.equal(users[2].isDemoAccount, undefined);
+  assert.deepEqual(snapshotCall.filter.$or[0], { 'user.username': { $in: ['owner_admin', 'test_two'] } });
+  // Idempotent second run: no double label.
+  const again = await markAndLabelDemoUsers({ UserModel, CommentCollection, confirm: true, expectedTotal: 2 });
+  assert.equal(again.labeled, 2); assert.equal(users[0].displayName, 'Owner (Demo)');
+});
+
+test('mark-label endpoint is secret-gated and requires confirm + expectedTotal', async () => {
+  const { createAutoCommentMarkLabelHandler } = await import('../src/routes/internalAutoCommentRoutes.js');
+  const calls = [];
+  const handler = createAutoCommentMarkLabelHandler({
+    env: env(), CommentCollection: {},
+    markLabel: async (args) => { calls.push(args); return { labeled: args.expectedTotal, eligibleTotal: args.expectedTotal }; },
+  });
+  const secret = { 'x-auto-comment-secret': 'test-secret-test-secret-test-secret-1234' };
+  let res = response();
+  await handler({ headers: {}, get: () => undefined, body: { confirm: true, expectedTotal: 383 } }, res);
+  assert.equal(res.statusCode, 401);
+  res = response();
+  await handler({ headers: secret, get: (n) => secret[n], body: { expectedTotal: 383 } }, res);
+  assert.equal(res.statusCode, 400);
+  res = response();
+  await handler({ headers: secret, get: (n) => secret[n], body: { confirm: true, expectedTotal: 383 } }, res);
+  assert.equal(res.statusCode, 200); assert.equal(res.body.labeled, 383);
+  assert.equal(calls.length, 1); assert.equal(calls[0].confirm, true); assert.equal(calls[0].expectedTotal, 383);
 });

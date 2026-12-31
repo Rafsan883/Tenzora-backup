@@ -6,7 +6,7 @@ import {
   parseAutoCommentConfig,
   timingSafeSecretEqual,
 } from '../services/autoCommentService.js';
-import { markDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
+import { markDemoUsers, markAndLabelDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
 import { renameOldAiBots } from '../../scripts/rename-old-ai-bots.js';
 
 /**
@@ -43,6 +43,37 @@ export function createAutoCommentDryRunHandler(options = {}) {
   };
 }
 
+/**
+ * Secret-gated owner-approved labeled enrollment. Requires an explicit
+ * { confirm: true, expectedTotal: <reviewed eligible count> } body; the
+ * count guard aborts before any write if accounts changed since dry-run.
+ * Old AI bots are always excluded. Labels display names with " (Demo)",
+ * sets a demo bio, and flags accounts for the auto-comment demo pool.
+ */
+export function createAutoCommentMarkLabelHandler(options = {}) {
+  const markLabel = options.markLabel || markAndLabelDemoUsers;
+  return async (req, res) => {
+    const env = options.env || process.env;
+    const config = parseAutoCommentConfig(env);
+    const provided = req.get?.('x-auto-comment-secret') || req.headers?.['x-auto-comment-secret'];
+    if (String(config.secret || '').length < 32 || !timingSafeSecretEqual(provided, config.secret)) {
+      return res.status(401).json({ success: false, message: 'Unauthorized' });
+    }
+    const expectedTotal = Number(req.body?.expectedTotal);
+    if (req.body?.confirm !== true || !Number.isInteger(expectedTotal) || expectedTotal <= 0) {
+      return res.status(400).json({ success: false, message: 'confirm:true and expectedTotal are required' });
+    }
+    try {
+      const CommentCollection = options.CommentCollection
+        || mongoose.connection.collection('realtimecomments');
+      const report = await markLabel({ confirm: true, expectedTotal, CommentCollection });
+      return res.status(report.aborted ? 409 : 200).json({ success: !report.aborted, ...report });
+    } catch {
+      return res.status(500).json({ success: false, message: 'Auto-comment mark-label failed' });
+    }
+  };
+}
+
 const router = express.Router();
 const limiter = rateLimit({
   windowMs: 60 * 1000,
@@ -52,4 +83,5 @@ const limiter = rateLimit({
 });
 router.post('/auto-comment', limiter, createAutoCommentHandler());
 router.post('/auto-comment/dry-run', limiter, createAutoCommentDryRunHandler());
+router.post('/auto-comment/mark-label', limiter, createAutoCommentMarkLabelHandler());
 export default router;
