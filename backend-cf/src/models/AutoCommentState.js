@@ -16,6 +16,7 @@ const autoCommentStateSchema = new mongoose.Schema({
     reply: { type: Number, default: 0 },
     like: { type: Number, default: 0 },
   },
+  lastCleanupAt: { type: Date, default: null },
   lastIdempotencyKey: { type: String, default: null },
   lastResult: { type: Object, default: null },
 }, { timestamps: true });
