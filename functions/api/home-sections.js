@@ -238,14 +238,60 @@ export async function refreshSection(env, name, fetchImpl = fetch, params) {
   return blob;
 }
 
+// Edge/browser cache: fresh KV blob (60s) may sit in CDN 5m and be served
+// stale 10m while revalidating, so repeat/hard-refresh loads skip the
+// Function+KV hop. Stale/derived/fallback (30s) gets a shorter CDN window.
+// Miss/error (0) is never cached, so a blank can never stick.
 function json(body, maxAge = 60) {
-  return new Response(JSON.stringify(body), {
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${maxAge}` },
-  });
+  const headers = { 'Content-Type': 'application/json' };
+  if (maxAge > 0) {
+    const sMaxAge = maxAge >= 60 ? 300 : 120;
+    headers['Cache-Control'] = `public, max-age=${maxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=600`;
+    headers['CDN-Cache-Control'] = `public, s-maxage=${sMaxAge}, stale-while-revalidate=600`;
+  } else {
+    headers['Cache-Control'] = 'no-store';
+    headers['CDN-Cache-Control'] = 'no-store';
+  }
+  return new Response(JSON.stringify(body), { headers });
 }
 
 export async function onRequestGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
+  // Batched read: ?sections=trending,popular,most-viewed-day — one request,
+  // parallel KV gets, same per-section shape as single-section responses.
+  const batch = url.searchParams.get('sections');
+  if (batch) {
+    const names = [...new Set(batch.split(',').map(n => n.trim()))]
+      .filter(n => SECTIONS[n] && SECTIONS[n].kind !== 'schedule').slice(0, 10);
+    if (!names.length) return json({ success: false, sections: {} }, 0);
+    const shapeOne = (blob, cached) => ({ success: !!blob, media: blob?.media || [], pageInfo: blob?.pageInfo || { total: 0 }, cached });
+    try {
+      const entries = await Promise.all(names.map(async name => {
+        const section = SECTIONS[name];
+        if (!env.ANIKO_CACHE) return [name, shapeOne(await fetchUpstream(section, fetch), 'miss')];
+        const raw = await env.ANIKO_CACHE.get(kvKey(name));
+        const cached = raw ? JSON.parse(raw) : null;
+        const age = cached ? (Date.now() - cached.fetchedAt) / 1000 : Infinity;
+        if (payloadItems(cached).length && age < section.ttl) return [name, shapeOne(cached, 'fresh')];
+        if (payloadItems(cached).length) {
+          waitUntil?.(refreshSection(env, name, fetch).catch(() => {}));
+          return [name, shapeOne(cached, 'stale')];
+        }
+        waitUntil?.(refreshSection(env, name, fetch).catch(() => {}));
+        if (name.startsWith('most-viewed')) {
+          const fb = await env.ANIKO_CACHE.get(kvKey('trending'));
+          const blob = fb ? JSON.parse(fb) : null;
+          if (payloadItems(blob).length) return [name, shapeOne(blob, 'fallback')];
+        }
+        return [name, shapeOne(null, 'miss')];
+      }));
+      const sections = Object.fromEntries(entries);
+      const anyData = entries.some(([, v]) => v.media.length);
+      return json({ success: anyData, sections }, anyData ? 60 : 0);
+    } catch {
+      return json({ success: false, sections: {} }, 0);
+    }
+  }
   const name = url.searchParams.get('section');
   const section = SECTIONS[name];
   if (!section) return json({ success: false, media: [], entries: [] }, 0);
