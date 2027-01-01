@@ -7,6 +7,7 @@ import CacheGuideModal from "../common/CacheGuideModal";
 import CacheIssueBanner from "../common/CacheIssueBanner";
 import { AdBanner728x90, AdBanner300x250 } from "../common/AdBanner";
 import OnlineUsers from "../common/OnlineUsers";
+import "../../pages/Sectors.css";
 
 function AdsCountdownTimer() {
   const [timeLeft, setTimeLeft] = useState(() => Math.max(0, AGGRESSIVE_ADS_END_TIME - Date.now()));
@@ -88,7 +89,7 @@ export default function Footer() {
           </div>
         </div>
       )}
-      <footer className="relative bg-[#0b0d12] pt-10 md:pt-20 pb-8 md:pb-10 overflow-hidden border-t border-white/15">
+      <footer className="tz-foot relative bg-[#0b0d12] pt-10 md:pt-20 pb-8 md:pb-10 overflow-hidden border-t border-white/15">
         {/* Top Gradient Line - Truly Full Width */}
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-discord-600/50 to-transparent" />
 

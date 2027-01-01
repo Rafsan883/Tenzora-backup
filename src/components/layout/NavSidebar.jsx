@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { X, ChevronRight, LayoutGrid, List, Shuffle, MessageSquare, Film, Tv, Clapperboard, MonitorPlay, Sparkles, Home, MessagesSquare, Users, Search } from "lucide-react";
 import { ALL_GENRES } from "../../constants/genres";
+import "../../pages/Sectors.css";
 
 export default function NavSidebar({ open, onClose, initialTab = "menu" }) {
  const [activeTab, setActiveTab] = useState(initialTab);
@@ -83,7 +84,7 @@ export default function NavSidebar({ open, onClose, initialTab = "menu" }) {
  <div className="fixed inset-0 z-[200] bg-black/50 backdrop-blur-sm">
  <div
  ref={panelRef}
- className="fixed left-0 top-0 h-full w-[280px] max-w-[86vw] bg-gradient-to-b from-[#101018] to-[#0B0B0E] border-r border-discord-500/20 shadow-[20px_0_60px_rgba(0,0,0,0.8)] flex flex-col animate-in slide-in-from-left duration-300"
+ className="tz-side fixed left-0 top-0 h-full w-[280px] max-w-[86vw] bg-gradient-to-b from-[#101018] to-[#0B0B0E] border-r border-discord-500/20 shadow-[20px_0_60px_rgba(0,0,0,0.8)] flex flex-col animate-in slide-in-from-left duration-300"
  >
  {/* Header with Close */}
  <div className="px-4 py-3 flex items-center justify-between">
