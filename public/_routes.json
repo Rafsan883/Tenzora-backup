@@ -14,7 +14,6 @@
     "/*.webp",
     "/*.css",
     "/*.js",
-    "/*.woff2",
-    "/robots.txt"
+    "/*.woff2"
   ]
 }

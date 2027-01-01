@@ -55,24 +55,24 @@
 
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://tenzora.pages.dev/" />
+  <meta property="og:url" content="%VITE_SITE_URL%/" />
   <meta property="og:title" content="Watch Free Anime Online, Stream Subbed & Dubbed HD - TenZora" />
   <meta property="og:description"
     content="TenZora is your premium destination to watch free anime online in HD quality. Stream the latest trending episodes, popular series, and movies with English SUB and DUB. Enjoy fast loading, a massive anime library, and seamless streaming today!" />
-  <meta property="og:image" content="https://tenzora.pages.dev/og-image.png" />
+  <meta property="og:image" content="%VITE_SITE_URL%/og-image.png" />
 
   <!-- Twitter -->
   <meta property="twitter:card" content="summary_large_image" />
-  <meta property="twitter:url" content="https://tenzora.pages.dev/" />
+  <meta property="twitter:url" content="%VITE_SITE_URL%/" />
   <meta property="twitter:title" content="Watch Free Anime Online, Stream Subbed & Dubbed HD - TenZora" />
   <meta property="twitter:description"
     content="TenZora is your premium destination to watch free anime online in HD quality. Stream the latest trending episodes, popular series, and movies with English SUB and DUB. Enjoy fast loading, a massive anime library, and seamless streaming today!" />
-  <meta property="twitter:image" content="https://tenzora.pages.dev/og-image.png" />
+  <meta property="twitter:image" content="%VITE_SITE_URL%/og-image.png" />
 
   <!-- Robots -->
   <meta name="robots" content="index, follow" />
   <meta name="theme-color" content="#0f172a" />
-  <link rel="canonical" href="https://tenzora.pages.dev/" />
+  <link rel="canonical" href="%VITE_SITE_URL%/" />
 
   <script>
     if ('serviceWorker' in navigator) {
@@ -91,53 +91,53 @@
       "@graph": [
         {
           "@type": "Organization",
-          "@id": "https://tenzora.pages.dev/#organization",
+          "@id": "%VITE_SITE_URL%/#organization",
           "name": "TenZora",
           "alternateName": ["Tenzora"],
-          "url": "https://tenzora.pages.dev/",
-          "logo": { "@type": "ImageObject", "url": "https://tenzora.pages.dev/logo.png" },
-          "image": "https://tenzora.pages.dev/og-image.png",
-          "description": "TenZora is an independent anime streaming and discovery platform at tenzora.pages.dev.",
+          "url": "%VITE_SITE_URL%/",
+          "logo": { "@type": "ImageObject", "url": "%VITE_SITE_URL%/logo.png" },
+          "image": "%VITE_SITE_URL%/og-image.png",
+          "description": "TenZora is an independent anime streaming and discovery platform at %VITE_SITE_URL%.",
           "knowsAbout": ["anime streaming", "anime discovery", "anime episodes", "anime movies"],
-          "brand": { "@id": "https://tenzora.pages.dev/#brand" }
+          "brand": { "@id": "%VITE_SITE_URL%/#brand" }
         },
         {
           "@type": "Brand",
-          "@id": "https://tenzora.pages.dev/#brand",
+          "@id": "%VITE_SITE_URL%/#brand",
           "name": "TenZora",
-          "url": "https://tenzora.pages.dev/",
-          "logo": "https://tenzora.pages.dev/logo.png"
+          "url": "%VITE_SITE_URL%/",
+          "logo": "%VITE_SITE_URL%/logo.png"
         },
         {
           "@type": "WebSite",
-          "@id": "https://tenzora.pages.dev/#website",
+          "@id": "%VITE_SITE_URL%/#website",
           "name": "TenZora",
           "alternateName": ["Tenzora"],
-          "url": "https://tenzora.pages.dev/",
-          "publisher": { "@id": "https://tenzora.pages.dev/#organization" },
+          "url": "%VITE_SITE_URL%/",
+          "publisher": { "@id": "%VITE_SITE_URL%/#organization" },
           "potentialAction": {
             "@type": "SearchAction",
-            "target": "https://tenzora.pages.dev/browse?search={search_term_string}",
+            "target": "%VITE_SITE_URL%/browse?search={search_term_string}",
             "query-input": "required name=search_term_string"
           }
         },
         {
           "@type": "WebPage",
-          "@id": "https://tenzora.pages.dev/#webpage",
-          "url": "https://tenzora.pages.dev/",
+          "@id": "%VITE_SITE_URL%/#webpage",
+          "url": "%VITE_SITE_URL%/",
           "name": "TenZora — Watch Anime Online",
-          "isPartOf": { "@id": "https://tenzora.pages.dev/#website" },
-          "about": { "@id": "https://tenzora.pages.dev/#organization" }
+          "isPartOf": { "@id": "%VITE_SITE_URL%/#website" },
+          "about": { "@id": "%VITE_SITE_URL%/#organization" }
         },
         {
           "@type": "ItemList",
           "name": "TenZora anime discovery sections",
           "itemListElement": [
-            { "@type": "SiteNavigationElement", "position": 1, "name": "Movies", "url": "https://tenzora.pages.dev/browse?format=MOVIE" },
-            { "@type": "SiteNavigationElement", "position": 2, "name": "TV Series", "url": "https://tenzora.pages.dev/browse?format=TV" },
-            { "@type": "SiteNavigationElement", "position": 3, "name": "New Releases", "url": "https://tenzora.pages.dev/browse?sort=START_DATE_DESC" },
-            { "@type": "SiteNavigationElement", "position": 4, "name": "Popular Anime", "url": "https://tenzora.pages.dev/browse?sort=POPULARITY_DESC" },
-            { "@type": "SiteNavigationElement", "position": 5, "name": "Schedule", "url": "https://tenzora.pages.dev/schedule" }
+            { "@type": "SiteNavigationElement", "position": 1, "name": "Movies", "url": "%VITE_SITE_URL%/browse?format=MOVIE" },
+            { "@type": "SiteNavigationElement", "position": 2, "name": "TV Series", "url": "%VITE_SITE_URL%/browse?format=TV" },
+            { "@type": "SiteNavigationElement", "position": 3, "name": "New Releases", "url": "%VITE_SITE_URL%/browse?sort=START_DATE_DESC" },
+            { "@type": "SiteNavigationElement", "position": 4, "name": "Popular Anime", "url": "%VITE_SITE_URL%/browse?sort=POPULARITY_DESC" },
+            { "@type": "SiteNavigationElement", "position": 5, "name": "Schedule", "url": "%VITE_SITE_URL%/schedule" }
           ]
         }
       ]

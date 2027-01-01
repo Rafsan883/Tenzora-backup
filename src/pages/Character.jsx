@@ -9,7 +9,7 @@ import parse from "html-react-parser";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import { ChevronLeft, Heart, Info, Star, Tv, Activity } from "lucide-react";
-import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData } from "../utils/seo";
+import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData, SEO_SITE_URL } from "../utils/seo";
 
 export default function Character({ resolvedCharacter = null }) {
   const { t } = useTranslation();
@@ -48,12 +48,12 @@ export default function Character({ resolvedCharacter = null }) {
           description,
           image: char.image?.large,
           url: window.location.href,
-          worksFor: { '@id': 'https://tenzora.pages.dev/#organization' },
+          worksFor: { '@id': `${SEO_SITE_URL}/#organization` },
         },
         {
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://tenzora.pages.dev/' },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: `${SEO_SITE_URL}/` },
             { '@type': 'ListItem', position: 2, name, item: window.location.href },
           ],
         },

@@ -97,7 +97,7 @@ const setSessionCookie = (res, token) => {
 };
 
 const getFrontendUrl = () => {
-  const fallbackUrl = process.env.NODE_ENV === 'development' ? 'http://localhost:5173' : 'https://tenzora.pages.dev';
+  const fallbackUrl = process.env.NODE_ENV === 'development' ? 'http://localhost:5173' : 'https://tenzoraonline.cv';
   const configuredUrl = (process.env.OAUTH_FRONTEND_URL || process.env.PUBLIC_FRONTEND_URL || process.env.FRONTEND_URL)?.trim();
 
   if (!configuredUrl) return fallbackUrl;

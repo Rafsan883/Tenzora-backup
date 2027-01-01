@@ -1,4 +1,13 @@
-export const SEO_SITE_URL = "https://tenzora.pages.dev";
+const LEGACY_SITE_HOSTS = new Set(["tenzora.pages.dev", "tenzora.net", "www.tenzora.net"]);
+function resolveSeoSiteUrl() {
+  const configured = (import.meta.env.VITE_SITE_URL || "").trim().replace(/\/$/, "");
+  try {
+    const parsed = new URL(configured);
+    if (["http:", "https:"].includes(parsed.protocol) && !LEGACY_SITE_HOSTS.has(parsed.hostname)) return parsed.origin;
+  } catch { /* fall through to production fallback */ }
+  return "https://tenzoraonline.cv";
+}
+export const SEO_SITE_URL = resolveSeoSiteUrl();
 
 const INDEXABLE_PATHS = new Set(["/", "/home", "/browse", "/schedule", "/dmca", "/terms", "/top-airing", "/trending", "/popular"]);
 const PRIVATE_PREFIXES = [

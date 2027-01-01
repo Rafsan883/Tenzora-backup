@@ -37,7 +37,7 @@
 
 import { SEO_SITE_URL } from './seo-catalog.js';
 
-export const SITE_URL = SEO_SITE_URL;
+export function getSiteUrl() { return SEO_SITE_URL; }
 export const SITE_NAME = 'Tenzora';
 
 // ═══════════════════════════════════════════
@@ -78,7 +78,7 @@ export function getRomaji(entry) {
 }
 
 export function getImage(entry) {
-  return entry?.image || `${SITE_URL}/og-image.png`;
+  return entry?.image || `${SEO_SITE_URL}/og-image.png`;
 }
 
 // ═══════════════════════════════════════════
@@ -319,7 +319,7 @@ export function buildVideoObjectLD(entry, ep, url, episodeMeta) {
     publisher: {
       '@type': 'Organization',
       name: SITE_NAME,
-      logo: { '@type': 'ImageObject', url: `${SITE_URL}/og-image.png` },
+      logo: { '@type': 'ImageObject', url: `${SEO_SITE_URL}/og-image.png` },
     },
     potentialAction: { '@type': 'WatchAction', target: url },
   };
@@ -375,8 +375,8 @@ export function buildCharacterLD(character, url, entry) {
     description: cleanDesc(character.description) || `Anime character profile for ${character.names?.[0] || 'this character'} on ${SITE_NAME}.`,
     image: character.image || undefined,
     url,
-    worksFor: { '@id': `${SITE_URL}/#organization` },
-    subjectOf: entry ? { '@type': entry.format === 'MOVIE' ? 'Movie' : 'TVSeries', name: getTitle(entry), url: `${SITE_URL}/anime/${encodeURIComponent(entry.slug || '')}` } : undefined,
+    worksFor: { '@id': `${SEO_SITE_URL}/#organization` },
+    subjectOf: entry ? { '@type': entry.format === 'MOVIE' ? 'Movie' : 'TVSeries', name: getTitle(entry), url: `${SEO_SITE_URL}/anime/${encodeURIComponent(entry.slug || '')}` } : undefined,
   });
 }
 
@@ -386,33 +386,33 @@ export function buildBrandLD() {
     '@graph': [
       {
         '@type': 'Organization',
-        '@id': `${SITE_URL}/#organization`,
+        '@id': `${SEO_SITE_URL}/#organization`,
         name: 'TenZora',
         alternateName: ['Tenzora'],
-        url: `${SITE_URL}/`,
-        logo: { '@type': 'ImageObject', url: `${SITE_URL}/logo.png` },
-        image: `${SITE_URL}/og-image.png`,
+        url: `${SEO_SITE_URL}/`,
+        logo: { '@type': 'ImageObject', url: `${SEO_SITE_URL}/logo.png` },
+        image: `${SEO_SITE_URL}/og-image.png`,
         description: 'TenZora is an independent anime streaming and discovery platform.',
         knowsAbout: ['anime streaming', 'anime discovery', 'anime episodes', 'anime movies'],
-        brand: { '@id': `${SITE_URL}/#brand` },
+        brand: { '@id': `${SEO_SITE_URL}/#brand` },
       },
       {
         '@type': 'Brand',
-        '@id': `${SITE_URL}/#brand`,
+        '@id': `${SEO_SITE_URL}/#brand`,
         name: 'TenZora',
-        url: `${SITE_URL}/`,
-        logo: `${SITE_URL}/logo.png`,
+        url: `${SEO_SITE_URL}/`,
+        logo: `${SEO_SITE_URL}/logo.png`,
       },
       {
         '@type': 'WebSite',
-        '@id': `${SITE_URL}/#website`,
+        '@id': `${SEO_SITE_URL}/#website`,
         name: 'TenZora',
         alternateName: ['Tenzora'],
-        url: `${SITE_URL}/`,
-        publisher: { '@id': `${SITE_URL}/#organization` },
+        url: `${SEO_SITE_URL}/`,
+        publisher: { '@id': `${SEO_SITE_URL}/#organization` },
         potentialAction: {
           '@type': 'SearchAction',
-          target: `${SITE_URL}/browse?search={search_term_string}`,
+          target: `${SEO_SITE_URL}/browse?search={search_term_string}`,
           'query-input': 'required name=search_term_string',
         },
       },
@@ -457,8 +457,8 @@ export function buildStaticPageLd(route, canonicalUrl, indexable) {
     url: canonicalUrl,
     name: route.title,
     description: route.description,
-    isPartOf: { '@id': `${SITE_URL}/#website` },
-    about: { '@id': `${SITE_URL}/#organization` },
+    isPartOf: { '@id': `${SEO_SITE_URL}/#website` },
+    about: { '@id': `${SEO_SITE_URL}/#organization` },
     ...(indexable ? {} : { robots: 'noindex, follow' }),
   });
 }

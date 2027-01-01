@@ -11,7 +11,7 @@ import Footer from '../components/layout/Footer';
 import { useAuth } from "../hooks/useAuth";
 import { addToWatchlist, removeFromWatchlist, getWatchlist } from "../services/watchlistService";
 import { useEffect } from "react";
-import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData } from "../utils/seo";
+import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData, SEO_SITE_URL } from "../utils/seo";
 import SeasonsSection from "../components/watch/SeasonsSection";
 import { useWatchOrder } from "../hooks/useWatchOrder";
 
@@ -113,8 +113,8 @@ export default function AnimeDetails({ resolvedCatalog = null }) {
           "genre": anime.genres,
           "numberOfEpisodes": anime.episodes || undefined,
           "url": resolvedCatalog?.canonicalUrl || window.location.href,
-          "publisher": { "@id": "https://tenzora.pages.dev/#organization" },
-          "isPartOf": { "@id": "https://tenzora.pages.dev/#website" },
+          "publisher": { "@id": `${SEO_SITE_URL}/#organization` },
+          "isPartOf": { "@id": `${SEO_SITE_URL}/#website` },
         },
       ],
     });
