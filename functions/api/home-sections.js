@@ -255,7 +255,23 @@ function json(body, maxAge = 60) {
   return new Response(JSON.stringify(body), { headers });
 }
 
-export async function onRequestGet({ request, env, waitUntil }) {
+// Edge Cache API wrapper: s-maxage alone does not cache Pages Functions
+// (cf-cache-status stayed DYNAMIC), so store cacheable GET responses in
+// caches.default — repeat hits in a colo skip Function+KV entirely.
+export async function onRequestGet(context) {
+  const edgeKey = new Request(context.request.url, { method: 'GET' });
+  try {
+    const hit = await caches.default.match(edgeKey);
+    if (hit) return hit;
+  } catch { /* local dev */ }
+  const res = await handleGet(context);
+  if (res.status === 200 && (res.headers.get('cache-control') || '').includes('s-maxage')) {
+    if (typeof caches !== 'undefined') context.waitUntil?.(caches.default.put(edgeKey, res.clone()).catch(() => {}));
+  }
+  return res;
+}
+
+async function handleGet({ request, env, waitUntil }) {
   const url = new URL(request.url);
   // Batched read: ?sections=trending,popular,most-viewed-day — one request,
   // parallel KV gets, same per-section shape as single-section responses.

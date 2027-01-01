@@ -82,7 +82,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(cacheFirst(request, ASSET_CACHE));
     return;
   }
-  if (url.pathname === '/api/home-sections') {
+  if (url.pathname === '/api/home-sections' || url.pathname === '/api/cached' || url.pathname === '/api/watch-order') {
     event.respondWith(staleWhileRevalidate(event, API_CACHE));
     return;
   }

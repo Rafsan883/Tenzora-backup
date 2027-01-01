@@ -403,16 +403,36 @@ function formatSearchQuery(q) {
     .replace(/\btensura\b/gi, "tensei shitara slime");
 }
 
+
+// Public KV cache (/api/cached Pages Function, client-seeded like
+// home-sections): browse/search/details/genres served from KV for everyone
+// after the first visitor seeds them. Any failure => existing live path.
+async function fetchPublicCache(kind, key, signal) {
+  try {
+    const res = await axios.get(`/api/cached?kind=${kind}&key=${encodeURIComponent(key)}`, { timeout: 2500, signal });
+    return res.data?.success ? res.data.data : null;
+  } catch { return null; }
+}
+function seedPublicCache(kind, key, data) {
+  if (!data) return;
+  axios.post(`/api/cached?kind=${kind}&key=${encodeURIComponent(key)}`, { data }, { timeout: 8000 }).catch(() => {});
+}
+
 export async function searchAnime(query, filters = {}) {
   if (!query && Object.keys(filters).length === 0) return [];
   try {
     const formattedQuery = formatSearchQuery(query);
+    const searchKey = formattedQuery ? formattedQuery.toLowerCase() : '';
+    if (searchKey && Object.keys(filters).length === 0) {
+      const kvHit = await fetchPublicCache('search', searchKey);
+      if (Array.isArray(kvHit) && kvHit.length) return kvHit;
+    }
 
     try {
       const path = buildAnimeProxyPath("/api/anime/search", { q: formattedQuery });
       const response = await smartRequest("get", path, { timeout: 12000 });
       const normalized = normalizeBrowseResponse(response.data);
-      if (normalized) return normalized.media;
+      if (normalized) { if (searchKey) seedPublicCache('search', searchKey, normalized.media); return normalized.media; }
     } catch (err) {
       console.warn("[Search] Backend proxy failed, trying provider fallback...", err.message);
     }
@@ -445,6 +465,7 @@ export async function searchAnime(query, filters = {}) {
           console.warn("[Search] Smart Search augmentation failed:", e.message);
         }
       }
+      if (searchKey) seedPublicCache('search', searchKey, resultMedia);
       return resultMedia;
     }
 
@@ -462,13 +483,17 @@ export async function searchAnime(query, filters = {}) {
 }
 
 export async function getGenres() {
+  const kvHit = await fetchPublicCache('genres', 'all');
+  if (Array.isArray(kvHit) && kvHit.length) return kvHit;
   const query = `{ GenreCollection }`;
   try {
     const { data } = await smartRequest("post", "/api/anilist/proxy", {
       data: { query },
       headers: { "Content-Type": "application/json" },
     });
-    return data.data?.GenreCollection || [];
+    const genres = data.data?.GenreCollection || [];
+    if (genres.length) seedPublicCache('genres', 'all', genres);
+    return genres;
   } catch (err) {
     console.error("Error fetching genres:", err);
     return [];
@@ -513,6 +538,11 @@ export async function getBrowseAnime(variables, signal) {
   const varKey = JSON.stringify(requestVariables);
   const cachedData = cache.get(`browse_v2_${varKey}`);
   if (cachedData) return cachedData;
+  const browseCacheable = !requestVariables.search && (requestVariables.page || 1) <= 2;
+  if (browseCacheable) {
+    const kvHit = await fetchPublicCache('browse', varKey, signal);
+    if (kvHit?.media?.length) { cache.set(`browse_v2_${varKey}`, kvHit, CACHE_TTL.BROWSE); return kvHit; }
+  }
 
   // Browse, search, and homepage View All links all use this provider-backed
   // endpoint. Mongo is deliberately not part of this list-fetching path.
@@ -526,6 +556,7 @@ export async function getBrowseAnime(variables, signal) {
         media: cleanMediaList(normalized.media, Boolean(requestVariables.isAdult || requestVariables.search)),
       };
       cache.set(`browse_v2_${varKey}`, result, CACHE_TTL.BROWSE);
+      if (browseCacheable) seedPublicCache('browse', varKey, result);
       return result;
     }
   } catch (err) {
@@ -1195,6 +1226,8 @@ export async function getAnimeDetails(id, isMal = false) {
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
 
+  const kvHit = await fetchPublicCache('details', `${id}_${isMal}`);
+  if (kvHit && typeof kvHit === 'object' && kvHit.id) { cache.set(cacheKey, kvHit, CACHE_TTL.DETAILS); return kvHit; }
   const detailTTL = media => media?._metadataSource === 'anizip' ? 5 * 60 * 1000 : CACHE_TTL.DETAILS;
   // Delegate to the custom multi-source adapter
   const result = await adapterGetAnimeDetails(id, isMal, {
@@ -1205,6 +1238,7 @@ export async function getAnimeDetails(id, isMal = false) {
 
   if (result) {
     cache.set(cacheKey, result, detailTTL(result));
+    if (result._metadataSource !== 'anizip') seedPublicCache('details', `${id}_${isMal}`, result);
   }
   return result;
 }
