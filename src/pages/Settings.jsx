@@ -139,9 +139,9 @@ function SettingsForm() {
       <div key={settingsKey} className="tz-settings animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
         <div className="relative overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] md:px-8">
           <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_78%_50%,rgba(255,255,255,.25)_0_1px,transparent_1px),linear-gradient(165deg,transparent_44%,rgba(255,255,255,.22)_45%,transparent_46%,transparent_51%,rgba(255,255,255,.16)_52%,transparent_53%)] [background-size:9px_9px,100%_100%]" />
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <p className="mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Overview</p>
-            <h1 className="text-2xl font-extrabold tracking-[-0.04em] text-white md:text-[27px]">PREFERENCES &amp; SETTINGS</h1>
+            <h1 className="max-w-full break-words text-2xl font-extrabold tracking-[-0.04em] text-white md:text-[27px]">PREFERENCES &amp; SETTINGS</h1>
             <p className="mt-1 text-[13px] text-white/45">Configure player options, display preferences, theme colors and connected services.</p>
           </div>
         </div>
@@ -210,18 +210,18 @@ function SettingsForm() {
               </div>
 
               {/* 2. Title Language - Refined Mobile Layout */}
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-black/10 p-5 md:flex-row md:items-center">
-                <div className="text-left">
+              <div className="flex min-w-0 max-w-full flex-col flex-wrap justify-between gap-4 rounded-2xl border border-white/[0.07] bg-black/10 p-5 md:flex-row md:items-center">
+                <div className="min-w-0 text-left">
                   <h3 className="text-[14px] font-bold text-white">Title Language</h3>
                   <p className="text-[11px] text-white/30">Anime name display preference.</p>
                 </div>
-                 <div className="flex w-full rounded-xl border border-white/10 bg-black/30 p-1 md:w-auto">
+                 <div className="flex w-full min-w-0 max-w-full rounded-xl border border-white/10 bg-black/30 p-1 md:w-auto md:shrink-0">
                   {['EN', 'JP'].map((lang) => (
                     <button
                       key={lang}
                       type="button"
                       onClick={() => setFormData({...formData, titleLanguage: lang})}
-                       className={`flex-1 rounded-lg px-6 py-2 text-[11px] font-bold transition-all md:flex-none ${formData.titleLanguage === lang ? 'bg-white text-[#111] shadow-lg' : 'text-white/40 hover:text-white'}`}
+                       className={`min-w-0 flex-1 truncate rounded-lg px-4 py-2 text-[11px] font-bold transition-all sm:px-6 md:flex-none ${formData.titleLanguage === lang ? 'bg-white text-[#111] shadow-lg' : 'text-white/40 hover:text-white'}`}
                     >
                       {lang === 'EN' ? 'English' : 'Japanese'}
                     </button>

@@ -252,7 +252,11 @@
 /* section heads + connected row */
 .tz-settings [class*="pb-4"]{padding-bottom:12px!important}
 .tz-settings [class*="pb-7"]{padding-bottom:14px!important;gap:14px!important}
-.tz-settings [class*="rounded-xl"][class*="border-white/10"]{width:40px!important;height:40px!important;border-radius:12px!important}
+/* AniList icon box only — NOT the Title Language segmented control,
+   which shares rounded-xl + border-white/10 and was crushed to 40px,
+   pushing English/Japanese outside the panel. */
+.tz-settings [class*="rounded-xl"][class*="border-white/10"]:not([class*="bg-black/30"]){width:40px!important;height:40px!important;border-radius:12px!important}
+.tz-settings [class*="bg-black/30"]{width:auto!important;height:auto!important}
 .tz-settings [class*="rounded-xl"][class*="border-white/10"] img{width:22px!important;height:22px!important}
 /* inner option panels / rows */
 .tz-settings [class*="bg-black/10"]{padding:12px 14px!important;border-radius:16px!important;gap:12px!important}
@@ -321,4 +325,30 @@
   .tz-admin [class*="overflow-x-auto"] a{padding:0 10px!important}
   .tz-settings h1,.tz-admin h1{font-size:17px!important}
   .tz-settings h2{font-size:15px!important}
+}
+
+/* ===== Settings overflow guard (title + Title Language EN/JP) =====
+   Keep hero title and the English/Japanese segmented control inside
+   their boxes at every width: children may shrink/wrap, never push
+   past the card edge. Visual containment only. */
+.tz-settings:not([class*="fixed"]){min-width:0;overflow-x:clip}
+.tz-settings:not([class*="fixed"]) *, .tz-settings:not([class*="fixed"]) *::before,
+.tz-settings:not([class*="fixed"]) *::after{box-sizing:border-box}
+.tz-settings>div:first-child,.tz-settings form>div{max-width:100%;min-width:0}
+.tz-settings>div:first-child>div{max-width:100%;min-width:0}
+.tz-settings h1,.tz-settings h2,.tz-settings h3{max-width:100%;overflow-wrap:break-word}
+.tz-settings [class*="bg-black/10"]{max-width:100%;min-width:0;flex-wrap:wrap}
+.tz-settings [class*="bg-black/10"]>div{min-width:0;max-width:100%}
+/* segmented English/Japanese control stays inside its panel */
+.tz-settings [class*="bg-black/30"]{display:flex;max-width:100%;min-width:0;flex:0 1 auto}
+.tz-settings [class*="bg-black/30"] button{flex:1 1 auto;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+@media(min-width:768px){
+  /* unlayered AccountC beats Tailwind's layered md:flex-none, so restate it */
+  .tz-settings [class*="bg-black/30"] button{flex:none}
+}
+@media(max-width:767px){
+  .tz-settings [class*="bg-black/30"]{width:100%!important}
+  .tz-settings [class*="bg-black/30"] button{padding:6px 10px!important}
+  .tz-settings>div:first-child{padding:16px!important}
 }

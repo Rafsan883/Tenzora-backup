@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Check, Search, Crown, Loader2, User } from 'lucide-react';
+import { X, Check, Search, Crown, Loader2, User, ChevronLeft, ChevronRight } from 'lucide-react';
 import AVATAR_DATA from '../../data/avatarSections.json';
 
 const LEGACY_CATEGORY_RULES = [
@@ -41,6 +41,27 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
   const [query, setQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('');
   const wasOpenRef = useRef(isOpen);
+  const chipsRef = useRef(null);
+  const [chipScroll, setChipScroll] = useState({ left: false, right: false });
+  const updateChipScroll = () => {
+    const el = chipsRef.current;
+    if (!el) return;
+    setChipScroll({
+      left: el.scrollLeft > 4,
+      right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4,
+    });
+  };
+  const scrollChips = (dir) => {
+    const el = chipsRef.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(180, el.clientWidth * 0.7), behavior: 'smooth' });
+  };
+  useEffect(() => {
+    if (!isOpen) return undefined;
+    const raf = requestAnimationFrame(updateChipScroll);
+    window.addEventListener('resize', updateChipScroll);
+    return () => { cancelAnimationFrame(raf); window.removeEventListener('resize', updateChipScroll); };
+  }, [isOpen, activeTab]);
 
   // Sync draft state only when the modal transitions from closed to open so
   // background re-renders (e.g. notification polling creating new frame/title
@@ -147,7 +168,11 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           </div>
         </div>
 
-        <div className="tz-cust-chips" aria-label={`${activeTab} categories`}>
+        <div className="tz-cust-chiprow">
+          <button type="button" aria-label="Scroll categories left" disabled={!chipScroll.left} onClick={() => scrollChips(-1)} className="tz-cust-chipnav">
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+          <div ref={chipsRef} onScroll={updateChipScroll} className="tz-cust-chips" aria-label={`${activeTab} categories`}>
           {activeTab === 'avatars' ? (
             <>
               <button type="button" className={activeCategory === 'All' ? 'on' : ''} onClick={() => setActiveCategory('All')}>
@@ -183,6 +208,10 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               ))}
             </>
           )}
+          </div>
+          <button type="button" aria-label="Scroll categories right" disabled={!chipScroll.right} onClick={() => scrollChips(1)} className="tz-cust-chipnav">
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
           <span className="tz-cust-count">{resultCount} {activeTab}</span>
         </div>
 
