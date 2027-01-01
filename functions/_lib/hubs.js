@@ -57,7 +57,6 @@ import {
   buildItemListLD,
 } from './seo-render.js';
 
-const SITE_URL = SEO_SITE_URL;
 // Mirrors seo-handler.js's ROBOTS_SUFFIX (kept local: seo-handler
 // imports this module, so importing it back would be a cycle).
 const ROBOTS_SUFFIX = 'max-image-preview:large, max-snippet:-1, max-video-preview:-1';
@@ -486,16 +485,16 @@ function topTitlesSentence(listing) {
 }
 
 function hubPayload({ path, title, description, heading, intro, listing, registry, revision, indexable = true }) {
-  const url = `${SITE_URL}${path}`;
+  const url = `${SEO_SITE_URL}${path}`;
   let appendHtml = '\n<!-- Tenzora SEO Engine (Pages R4) -->\n';
   appendHtml += `<script type="application/ld+json">${buildBreadcrumbLD([
-    { name: 'Home', url: SITE_URL },
+    { name: 'Home', url: SEO_SITE_URL },
     { name: heading, url },
   ])}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildItemListLD(
     listing.map((entry) => ({
       name: getTitle(entry),
-      url: `${SITE_URL}/anime/${encodeURIComponent(entry.slug)}`,
+      url: `${SEO_SITE_URL}/anime/${encodeURIComponent(entry.slug)}`,
     })),
   )}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildBrandLD()}</script>\n`;
@@ -509,7 +508,7 @@ function hubPayload({ path, title, description, heading, intro, listing, registr
     // hub URL) — the path hubs stay the single indexable form, exactly
     // as seoPolicy.js enforces client-side.
     robots: `${indexable ? 'index, follow' : 'noindex, follow'}, ${ROBOTS_SUFFIX}`,
-    image: `${SITE_URL}/og-image.png`,
+    image: `${SEO_SITE_URL}/og-image.png`,
     url,
     ogType: 'website',
     appendHtml,

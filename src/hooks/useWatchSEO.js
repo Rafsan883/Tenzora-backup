@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData } from "../utils/seo";
+import { getTenzoraBrandSchema, updateMetaTags, updateStructuredData, clearStructuredData, SEO_SITE_URL } from "../utils/seo";
 import { resolveAnimeProvider } from "../services/seoCatalog";
 import { isUsefulEpisode } from "../../seoCatalogModel.mjs";
 
@@ -103,8 +103,8 @@ export function useWatchSEO({ anime, activeEpisode, getTitle, id, isMal, canonic
               name: title,
               image: coverImage,
               description: descText,
-              url: seriesUrl || `${import.meta.env.VITE_SITE_URL || "https://tenzora.pages.dev"}/anime/${id}`,
-              publisher: { "@id": "https://tenzora.pages.dev/#organization" },
+              url: seriesUrl || `${SEO_SITE_URL}/anime/${id}`,
+              publisher: { "@id": `${SEO_SITE_URL}/#organization` },
             },
           },
         ],

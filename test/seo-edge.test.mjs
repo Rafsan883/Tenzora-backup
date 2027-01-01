@@ -62,10 +62,10 @@ test('edge sitemap uses catalog revisions and production-only canonical URLs', a
 
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/xml/);
-  assert.match(body, /https:\/\/tenzora\.pages\.dev\/sitemap-anime-1\.xml/);
-  assert.match(body, /https:\/\/tenzora\.pages\.dev\/sitemap-recent\.xml/);
-  assert.match(recentBody, /https:\/\/tenzora\.pages\.dev\/anime\/edge-fixture--abc12345/);
-  assert.match(recentBody, /https:\/\/tenzora\.pages\.dev\/anime\/edge-fixture--abc12345\/episode\/1/);
+  assert.match(body, /https:\/\/tenzoraonline\.cv\/sitemap-anime-1\.xml/);
+  assert.match(body, /https:\/\/tenzoraonline\.cv\/sitemap-recent\.xml/);
+  assert.match(recentBody, /https:\/\/tenzoraonline\.cv\/anime\/edge-fixture--abc12345/);
+  assert.match(recentBody, /https:\/\/tenzoraonline\.cv\/anime\/edge-fixture--abc12345\/episode\/1/);
   assert.doesNotMatch(`${body}${recentBody}`, /tenzora\.top|anixo\.buzz|watch\//);
 });
 
@@ -110,7 +110,7 @@ test('edge serves every catalog sitemap page advertised by the index', async t =
   await Promise.all(indexWaits);
   const indexBody = await indexResponse.text();
   assert.equal(indexResponse.status, 200);
-  assert.match(indexBody, /https:\/\/tenzora\.pages\.dev\/sitemap-anime-192\.xml/);
+  assert.match(indexBody, /https:\/\/tenzoraonline\.cv\/sitemap-anime-192\.xml/);
 
   const waits = [];
   const response = await worker.fetch(
@@ -124,7 +124,7 @@ test('edge serves every catalog sitemap page advertised by the index', async t =
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-type'), /application\/xml/);
   assert.match(body, /<urlset xmlns="http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9">/);
-  assert.match(body, /https:\/\/tenzora\.pages\.dev\/anime\/page-192-fixture--abc12345/);
+  assert.match(body, /https:\/\/tenzoraonline\.cv\/anime\/page-192-fixture--abc12345/);
 });
 
 test('edge robots policy keeps public SEO routes crawlable and exposes the catalog dependency', async () => {
@@ -139,7 +139,7 @@ test('edge robots policy keeps public SEO routes crawlable and exposes the catal
   assert.match(body, /^User-agent: \*/m);
   assert.match(body, /^Allow: \/$/m);
   assert.match(body, /^Allow: \/api\/seo\/catalog\/$/m);
-  assert.match(body, /^Sitemap: https:\/\/tenzora\.pages\.dev\/sitemap\.xml$/m);
+  assert.match(body, /^Sitemap: https:\/\/tenzoraonline\.cv\/sitemap\.xml$/m);
   assert.match(body, /^Disallow: \/community$/m);
   assert.doesNotMatch(body, /Host:/u);
 });

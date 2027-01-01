@@ -18,7 +18,7 @@ import {
   LogOut,
 } from "lucide-react";
 import AvatarModal from "../components/user/AvatarModal";
-import { updateMetaTags } from "../utils/seo";
+import { updateMetaTags, SEO_SITE_URL } from "../utils/seo";
 import AccountShell from "../components/account/AccountShell";
 import "./AccountA.css";
 import { getCurrentProfileAppearance, getProfileCustomization, getProfileCustomizationKey, PROFILE_CUSTOMIZATION_PREFIX } from "../utils/profileCustomization";
@@ -71,7 +71,7 @@ function ProfileSettings({ customizationKey }) {
       title: t('profile.settingsTitle'),
       description: t('profile.settingsDesc'),
       url: "/profile",
-      image: avatar || "https://tenzora.pages.dev/default-meta.jpg"
+      image: avatar || `${SEO_SITE_URL}/default-meta.jpg`
     });
   }, [t, avatar]);
 

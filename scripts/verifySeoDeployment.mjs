@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-const base = (process.env.SEO_VERIFY_BASE_URL || 'https://tenzora.pages.dev').replace(/\/$/u, '');
+const base = (process.env.SEO_VERIFY_BASE_URL || 'https://tenzoraonline.cv').replace(/\/$/u, '');
 const optionalRoutes = [process.env.SEO_VERIFY_ANIME_PATH, process.env.SEO_VERIFY_EPISODE_PATH].filter(Boolean);
 const routes = ['/', '/robots.txt', '/sitemap.xml', ...optionalRoutes];
 

@@ -28,7 +28,22 @@
  * before falling through: stale-but-valid beats a 503, always.
  */
 
-export const SITEMAP_SITE_URL = 'https://tenzora.pages.dev';
+import { resolveSiteUrl, FALLBACK_SITE_URL } from './seo-catalog.js';
+
+export const SITEMAP_SITE_URL = FALLBACK_SITE_URL;
+const LEGACY_SITEMAP_HOSTS = ['https://tenzora.pages.dev', 'https://tenzora.net'];
+
+// Precomputed KV blobs (and the static snapshot) were generated with a
+// baked-in host. Rewrite loc hosts at serve time to this deployment's
+// SITE_URL so dpdns testing sitemaps point at dpdns and production at
+// tenzoraonline.cv, without regenerating the catalog blobs.
+export function rewriteSitemapHosts(xml, siteUrl) {
+  if (!xml || !siteUrl) return xml;
+  let out = xml;
+  for (const legacy of LEGACY_SITEMAP_HOSTS) out = out.split(legacy).join(siteUrl);
+  if (siteUrl !== FALLBACK_SITE_URL) out = out.split(FALLBACK_SITE_URL).join(siteUrl);
+  return out;
+}
 const CACHE_TTL_SECONDS = 3600;
 const META_KEY = 'sm:meta';
 
@@ -68,9 +83,26 @@ function parseMeta(raw) {
  */
 export async function handleSitemapRequest(context, kind) {
   const { request, env } = context;
-  if (request.method !== 'GET' && request.method !== 'HEAD') return context.next();
+  const siteUrl = resolveSiteUrl(env, request.url);
+  const fallthrough = async () => {
+    const res = await context.next();
+    try {
+      const type = res.headers.get('content-type') || '';
+      if (res.status !== 200 || !(type.includes('xml') || type.includes('text'))) return res;
+      const body = await res.text();
+      const rewritten = rewriteSitemapHosts(body, siteUrl);
+      if (rewritten === body) return new Response(body, { status: res.status, headers: res.headers });
+      const headers = new Headers(res.headers);
+      headers.delete('content-length');
+      headers.delete('etag');
+      return new Response(rewritten, { status: res.status, headers });
+    } catch {
+      return res;
+    }
+  };
+  if (request.method !== 'GET' && request.method !== 'HEAD') return fallthrough();
   const kv = env?.ANIKO_CACHE;
-  if (!kv || typeof kv.get !== 'function') return context.next();
+  if (!kv || typeof kv.get !== 'function') return fallthrough();
 
   let suffix = null;
   let chunkN = null;
@@ -78,13 +110,13 @@ export async function handleSitemapRequest(context, kind) {
   else if (kind === 'static') suffix = 'static';
   else if (kind === 'chunk') {
     const raw = String(context.params?.n ?? '');
-    if (!/^\d+$/.test(raw)) return context.next();
+    if (!/^\d+$/.test(raw)) return fallthrough();
     const n = Number(raw);
-    if (!Number.isSafeInteger(n) || n < 1 || String(n) !== raw) return context.next();
+    if (!Number.isSafeInteger(n) || n < 1 || String(n) !== raw) return fallthrough();
     chunkN = n; // range-checked against meta.chunkCount below
     suffix = `chunk-${n}`;
   } else {
-    return context.next();
+    return fallthrough();
   }
 
   let meta = null;
@@ -93,8 +125,8 @@ export async function handleSitemapRequest(context, kind) {
   } catch {
     meta = null;
   }
-  if (!meta) return context.next();
-  if (chunkN !== null && chunkN > meta.chunkCount) return context.next();
+  if (!meta) return fallthrough();
+  if (chunkN !== null && chunkN > meta.chunkCount) return fallthrough();
 
   // Revision-keyed edge cache (same pattern as before): a catalog
   // sync moves every sitemap to a fresh key, so no purge is ever
@@ -106,6 +138,7 @@ export async function handleSitemapRequest(context, kind) {
       cache = caches.default;
       const keyUrl = new URL(request.url);
       keyUrl.searchParams.set('__smrev', meta.revision);
+      keyUrl.searchParams.set('__smhost', new URL(siteUrl).host);
       cacheKey = new Request(keyUrl.toString(), { method: 'GET' });
       const hit = await cache.match(cacheKey);
       if (hit) return hit;
@@ -127,11 +160,11 @@ export async function handleSitemapRequest(context, kind) {
     }
   } catch (error) {
     console.warn(`[SEO] sitemap blob read failed (${kind}): ${error.message}`);
-    return context.next();
+    return fallthrough();
   }
-  if (!xml) return context.next();
+  if (!xml) return fallthrough();
 
-  const response = xmlResponse(xml, servedRevision);
+  const response = xmlResponse(rewriteSitemapHosts(xml, siteUrl), servedRevision);
   if (cache && cacheKey && servedRevision === meta.revision) {
     try {
       context.waitUntil(cache.put(cacheKey, response.clone()));

@@ -7,7 +7,8 @@
  * same identity/slug rules are used by every runtime.
  */
 
-export const SEO_SITE_URL = 'https://tenzora.pages.dev';
+const configuredSiteUrl = (typeof process !== 'undefined' ? process.env?.SITE_URL : '')?.trim().replace(/\/$/, '');
+export const SEO_SITE_URL = configuredSiteUrl && !/tenzora\.(pages\.dev|net)/.test(configuredSiteUrl) ? configuredSiteUrl : 'https://tenzoraonline.cv';
 
 export const ANIME_FORMATS = Object.freeze([
   'TV',

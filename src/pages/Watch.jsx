@@ -15,6 +15,7 @@ import { useWatchlist } from "../hooks/useWatchlist";
 import { useWatchProgress } from "../hooks/useWatchProgress";
 import { Home as HomeIcon, Info, AlertTriangle, Server, X, Wrench } from "lucide-react";
 import { useWatchSEO } from "../hooks/useWatchSEO";
+import { SEO_SITE_URL } from "../utils/seoPolicy";
 import { usePlayerEvents } from "../hooks/usePlayerEvents";
 import { useStreamFetch, resolveServerChain } from "../hooks/useStreamFetch";
 import { DEFAULT_SERVER_CHAIN, isValidServerId } from "../constants/servers";
@@ -621,7 +622,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   // ── SEO: meta tags + structured data ──
   const seoCanonicalUrl = resolvedCatalog?.slug
-    ? `https://tenzora.pages.dev/anime/${resolvedCatalog.slug}/episode/${activeEpisode}`
+    ? `${SEO_SITE_URL}/anime/${resolvedCatalog.slug}/episode/${activeEpisode}`
     : null;
   useWatchSEO({ anime, activeEpisode, getTitle, id, isMal, canonicalUrl: seoCanonicalUrl });
 

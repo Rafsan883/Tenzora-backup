@@ -13,7 +13,28 @@
  * the page response. Callers treat null as "fall through to the SPA".
  */
 
-export const SEO_SITE_URL = 'https://tenzora.pages.dev';
+export const FALLBACK_SITE_URL = 'https://tenzoraonline.cv';
+const LEGACY_SITE_HOSTS = new Set(['tenzora.pages.dev', 'tenzora.net', 'www.tenzora.net']);
+// Live binding: applySeoSiteUrl() reassigns this per Pages project
+// (env SITE_URL/VITE_SITE_URL) before any payload is built, so dpdns
+// testing canonicals point at dpdns and production at tenzoraonline.cv.
+export let SEO_SITE_URL = FALLBACK_SITE_URL;
+export function resolveSiteUrl(env, requestUrl) {
+  const configured = String(env?.SITE_URL || env?.VITE_SITE_URL || '').trim().replace(/\/$/, '');
+  try {
+    const parsed = new URL(configured);
+    if (['http:', 'https:'].includes(parsed.protocol) && !LEGACY_SITE_HOSTS.has(parsed.hostname)) return parsed.origin;
+  } catch { /* fall through */ }
+  try {
+    const origin = new URL(requestUrl);
+    if (!LEGACY_SITE_HOSTS.has(origin.hostname) && !origin.hostname.endsWith('.pages.dev')) return origin.origin;
+  } catch { /* fall through */ }
+  return FALLBACK_SITE_URL;
+}
+export function applySeoSiteUrl(env, requestUrl) {
+  SEO_SITE_URL = resolveSiteUrl(env, requestUrl);
+  return SEO_SITE_URL;
+}
 
 function parseJsonArray(value) {
   if (!value) return [];

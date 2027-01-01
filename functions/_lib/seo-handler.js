@@ -30,9 +30,10 @@ import {
   getCatalogRevision,
   isUsefulAnime,
   isUsefulEpisode,
+  SEO_SITE_URL,
+  applySeoSiteUrl,
 } from './seo-catalog.js';
 import {
-  SITE_URL,
   getTitle,
   getImage,
   buildWatchTitle,
@@ -110,7 +111,7 @@ const MAX_SHELL_BYTES = 512 * 1024;
 
 function seriesPayload(entry, { episode = null, episodeMeta = null, streamSummary = null, cacheKeyParts = null, bodyHtml = '' } = {}) {
   const seriesPath = `/anime/${encodeURIComponent(entry.slug)}`;
-  const seriesUrl = `${SITE_URL}${seriesPath}`;
+  const seriesUrl = `${SEO_SITE_URL}${seriesPath}`;
   const indexableEpisode = Boolean(episode && isUsefulEpisode(episodeMeta));
   // Robots logic mirrors the original expression exactly: an episode was
   // requested but is not indexable → noindex; everything else → index.
@@ -132,7 +133,7 @@ function seriesPayload(entry, { episode = null, episodeMeta = null, streamSummar
   if (videoObject) appendHtml += `<script type="application/ld+json">${videoObject}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildTVSeriesLD(entry, canonicalUrl)}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildBreadcrumbLD([
-    { name: 'Home', url: SITE_URL },
+    { name: 'Home', url: SEO_SITE_URL },
     { name: getTitle(entry), url: seriesUrl },
     ...(indexableEpisode ? [{ name: `Episode ${episode}`, url: canonicalUrl }] : []),
   ])}</script>\n`;
@@ -203,11 +204,11 @@ async function buildEntryPayload(env, entry, rawEpisode, cacheKeyParts) {
 
 function characterPayload(character, entry, requestPath, bodyHtml = '') {
   const canonicalPath = `/character/${encodeURIComponent(character.slug)}`;
-  const canonicalUrl = `${SITE_URL}${canonicalPath}`;
+  const canonicalUrl = `${SEO_SITE_URL}${canonicalPath}`;
   let appendHtml = '\n<!-- Tenzora SEO Engine (Pages R1) -->\n';
   appendHtml += `<script type="application/ld+json">${buildCharacterLD(character, canonicalUrl, entry)}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildBreadcrumbLD([
-    { name: 'Home', url: SITE_URL },
+    { name: 'Home', url: SEO_SITE_URL },
     { name: character.names?.[0] || 'Character', url: canonicalUrl },
   ])}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildBrandLD()}</script>\n`;
@@ -218,7 +219,7 @@ function characterPayload(character, entry, requestPath, bodyHtml = '') {
     description: buildCharacterDescription(character, entry),
     keywords: buildCharacterKeywords(character, entry),
     robots: `index, follow, ${ROBOTS_SUFFIX}`,
-    image: character.image || (entry ? getImage(entry) : `${SITE_URL}/og-image.png`),
+    image: character.image || (entry ? getImage(entry) : `${SEO_SITE_URL}/og-image.png`),
     url: canonicalUrl,
     ogType: 'website',
     appendHtml,
@@ -235,7 +236,7 @@ function staticPayload(route, url, bodyHtml = '') {
   // parameters makes the static page noindex (its canonical stays clean).
   const indexable = ![...url.searchParams.keys()]
     .some(key => !/^(?:utm_.+|fbclid|gclid|msclkid)$/u.test(key));
-  const canonicalUrl = `${SITE_URL}${route.canonicalPath}`;
+  const canonicalUrl = `${SEO_SITE_URL}${route.canonicalPath}`;
   let appendHtml = '\n<!-- Tenzora SEO Engine (Pages R1) -->\n';
   appendHtml += `<script type="application/ld+json">${buildBrandLD()}</script>\n`;
   appendHtml += `<script type="application/ld+json">${buildStaticPageLd(route, canonicalUrl, indexable)}</script>\n`;
@@ -245,7 +246,7 @@ function staticPayload(route, url, bodyHtml = '') {
     description: route.description,
     keywords: '',
     robots: `${indexable ? 'index, follow' : 'noindex, follow'}, ${ROBOTS_SUFFIX}`,
-    image: `${SITE_URL}/og-image.png`,
+    image: `${SEO_SITE_URL}/og-image.png`,
     url: canonicalUrl,
     ogType: 'website',
     appendHtml,
@@ -270,8 +271,8 @@ function notFoundPayload(pathname) {
     description: 'The page you are looking for does not exist on TenZora.',
     keywords: '',
     robots: 'noindex, follow',
-    image: `${SITE_URL}/og-image.png`,
-    url: `${SITE_URL}${pathname}`,
+    image: `${SEO_SITE_URL}/og-image.png`,
+    url: `${SEO_SITE_URL}${pathname}`,
     ogType: 'website',
     appendHtml: '',
     revision: null,
@@ -318,7 +319,7 @@ async function renderSeo(context, payload, nextOnce) {
       // noindex variant can never share the clean URL's cache entry
       // (or vice versa). R1–R3 payloads never set it — keys unchanged.
       const q = parts.q ? `&q=${encodeURIComponent(parts.q)}` : '';
-      cacheKey = `${SITE_URL}/cache/seo-page${parts.path}?revision=${encodeURIComponent(revision)}${ep}${mal}${q}`;
+      cacheKey = `${SEO_SITE_URL}/cache/seo-page${parts.path}?revision=${encodeURIComponent(revision)}${ep}${mal}${q}`;
       try {
         const cached = await caches.default.match(cacheKey);
         if (cached) return cached;
@@ -403,6 +404,7 @@ async function renderSeo(context, payload, nextOnce) {
  * the untouched origin response.
  */
 export async function withFallback(context, buildPayload) {
+  applySeoSiteUrl(context.env, context.request.url);
   let nextPromise = null;
   const nextOnce = () => {
     if (!nextPromise) {
