@@ -6,7 +6,7 @@ import { getAnilistAuthUrl, disconnectAnilist, getMe, connectProvider, disconnec
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { CheckCircle2, Mail } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
-import { THEMES, applyTheme, storedTheme } from "../utils/themes";
+import { storedTheme } from "../utils/themes";
 import "./AccountC.css";
 
 const getDefaults = (settings) => ({
@@ -20,24 +20,6 @@ const getDefaults = (settings) => ({
   theme: settings?.theme || storedTheme()
 });
 
-const THEME_COLORS = [
-  { id: 'default', color: '#5865F2', label: 'Blurple' },
-  { id: 'crimson', color: '#dc2626', label: 'Crimson' },
-  { id: 'rose', color: '#e11d48', label: 'Deep Rose' },
-  { id: 'magenta', color: '#c026d3', label: 'Magenta' },
-  { id: 'violet', color: '#7c3aed', label: 'Violet' },
-  { id: 'indigo', color: '#4f46e5', label: 'Indigo' },
-  { id: 'blue', color: '#2563eb', label: 'Royal Blue' },
-  { id: 'azure', color: '#0284c7', label: 'Azure' },
-  { id: 'cyan', color: '#0891b2', label: 'Cyan' },
-  { id: 'teal', color: '#0d9488', label: 'Teal' },
-  { id: 'emerald', color: '#059669', label: 'Emerald' },
-  { id: 'green', color: '#16a34a', label: 'Forest' },
-  { id: 'lime', color: '#65a30d', label: 'Lime' },
-  { id: 'gold', color: '#d97706', label: 'Gold' },
-  { id: 'orange', color: '#ea580c', label: 'Burnt Orange' },
-  { id: 'rust', color: '#b91c1c', label: 'Rust' },
-];
 
 export default function Settings() {
   const { globalSettings } = useAuth();
@@ -207,7 +189,7 @@ function SettingsForm() {
           <div className="relative min-w-0 max-w-full">
             <p className="mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Overview</p>
             <h1 className="max-w-full break-words text-2xl font-extrabold tracking-[-0.04em] text-white md:text-[27px]">PREFERENCES &amp; SETTINGS</h1>
-            <p className="mt-1 text-[13px] text-white/45">Configure player options, display preferences, theme colors and connected services.</p>
+            <p className="mt-1 text-[13px] text-white/45">Configure player options, display preferences and connected services. Themes live in their own tab.</p>
           </div>
         </div>
 
@@ -329,36 +311,6 @@ function SettingsForm() {
               </div>
 
               <div className="border-b border-white/[0.08] pb-4 pt-1">
-                <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">THEME</h2>
-                <p className="mt-1 text-[12px] text-white/40">Pick a theme. It applies across the whole site and is saved to your account when you save changes.</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 border-b border-white/[0.08] pb-7 min-[480px]:grid-cols-3 lg:grid-cols-4">
-                {THEMES.map((theme) => {
-                  const selected = formData.theme === theme.id;
-                  return (
-                    <button
-                      key={theme.id}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => { setFormData({ ...formData, theme: theme.id }); applyTheme(theme.id); }}
-                      className={`overflow-hidden rounded-[14px] border bg-white/[0.02] text-left transition-all ${selected ? 'border-[#ff2e63] shadow-[0_0_0_1px_#ff2e63]' : 'border-white/10 hover:border-white/25'}`}
-                    >
-                      <span className="flex h-16 flex-col gap-1.5 p-2.5" style={{ background: theme.bg }}>
-                        <span className="h-2 w-[70%] rounded" style={{ background: theme.surface }} />
-                        <span className="h-2 w-[45%] rounded" style={{ background: theme.surface }} />
-                        <span className="mt-auto h-4 w-4 rounded-full" style={{ background: theme.accent }} />
-                      </span>
-                      <span className="flex items-center justify-between px-3 py-2.5 text-[12.5px] font-semibold text-white">
-                        {theme.name}
-                        {selected && <CheckCircle2 size={14} className="text-[#ff2e63]" />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <div className="border-b border-white/[0.08] pb-4 pt-1">
                 <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">DISPLAY &amp; PLAYBACK</h2>
                 <p className="mt-1 text-[12px] text-white/40">Choose how your catalog and episodes behave across devices.</p>
               </div>
@@ -405,30 +357,7 @@ function SettingsForm() {
                   </div>
                 </div>
 
-                 <div className="flex flex-col gap-4 border-t border-white/[0.08] pt-5">
-                  <span className="text-[13px] font-medium text-white/60">Theme Color</span>
-                  <div className="grid grid-cols-8 gap-x-3 gap-y-5 px-1 py-2 mt-1">
-                    {THEME_COLORS.map((theme) => {
-                      const isActive = formData.themeColor.toUpperCase() === theme.color.toUpperCase();
-                      return (
-                        <button
-                          key={theme.id}
-                          type="button"
-                          title={theme.label}
-                          onClick={() => setFormData({...formData, themeColor: theme.color})}
-                           className={`relative flex h-8 w-8 items-center justify-center justify-self-center rounded-full transition-all duration-300
-                            ${isActive ? 'z-10 scale-110 ring-2 ring-white ring-offset-1 ring-offset-[#151517]' : 'opacity-70 hover:scale-105 hover:opacity-100'}
-                          `}
-                          style={{ backgroundColor: theme.color }}
-                        >
-                          <div className="absolute inset-0 rounded-full bg-white/10 mix-blend-overlay"></div>
-                          {isActive && <CheckCircle2 size={14} className="text-white drop-shadow-md relative z-10" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
+               </div>
 
             </div>
 
