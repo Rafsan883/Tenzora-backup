@@ -61,3 +61,58 @@
 .tzl .tzl-footer nav{gap:18px;font-size:12px}
 .tzl #topBtn{right:16px;bottom:16px;width:40px;height:40px;font-size:16px}
 }
+
+/* Desktop compact — same small/thin scale as approved mobile v5 */
+@media(min-width:641px){
+.tzl .tzl-header{padding:14px 34px;gap:28px}
+.tzl .tzl-header.compact{top:10px;max-width:980px;padding:8px 10px 8px 20px}
+.tzl .logo{font-size:17px;font-weight:800}
+.tzl .logo .word{-webkit-text-stroke:.4px rgba(255,255,255,.35);filter:brightness(1.35) saturate(1.4)}
+.tzl .tzl-nav{gap:24px;font-size:13.5px}
+.tzl .online{padding:8px 14px;font-size:12.5px;gap:7px}
+.tzl .open{padding:11px 26px;border-radius:12px;font-size:14px}
+.tzl .tzl-main{max-width:1080px;padding:104px 24px 0}
+.tzl .pill{padding:8px 16px;font-size:10px;letter-spacing:.16em;gap:8px}
+.tzl .masked-wrap{margin:18px auto 2px}
+.tzl .masked{font-size:clamp(64px,9vw,132px);font-weight:800;letter-spacing:-.01em;-webkit-text-stroke:.7px rgba(255,255,255,.3);filter:brightness(1.5) saturate(1.5) contrast(1.05) drop-shadow(0 12px 30px rgba(88,101,242,.25));background-size:130% auto}
+.tzl .tzl-h1{font-size:clamp(30px,3.4vw,42px);font-weight:750;line-height:1.18;max-width:760px;margin-top:14px}
+.tzl .sub{font-size:14.5px;line-height:1.6;max-width:620px;margin-top:14px}
+.tzl .search{margin-top:28px;max-width:720px;border-radius:16px;padding:7px 7px 7px 20px;gap:10px}
+.tzl .search input{font-size:14.5px}
+.tzl .kbd{padding:4px 8px;font-size:12px;border-radius:7px}
+.tzl .search button{font-size:14px;padding:13px 28px;border-radius:11px}
+.tzl .popular{margin-top:16px;gap:8px;font-size:12.5px}
+.tzl .chip{padding:7px 14px;font-size:13px}
+.tzl .cta{margin-top:26px;gap:12px}
+.tzl .start{font-size:15px;font-weight:650;padding:14px 36px;border-radius:12px}
+.tzl .ghost{font-size:15px;font-weight:550;padding:14px 34px;border-radius:12px}
+.tzl .cards{margin-top:60px;gap:14px}
+.tzl .card{padding:20px;min-height:142px;border-radius:15px}
+.tzl .card .top{font-size:10.5px}
+.tzl .card h3{font-size:17px;font-weight:650;margin-bottom:6px;padding-top:24px}
+.tzl .card p{font-size:13px;line-height:1.5}
+.tzl .marquee{margin-top:48px;padding:12px 0}
+.tzl .track{gap:34px}
+.tzl .track a{font-size:13.5px}
+.tzl .stats{margin-top:48px;gap:14px}
+.tzl .stat{padding:20px 14px;border-radius:15px}
+.tzl .stat b{font-size:28px;font-weight:750}
+.tzl .stat span{font-size:11px}
+.tzl .features{padding:64px 0 6px}
+.tzl .eyebrow{font-size:11px}
+.tzl .feat-head{margin:12px 0 28px}
+.tzl .feat-head h2{font-size:clamp(26px,3vw,36px);font-weight:750}
+.tzl .feat-head p{font-size:13.5px;max-width:380px}
+.tzl .feat-grid{gap:14px}
+.tzl .feat{padding:22px;min-height:168px;border-radius:15px}
+.tzl .feat .num{font-size:11px}
+.tzl .feat .icon{width:38px;height:38px;border-radius:10px;font-size:17px;margin:16px 0 24px}
+.tzl .feat h3{font-size:16px;font-weight:650;margin-bottom:7px}
+.tzl .feat p{font-size:13px;line-height:1.55}
+.tzl .closing{margin:64px 0 6px;border-radius:20px;padding:44px 28px}
+.tzl .closing h2{font-size:clamp(26px,3.2vw,36px);font-weight:750}
+.tzl .closing p{font-size:14px;margin:12px auto 22px}
+.tzl .tzl-footer{margin-top:52px;padding:24px 34px;font-size:12.5px}
+.tzl .tzl-footer nav{gap:22px;font-size:12.5px}
+.tzl #topBtn{width:42px;height:42px;font-size:16px}
+}
