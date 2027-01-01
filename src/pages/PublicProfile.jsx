@@ -227,9 +227,9 @@ export default function PublicProfile() {
  <div className="w-full relative mt-[56px] sm:mt-[64px] md:mt-[80px]">
  {/* Banner */}
   <div className="relative mx-4 h-36 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11131a] sm:mx-6 sm:h-44 md:mx-auto md:h-52 md:max-w-[1200px]">
- {watchlist[0]?.anime?.coverImage?.large ? (
+ {(watchlist[0]?.anime?.coverImage?.large || watchlist[0]?.coverImage) ? (
  <>
- <img src={watchlist[0].anime.coverImage.large} alt="" className="w-full h-full object-cover opacity-20 blur-sm scale-110" />
+ <img src={watchlist[0].anime?.coverImage?.large || watchlist[0].coverImage} alt="" className="w-full h-full object-cover opacity-20 blur-sm scale-110" />
  <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-[#0a0a0a]/30" />
  </>
  ) : (
@@ -402,13 +402,13 @@ export default function PublicProfile() {
  <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-3 md:gap-4">
  {paginatedList.map(w => (
  <Link key={w.animeId} to={`/watch/${w.animeId}`} className="group relative aspect-[2/3] rounded-md sm:rounded-lg overflow-hidden bg-white/5">
- {w.anime?.coverImage?.large && (
- <img src={w.anime.coverImage.large} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+ {(w.anime?.coverImage?.large || w.coverImage) && (
+ <img src={w.anime?.coverImage?.large || w.coverImage} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
  )}
  <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
  <div className="absolute bottom-0 left-0 right-0 p-1.5 sm:p-2.5">
   <div className="mb-0.5 text-[8px] font-bold uppercase tracking-wider text-cyan-300 sm:text-[10px]">{w.status}</div>
- <div className="text-[10px] sm:text-xs font-bold truncate leading-tight">{w.anime?.title?.english || w.anime?.title?.romaji || "Unknown"}</div>
+ <div className="text-[10px] sm:text-xs font-bold truncate leading-tight">{w.anime?.title?.english || w.anime?.title?.romaji || w.title || "Unknown"}</div>
  </div>
  </Link>
  ))}

@@ -113,7 +113,7 @@ export function planDemoProfile(user, catalog, now = new Date()) {
     const score = status === 'Planning' ? 0 : Math.max(5, Math.min(10, Math.round((baseScore + (rng() * 2 - 1.1)) * 2) / 2));
     const addedDaysAgo = int(rng, 3, 320);
     watchlistAdd.push({
-      animeId: anime.animeId, idMal: anime.idMal, title: anime.title, coverImage: anime.coverImage,
+      animeId: anime.animeId, idMal: anime.idMal, title: anime.title, coverImage: anime.coverImage, genres: anime.genres,
       status, progress: ep, score, addedAt: new Date(now.getTime() - addedDaysAgo * 86400000),
       _epTotal: epTotal, _format: anime.format,
     });
@@ -286,7 +286,7 @@ export function planDailyAdvance(user, catalog, today) {
     if (fresh.length) {
       const anime = fresh[Math.floor(Math.pow(rng(), 2) * Math.min(fresh.length, 120))];
       added = {
-        animeId: anime.animeId, idMal: anime.idMal, title: anime.title, coverImage: anime.coverImage,
+        animeId: anime.animeId, idMal: anime.idMal, title: anime.title, coverImage: anime.coverImage, genres: anime.genres,
         status: 'Watching', progress: 0, score: 0, addedAt: new Date(),
       };
       watchlist.push(added); target = added;
@@ -426,6 +426,64 @@ export async function verifyDemoStats(deps = {}, { username = null } = {}) {
       statuses: (u.watchlist || []).reduce((acc, w) => { acc[w.status] = (acc[w.status] || 0) + 1; return acc; }, {}),
       topTitles: (u.watchlist || []).slice(0, 5).map((w) => `${w.title} (${w.status} ${w.progress})`),
     } : null;
+  }
+  return report;
+}
+
+// Backfill missing watchlist title/cover/genres (and continue-watching
+// title/cover) for ALL users (demo + real) from the D1 catalog, keyed by
+// AniList id. Only fills blanks; never overwrites existing values.
+// dry-run (confirm:false) reports counts without writing.
+export async function backfillWatchlistMetadata(deps = {}, { confirm = false, limitUsers = 10000 } = {}) {
+  const resolved = deps.User ? deps : { ...(await defaultDeps()), ...deps };
+  const { User, D1 } = resolved;
+  const q = User.find({});
+  const users = typeof q?.select === 'function'
+    ? await q.select('_id username isDemoAccount watchlist continueWatching').limit(limitUsers).lean()
+    : await q;
+  const missingIds = new Set();
+  let entriesMissing = 0, usersAffected = 0;
+  const needs = (w) => !w.title || /^Anime \d+$/.test(w.title) || !w.coverImage || !(Array.isArray(w.genres) && w.genres.length);
+  for (const u of users || []) {
+    let affected = false;
+    for (const w of u.watchlist || []) if (needs(w) && /^\d+$/.test(String(w.animeId))) { missingIds.add(String(w.animeId)); entriesMissing++; affected = true; }
+    for (const c of u.continueWatching || []) if ((!c.title || !c.coverImage) && /^\d+$/.test(String(c.animeId))) missingIds.add(String(c.animeId));
+    if (affected) usersAffected++;
+  }
+  const report = { dryRun: !confirm, users: (users || []).length, usersAffected, entriesMissing, uniqueAnimeIds: missingIds.size, catalogMatched: 0, usersUpdated: 0, entriesFilled: 0 };
+  if (!missingIds.size) return report;
+  if (!D1?.prepare) return { ...report, aborted: true, reason: 'no_d1' };
+  const catalog = new Map();
+  const ids = [...missingIds];
+  for (let i = 0; i < ids.length; i += 90) {
+    const chunk = ids.slice(i, i + 90);
+    const ph = chunk.map(() => '?').join(',');
+    const res = await D1.prepare(`SELECT provider_anilist, provider_mal, title_canonical, title_english, title_romaji, image, genres FROM anime WHERE CAST(provider_anilist AS TEXT) IN (${ph})`).bind(...chunk).all();
+    for (const r of normalizeCatalog((res?.results || []).map((x) => ({ ...x, episode_count: 1 })))) catalog.set(r.animeId, r);
+  }
+  report.catalogMatched = catalog.size;
+  if (!confirm) return report;
+  for (const u of users || []) {
+    let changed = 0;
+    const watchlist = (u.watchlist || []).map((w) => {
+      const c = catalog.get(String(w.animeId));
+      if (!c || !needs(w)) return w;
+      const next = { ...w };
+      if (!next.title || /^Anime \d+$/.test(next.title)) next.title = c.title;
+      if (!next.coverImage && c.coverImage) next.coverImage = c.coverImage;
+      if (!(Array.isArray(next.genres) && next.genres.length) && c.genres.length) next.genres = c.genres;
+      if (!next.idMal && c.idMal) next.idMal = c.idMal;
+      changed++; return next;
+    });
+    const continueWatching = (u.continueWatching || []).map((cw) => {
+      const c = catalog.get(String(cw.animeId));
+      if (!c || (cw.title && cw.coverImage)) return cw;
+      changed++;
+      return { ...cw, title: cw.title || c.title, coverImage: cw.coverImage || c.coverImage };
+    });
+    if (!changed) continue;
+    await User.updateOne({ _id: u._id }, { $set: { watchlist, continueWatching } });
+    report.usersUpdated++; report.entriesFilled += changed;
   }
   return report;
 }

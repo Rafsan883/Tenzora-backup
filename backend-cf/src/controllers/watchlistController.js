@@ -81,6 +81,7 @@ export const getWatchlist = async (req, res) => {
 export const addToWatchlist = async (req, res) => {
   try {
     const { animeId, title, coverImage, status, progress, score } = req.body;
+    const genres = Array.isArray(req.body.genres) ? req.body.genres.filter(g => typeof g === 'string').slice(0, 12) : [];
     
     if (!animeId || !title) {
       return res.status(400).json({ success: false, message: 'Please provide animeId and title' });
@@ -102,6 +103,7 @@ export const addToWatchlist = async (req, res) => {
         if (progress !== undefined) updateObj['watchlist.$[entry].progress'] = progress;
         if (score !== undefined) updateObj['watchlist.$[entry].score'] = score;
         if (coverImage) updateObj['watchlist.$[entry].coverImage'] = coverImage;
+        if (genres.length) updateObj['watchlist.$[entry].genres'] = genres;
         if (identity.idMal) updateObj['watchlist.$[entry].idMal'] = identity.idMal;
         updateObj['watchlist.$[entry].addedAt'] = Date.now();
 
@@ -127,7 +129,7 @@ export const addToWatchlist = async (req, res) => {
                         animeId: sAnimeId,
                         idMal: identity.idMal,
                         title, 
-                        coverImage, 
+                        coverImage, genres,
                         status: status || 'Planning', 
                         progress: progress || 0, 
                         score: score || 0,
@@ -217,6 +219,7 @@ export const bulkImport = async (req, res) => {
             idMal: item.idMal,
             title: item.title || `Anime ${item.animeId}`,
             coverImage: item.coverImage || '',
+            genres: Array.isArray(item.genres) ? item.genres.filter(g => typeof g === 'string').slice(0, 12) : [],
             status: item.status || 'Planning',
             progress: item.progress || 0,
             score: item.score || 0,
@@ -240,12 +243,13 @@ export const bulkImport = async (req, res) => {
       const animeId = String(item.animeId);
       const values = { 'watchlist.$[entry].addedAt': new Date() };
       for (const field of ['status', 'idMal', 'coverImage', 'title']) if (item[field]) values[`watchlist.$[entry].${field}`] = item[field];
+      if (Array.isArray(item.genres) && item.genres.length) values['watchlist.$[entry].genres'] = item.genres.filter(g => typeof g === 'string').slice(0, 12);
       const maximum = {};
       if (item.progress !== undefined) maximum['watchlist.$[entry].progress'] = Number(item.progress);
       if (Number(item.score) > 0) values['watchlist.$[entry].score'] = Number(item.score);
       return [
         { updateOne: { filter: { _id: req.user._id, 'watchlist.animeId': animeId }, update: { $set: values, ...(Object.keys(maximum).length ? { $max: maximum } : {}) }, arrayFilters: [{ 'entry.animeId': animeId }] } },
-        { updateOne: { filter: { _id: req.user._id, 'watchlist.animeId': { $ne: animeId } }, update: { $push: { watchlist: { animeId, idMal: item.idMal, title: item.title || `Anime ${animeId}`, coverImage: item.coverImage || '', status: item.status || 'Planning', progress: item.progress || 0, score: item.score || 0, addedAt: new Date() } } } } },
+        { updateOne: { filter: { _id: req.user._id, 'watchlist.animeId': { $ne: animeId } }, update: { $push: { watchlist: { animeId, idMal: item.idMal, title: item.title || `Anime ${animeId}`, coverImage: item.coverImage || '', genres: Array.isArray(item.genres) ? item.genres.filter(g => typeof g === 'string').slice(0, 12) : [], status: item.status || 'Planning', progress: item.progress || 0, score: item.score || 0, addedAt: new Date() } } } } },
       ];
     });
     if (operations.length) await User.bulkWrite(operations, { ordered: true });

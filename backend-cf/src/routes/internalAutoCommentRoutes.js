@@ -9,7 +9,7 @@ import {
 import { markDemoUsers, markAndLabelDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
 import { renameOldAiBots } from '../../scripts/rename-old-ai-bots.js';
 import {
-  demoStatsDryRun, seedDemoStats, dailyDemoStats, runDemoProfileStats, verifyDemoStats,
+  demoStatsDryRun, seedDemoStats, dailyDemoStats, runDemoProfileStats, verifyDemoStats, backfillWatchlistMetadata,
 } from '../services/demoProfileStatsService.js';
 
 /**
@@ -39,6 +39,11 @@ export function createDemoProfileStatsHandler(options = {}) {
         return res.status(report.aborted ? 409 : 200).json({ success: !report.aborted, ...report });
       }
       if (mode === 'daily') return res.json({ success: true, ...(await dailyDemoStats(options.deps || {}, { limit: Math.min(256, Math.max(1, Number(req.body?.limit) || 128)) })) });
+      if (mode === 'backfill-dry') return res.json({ success: true, ...(await backfillWatchlistMetadata(options.deps || {}, { confirm: false })) });
+      if (mode === 'backfill') {
+        if (req.body?.confirm !== true) return res.status(400).json({ success: false, message: 'confirm:true is required' });
+        return res.json({ success: true, ...(await backfillWatchlistMetadata(options.deps || {}, { confirm: true })) });
+      }
       if (mode === 'auto') return res.json({ success: true, ...(await runDemoProfileStats(options.deps || {})) });
       return res.status(400).json({ success: false, message: 'Unknown mode' });
     } catch {

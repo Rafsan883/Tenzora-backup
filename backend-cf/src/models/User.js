@@ -88,6 +88,7 @@ const userSchema = new mongoose.Schema({
     idMal: { type: Number },
     title: { type: String, required: true },
     coverImage: { type: String },
+    genres: { type: [String], default: [] },
     status: { type: String, enum: ['Watching', 'Completed', 'On-Hold', 'Paused', 'Dropped', 'Planning'], default: 'Planning' },
     progress: { type: Number, default: 0, min: 0 },
     score: { type: Number, default: 0, min: 0, max: 10 },
