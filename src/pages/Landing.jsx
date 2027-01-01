@@ -67,6 +67,8 @@ export default function Landing() {
   const [sceneOrder] = useState(() => [...SCENES].sort(() => Math.random() - 0.5));
   const [sceneIdx, setSceneIdx] = useState(0);
   const [sceneOk, setSceneOk] = useState({});
+  const [videoLive, setVideoLive] = useState(false);
+  const ytHostRef = useRef(null);
   useEffect(() => {
     sceneOrder.forEach(([, , url]) => {
       const img = new Image();
@@ -80,6 +82,42 @@ export default function Landing() {
   const scene = sceneOrder[sceneIdx % sceneOrder.length];
   const sceneUrl = (s, i) => (sceneOk[s[2]] ? s[2] : FALLBACK_SCENES[i % FALLBACK_SCENES.length]);
   const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  // YouTube iframe stays INVISIBLE until the API reports PLAYING, so an
+  // unavailable / embed-blocked / autoplay-blocked trailer can never show
+  // its play icon or "Video unavailable" inside the letters — the animated
+  // banner underneath is what shows instead. On error, skip to next scene.
+  useEffect(() => {
+    if (reducedMotion) return;
+    setVideoLive(false);
+    let player = null; let dead = false;
+    const mount = () => {
+      if (dead || !ytHostRef.current || !window.YT?.Player) return;
+      ytHostRef.current.innerHTML = "";
+      const el = document.createElement("div");
+      ytHostRef.current.appendChild(el);
+      player = new window.YT.Player(el, {
+        videoId: sceneOrder[sceneIdx % sceneOrder.length][1],
+        host: "https://www.youtube-nocookie.com",
+        playerVars: { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: sceneOrder[sceneIdx % sceneOrder.length][1], playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, start: 4, fs: 0 },
+        events: {
+          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch { /* banner shows */ } },
+          onStateChange: (e) => { if (e.data === window.YT.PlayerState.PLAYING) setVideoLive(true); },
+          onError: () => { if (!dead) setSceneIdx((i) => i + 1); },
+        },
+      });
+    };
+    if (window.YT?.Player) mount();
+    else {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => { prev?.(); mount(); };
+      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
+        const sc = document.createElement("script");
+        sc.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(sc);
+      }
+    }
+    return () => { dead = true; try { player?.destroy(); } catch { /* noop */ } };
+  }, [sceneIdx, sceneOrder, reducedMotion]);
 
   const items = useMemo(() => {
     const q = palQuery.trim().toLowerCase();
@@ -190,12 +228,10 @@ export default function Landing() {
         <span className="pill"><i />ALL IN ONE · SUB &amp; DUB · WATCH TOGETHER</span>
         <div className="masked-wrap" aria-label="TENZORA">
           <div className="masked base" style={{ backgroundImage: `url(${sceneUrl(scene, sceneIdx)})` }}>TENZORA</div>
+          <div key={`front-${sceneIdx}`} className="masked layer scene-front" aria-hidden="true"
+            style={{ backgroundImage: `url(${sceneUrl(scene, sceneIdx)})` }}>TENZORA</div>
           {!reducedMotion && (
-            <div className="masked-video" aria-hidden="true">
-              <iframe key={`${scene[1]}-${sceneIdx}`} title="" tabIndex={-1} loading="lazy"
-                src={`https://www.youtube-nocookie.com/embed/${scene[1]}?autoplay=1&mute=1&controls=0&loop=1&playlist=${scene[1]}&playsinline=1&rel=0&modestbranding=1&iv_load_policy=3&disablekb=1&start=4`}
-                allow="autoplay; encrypted-media" referrerPolicy="strict-origin-when-cross-origin" />
-            </div>
+            <div className={`masked-video${videoLive ? " live" : ""}`} aria-hidden="true" ref={ytHostRef} />
           )}
           <div className="masked stroke" aria-hidden="true">TENZORA</div>
           <div className="scene-name" aria-hidden="true">{scene[0]}</div>

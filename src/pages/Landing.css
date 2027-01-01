@@ -145,8 +145,8 @@
  -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 150'%3E%3Ctext x='360' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='132' font-weight='800' letter-spacing='-2'%3ETENZORA%3C/text%3E%3C/svg%3E");
  mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 150'%3E%3Ctext x='360' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='132' font-weight='800' letter-spacing='-2'%3ETENZORA%3C/text%3E%3C/svg%3E");
  -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
- filter:brightness(1.25) saturate(1.35) contrast(1.05);animation:videoIn 1.2s ease both}
-.tzl .masked-video iframe{position:absolute;left:50%;top:50%;width:104%;height:320%;transform:translate(-50%,-50%);border:0;pointer-events:none}
+ filter:brightness(1.25) saturate(1.35) contrast(1.05);opacity:0;transition:opacity .8s ease}
+.tzl .masked-video.live{opacity:1}.tzl .masked-video iframe{position:absolute;left:50%;top:50%;width:104%;height:320%;transform:translate(-50%,-50%);border:0;pointer-events:none}
 .tzl .masked.stroke{position:absolute;inset:0;background:none;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.35);pointer-events:none}
 @keyframes videoIn{from{opacity:0}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.tzl .masked-video{display:none}}
