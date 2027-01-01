@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { searchAnime } from "../services/api";
 import { getWatchUrl } from "../utils/url";
 import "./Landing.css";
+import { CLIP_ONEPIECE, CLIP_JJK, CLIP_DEMONSLAYER, CLIP_AOT, CLIP_FRIEREN, CLIP_SOLO } from "./landingClips";
 
 const titleOf = (t) => (typeof t === "string" ? t : t?.english || t?.romaji || t?.native || "Unknown");
 // Real poster from whichever provider answered (AniList/Jikan/backend shapes
@@ -21,12 +22,12 @@ const POPULAR = ["Frieren", "Solo Leveling", "One Piece", "Jujutsu Kaisen", "Cha
 // no SVG mask overlay — those misaligned and showed black bars/play icon).
 // Order shuffled each open; crossfade + continuous pan every 4s.
 const SCENES = [
-  ["One Piece", "bg9qC7wT6QA", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg"],
-  ["Jujutsu Kaisen", "p8uEJBTwXoc", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/113415-jQBSkxWAAk83.jpg"],
-  ["Demon Slayer", "6vMuWuWlW4I", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/101922-33MtJGsUSxga.jpg"],
-  ["Attack on Titan", "SlNpRThS9t8", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg"],
-  ["Frieren", "Iwr1aLEDpe4", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587-ivXNJ23SM1xB.jpg"],
-  ["Solo Leveling", "LFWtIXTDyQA", "https://i.ytimg.com/vi/LFWtIXTDyQA/maxresdefault.jpg"],
+  ["One Piece", CLIP_ONEPIECE, "bg9qC7wT6QA", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg"],
+  ["Jujutsu Kaisen", CLIP_JJK, "p8uEJBTwXoc", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/113415-jQBSkxWAAk83.jpg"],
+  ["Demon Slayer", CLIP_DEMONSLAYER, "6vMuWuWlW4I", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/101922-33MtJGsUSxga.jpg"],
+  ["Attack on Titan", CLIP_AOT, "SlNpRThS9t8", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/16498-8jpFCOcDmneX.jpg"],
+  ["Frieren", CLIP_FRIEREN, "Iwr1aLEDpe4", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/154587-ivXNJ23SM1xB.jpg"],
+  ["Solo Leveling", CLIP_SOLO, "LFWtIXTDyQA", "https://i.ytimg.com/vi/LFWtIXTDyQA/maxresdefault.jpg"],
 ];
 const FALLBACK_SCENES = ["/landing/scene1.svg", "/landing/scene2.svg", "/landing/scene3.svg", "/landing/scene4.svg"];
 const ACTIONS = [["Browse Anime", "/browse", "B"], ["Movies", "/browse?format=MOVIE", "M"], ["Airing Schedule", "/schedule", "S"], ["Watch Together", "/watch2gether", "W"], ["For You", "/for-you", "F"], ["Community", "/community", "C"]];
@@ -67,17 +68,25 @@ export default function Landing() {
   const [sceneIdx, setSceneIdx] = useState(0);
   const [sceneOk, setSceneOk] = useState({});
   useEffect(() => {
-    sceneOrder.forEach(([, , url]) => {
+    sceneOrder.forEach(([, , , url]) => {
       const img = new Image();
       img.onload = () => setSceneOk((s) => ({ ...s, [url]: true }));
       img.src = url;
     });
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setSceneIdx((i) => i + 1), 4000);
+    const t = setInterval(() => setSceneIdx((i) => i + 1), 6000);
     return () => clearInterval(t);
   }, [sceneOrder]);
   const scene = sceneOrder[sceneIdx % sceneOrder.length];
-  const sceneUrl = (s, i) => (sceneOk[s[2]] ? s[2] : FALLBACK_SCENES[i % FALLBACK_SCENES.length]);
+  const vidRefs = [useRef(null), useRef(null)];
+  useEffect(() => {
+    const cur = vidRefs[sceneIdx % 2].current;
+    const nxt = vidRefs[(sceneIdx + 1) % 2].current;
+    if (cur) { cur.currentTime = 0; cur.play?.().catch(() => {}); }
+    if (nxt) { const n = sceneOrder[(sceneIdx + 1) % sceneOrder.length]; if (nxt.getAttribute("src") !== n[1]) nxt.src = n[1]; nxt.load?.(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sceneIdx, sceneOrder]);
+  const sceneUrl = (s, i) => (sceneOk[s[3]] ? s[3] : FALLBACK_SCENES[i % FALLBACK_SCENES.length]);
 
   const items = useMemo(() => {
     const q = palQuery.trim().toLowerCase();
@@ -186,11 +195,13 @@ export default function Landing() {
       </header>
       <main className="tzl-main">
         <span className="pill"><i />ALL IN ONE · SUB &amp; DUB · WATCH TOGETHER</span>
-        <div className="masked-wrap" aria-label="TENZORA">
-          <div className="masked base" aria-hidden="true"
-            style={{ backgroundImage: `url(${sceneUrl(sceneOrder[(sceneIdx + sceneOrder.length - 1) % sceneOrder.length], sceneIdx - 1)})` }}>TENZORA</div>
-          <div key={`front-${sceneIdx}`} className="masked layer scene-front" aria-hidden="true"
-            style={{ backgroundImage: `url(${sceneUrl(scene, sceneIdx)})` }}>TENZORA</div>
+        <div className="masked-video-wrap" aria-label="TENZORA">
+          {[0, 1].map((slot) => {
+            const active = sceneIdx % 2 === slot;
+            const sc = active ? scene : sceneOrder[(sceneIdx + 1) % sceneOrder.length];
+            return <video key={slot} ref={vidRefs[slot]} className={`masked-video${active ? " on" : ""}`}
+              src={sc[1]} poster={sceneUrl(sc, sceneIdx + slot)} muted playsInline loop preload="auto" aria-hidden="true" />;
+          })}
           <div className="scene-name" aria-hidden="true">{scene[0]}</div>
         </div>
         <h1 className="tzl-h1">Watch anime without distractions.</h1>
