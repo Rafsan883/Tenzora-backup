@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AGGRESSIVE_ADS_END_TIME } from "../../utils/adsConfig";
-import { MessageSquare, Heart, Info, Tv, AlertTriangle } from "lucide-react";
+import { MessageSquare, Heart, Info, Tv, AlertTriangle, Shield, Cookie, Users } from "lucide-react";
 import ContactModal from "../common/ContactModal";
 import CacheGuideModal from "../common/CacheGuideModal";
 import CacheIssueBanner from "../common/CacheIssueBanner";
 import { AdBanner728x90, AdBanner300x250 } from "../common/AdBanner";
 import OnlineUsers from "../common/OnlineUsers";
+import "../../pages/Sectors.css";
 
 function AdsCountdownTimer() {
   const [timeLeft, setTimeLeft] = useState(() => Math.max(0, AGGRESSIVE_ADS_END_TIME - Date.now()));
@@ -63,6 +64,9 @@ export default function Footer() {
       title: "Legal",
       links: [
         { name: "Terms of Service", path: "/terms", icon: Tv },
+        { name: "Privacy Policy", path: "/privacy", icon: Shield },
+        { name: "Cookie Policy", path: "/cookies", icon: Cookie },
+        { name: "Community Guidelines", path: "/guidelines", icon: Users },
         { name: "DMCA", path: "/dmca", icon: Info },
         { name: "Contact Us", onClick: () => setIsContactModalOpen(true) },
         { name: "Clear Cache Guide", onClick: () => setIsCacheGuideOpen(true), icon: Info },
@@ -85,13 +89,13 @@ export default function Footer() {
           </div>
         </div>
       )}
-      <footer className="relative bg-[#0b0d12] pt-10 md:pt-20 pb-8 md:pb-10 overflow-hidden border-t border-white/15">
+      <footer className="tz-foot relative bg-[#0b0d12] pt-10 md:pt-20 pb-8 md:pb-10 overflow-hidden border-t border-white/15">
         {/* Top Gradient Line - Truly Full Width */}
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-discord-600/50 to-transparent" />
 
         {/* Professional Watermark Background */}
-        <div className="absolute inset-0 hidden md:flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-          <span className="text-[250px] lg:text-[350px] font-black tracking-tight uppercase whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.02)' }}>
+        <div aria-hidden="true" className="absolute left-0 right-0 bottom-0 hidden md:flex items-end justify-center overflow-hidden pointer-events-none select-none z-0 h-[110px]">
+          <span className="text-[250px] lg:text-[350px] leading-[0.78] font-black tracking-tight uppercase whitespace-nowrap translate-y-[18%]" style={{ color: 'rgba(255,255,255,0.035)' }}>
             TenZora
           </span>
         </div>

@@ -75,6 +75,48 @@ test('profile saves without rehashing and password changes revoke previous JWTs'
   assert.equal((await request('/auth/me', { token: changed.data.token })).status, 200);
   assert.equal((await request('/auth/login', { method: 'POST', body: { email: user.email, password: 'Replacement123!' } })).status, 200);
 });
+test('username can be changed in Update Account; snapshots sync, login unaffected, old handle freed', async t => {
+  t.mock.method(axios, 'post', async () => ({ data: {} }));
+  const user = await account();
+  const other = await account();
+  const oldUsername = user.user.username;
+  const userId = String(user.user.id);
+  // Denormalized snapshots as episode comments / global chat store them.
+  await mongoose.connection.collection('realtimecomments').insertOne({
+    animeId: '1', episodeNumber: '1', content: 'hi',
+    user: { id: userId, username: oldUsername, displayName: oldUsername },
+    replies: [{ user: { id: userId, username: oldUsername }, content: 'reply' }],
+    autoLikes: [{ username: oldUsername, userId, dedupeKey: `like-${userId}` }],
+  });
+  await mongoose.connection.collection('globalchats').insertOne({ userId, username: oldUsername, content: 'hello' });
+
+  // Taken (case-insensitive) and malformed handles are field errors.
+  const taken = await request('/auth/me', { method: 'PUT', token: user.token, body: { username: other.user.username.toUpperCase() } });
+  assert.equal(taken.status, 409, JSON.stringify(taken.data));
+  assert.equal(taken.data.field, 'username');
+  assert.equal(taken.data.code, 'USERNAME_TAKEN');
+  const invalid = await request('/auth/me', { method: 'PUT', token: user.token, body: { username: 'bad name!' } });
+  assert.equal(invalid.status, 400);
+  assert.equal(invalid.data.code, 'USERNAME_INVALID');
+  assert.equal((await User.findById(userId)).username, oldUsername);
+
+  const renamed = await request('/auth/me', { method: 'PUT', token: user.token, body: { username: '  Brand_New-Handle ' } });
+  assert.equal(renamed.status, 200, JSON.stringify(renamed.data));
+  assert.equal(renamed.data.user.username, 'brand_new-handle');
+  assert.equal((await User.findById(userId)).username, 'brand_new-handle');
+
+  const comment = await mongoose.connection.collection('realtimecomments').findOne({ 'user.id': userId });
+  assert.equal(comment.user.username, 'brand_new-handle');
+  assert.equal(comment.replies[0].user.username, 'brand_new-handle');
+  assert.equal(comment.autoLikes[0].username, 'brand_new-handle');
+  assert.equal((await mongoose.connection.collection('globalchats').findOne({ userId })).username, 'brand_new-handle');
+
+  // Same token + email login keep working; the old handle can be claimed.
+  assert.equal((await request('/auth/me', { token: user.token })).data.user.username, 'brand_new-handle');
+  assert.equal((await request('/auth/login', { method: 'POST', body: { email: user.email, password: user.password } })).status, 200);
+  const claim = await request('/auth/register', { method: 'POST', body: { username: oldUsername, email: 'claim_old_handle@gmail.com', password: 'Initial123!' } });
+  assert.equal(claim.status, 201, JSON.stringify(claim.data));
+});
 test('recovery rejects short passwords, consumes reset token, and revokes sessions', async () => {
   const user = await account();
   const recovery = await request('/auth/forgot-password', { method: 'POST', body: { email: user.email } });

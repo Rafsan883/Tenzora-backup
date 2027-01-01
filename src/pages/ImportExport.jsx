@@ -4,6 +4,7 @@ import { useAuth } from "../hooks/useAuth";
 import { backendApi, ANILIST_URL } from "../services/api";
 import { Upload, Loader2, Download } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountB.css";
 
 // ─── AniList GraphQL Query ───
 const ANILIST_QUERY = `
@@ -364,20 +365,20 @@ export default function ImportExport() {
 
   return (
     <AccountShell footer>
-        <div className="mb-6 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
-          <p className="mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Tools</p>
-          <h1 className="text-[25px] font-extrabold tracking-[-0.04em] text-white">IMPORT / EXPORT</h1>
-          <p className="mt-1 text-[13px] text-white/45">Move your library between services or create a personal backup.</p>
+        <div className="tz-import tz-import-head mb-6 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
+          <p className="tz-import-eyebrow mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Tools</p>
+          <h1 className="tz-import-title text-[25px] font-extrabold tracking-[-0.04em] text-white">IMPORT / EXPORT</h1>
+          <p className="tz-import-sub mt-1 text-[13px] text-white/45">Move your library between services or create a personal backup.</p>
         </div>
 
         {/* Import/Export Container */}
-        <div className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] shadow-[0_20px_60px_rgba(0,0,0,.16)]">
+        <div className="tz-import-panel overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] shadow-[0_20px_60px_rgba(0,0,0,.16)]">
 
           {/* Import / Export Tabs */}
-          <div className="m-4 mb-0 flex rounded-xl border border-white/10 bg-black/30 p-1 md:m-6">
+          <div className="tz-import-tabs m-4 mb-0 flex rounded-xl border border-white/10 bg-black/30 p-1 md:m-6">
             <button
               onClick={() => { setActiveTab("import"); setImportResult(null); }}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold transition-all ${
+                className={`tz-import-tab ${activeTab === "import" ? "tz-import-tab-active" : ""} flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold transition-all ${
                  activeTab === "import" ? "bg-white text-[#111]" : "text-white/40 hover:text-white"
               }`}
             >
@@ -386,7 +387,7 @@ export default function ImportExport() {
             </button>
             <button
               onClick={() => { setActiveTab("export"); setImportResult(null); }}
-                className={`flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold transition-all ${
+                className={`tz-import-tab ${activeTab === "export" ? "tz-import-tab-active" : ""} flex-1 flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-bold transition-all ${
                  activeTab === "export" ? "bg-white text-[#111]" : "text-white/40 hover:text-white"
               }`}
             >
@@ -397,10 +398,10 @@ export default function ImportExport() {
 
           {/* ═══ IMPORT TAB ═══ */}
           {activeTab === "import" && (
-            <form onSubmit={handleImport} className="space-y-8 p-5 md:p-10">
+            <form onSubmit={handleImport} className="tz-import-form space-y-8 p-5 md:p-10">
               {/* Notice */}
-              <div className="rounded-xl border border-white/[0.08] bg-black/20 p-4">
-                <ul className="space-y-1 text-xs text-white/45">
+              <div className="tz-import-notice rounded-xl border border-white/[0.08] bg-black/20 p-4">
+                <ul className="tz-import-notice-list space-y-1 text-xs text-white/45">
                   <li>• Your lists must be public</li>
                   <li>• Only matching titles will sync</li>
                   <li>• May take up to a minute</li>
@@ -408,18 +409,18 @@ export default function ImportExport() {
               </div>
 
               {/* Source Platform */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="tz-import-row flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="text-left">
-                  <h3 className="text-sm font-medium text-white mb-1">Source Platform</h3>
-                  <p className="text-xs text-[#666]">Import source preference.</p>
+                  <h3 className="tz-import-label text-sm font-medium text-white mb-1">Source Platform</h3>
+                  <p className="tz-import-hint text-xs text-[#666]">Import source preference.</p>
                 </div>
-                <div className="flex w-full rounded-lg border border-white/10 bg-black/30 p-1 md:w-auto">
+                <div className="tz-import-seg flex w-full rounded-lg border border-white/10 bg-black/30 p-1 md:w-auto">
                   {['AL', 'MAL', 'File'].map((p) => (
                     <button
                       key={p}
                       type="button"
                       onClick={() => setImportFrom(p)}
-                        className={`flex-1 rounded-md px-6 py-2 text-xs font-bold transition-all md:flex-none ${
+                        className={`tz-import-seg-btn ${importFrom === p ? 'tz-import-seg-active' : ''} flex-1 rounded-md px-6 py-2 text-xs font-bold transition-all md:flex-none ${
                          importFrom === p ? 'bg-white text-[#111]' : 'text-white/40 hover:text-white'
                       }`}
                     >
@@ -432,13 +433,13 @@ export default function ImportExport() {
               {/* Username Input */}
               {importFrom === "AL" && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-white">Username</h3>
+                  <h3 className="tz-import-label text-sm font-medium text-white">Username</h3>
                   <input
                     type="text"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     placeholder="AniList Username"
-                    className="w-full rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/25 focus:border-white/30"
+                    className="tz-import-input w-full rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/25 focus:border-white/30"
                   />
                 </div>
               )}
@@ -446,10 +447,10 @@ export default function ImportExport() {
               {/* File Upload */}
               {importFrom !== "AL" && (
                 <div className="space-y-3">
-                  <h3 className="text-sm font-medium text-white">Select File</h3>
-                  <label className="flex items-center cursor-pointer group">
-                    <div className="flex flex-1 items-center justify-between rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-all group-hover:bg-white/[0.04]">
-                       <span className={`text-sm ${importFile ? 'text-white' : 'text-white/35'}`}>
+                  <h3 className="tz-import-label text-sm font-medium text-white">Select File</h3>
+                  <label className="tz-import-file flex items-center cursor-pointer group">
+                    <div className="tz-import-file-box flex flex-1 items-center justify-between rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-all group-hover:bg-white/[0.04]">
+                       <span className={`tz-import-file-name text-sm ${importFile ? 'text-white' : 'text-white/35'}`}>
                         {importFile ? importFile.name : "Choose file..."}
                       </span>
                       <Upload size={16} className="text-white/35" />
@@ -464,25 +465,25 @@ export default function ImportExport() {
               )}
 
               {/* Import Mode */}
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="tz-import-row flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div className="text-left">
-                  <h3 className="text-sm font-medium text-white mb-1">Import Mode</h3>
-                  <p className="text-xs text-[#666]">How to handle existing items.</p>
+                  <h3 className="tz-import-label text-sm font-medium text-white mb-1">Import Mode</h3>
+                  <p className="tz-import-hint text-xs text-[#666]">How to handle existing items.</p>
                 </div>
-                <div className="flex w-full rounded-lg border border-white/10 bg-black/30 p-1 md:w-auto">
-                  {['Merge', 'Replace'].map(mode => <button key={mode} type="button" onClick={() => setImportMode(mode)} className={`flex-1 rounded-md px-6 py-2 text-xs font-bold md:flex-none ${importMode === mode ? 'bg-white text-[#111]' : 'text-white/40'}`}>{mode}</button>)}
+                <div className="tz-import-seg flex w-full rounded-lg border border-white/10 bg-black/30 p-1 md:w-auto">
+                  {['Merge', 'Replace'].map(mode => <button key={mode} type="button" onClick={() => setImportMode(mode)} className={`tz-import-seg-btn ${importMode === mode ? 'tz-import-seg-active' : ''} flex-1 rounded-md px-6 py-2 text-xs font-bold md:flex-none ${importMode === mode ? 'bg-white text-[#111]' : 'text-white/40'}`}>{mode}</button>)}
                 </div>
               </div>
 
               {/* Progress & Result */}
               {importProgress && (
-                <div className="p-4 bg-discord-600/10 border border-discord-600/20 rounded-lg text-xs text-discord-400 text-center">
+                <div className="tz-import-progress p-4 bg-discord-600/10 border border-discord-600/20 rounded-lg text-xs text-discord-400 text-center">
                   {importProgress}
                 </div>
               )}
 
               {importResult && (
-                <div className={`p-4 rounded-lg text-xs text-center ${
+                <div className={`tz-import-result ${importResult.success ? 'tz-import-result-ok' : 'tz-import-result-err'} p-4 rounded-lg text-xs text-center ${
                   importResult.success 
                     ? 'bg-green-500/10 text-green-400 border border-green-500/20' 
                     : 'bg-discord-500/10 text-discord-400 border border-discord-500/20'
@@ -494,7 +495,7 @@ export default function ImportExport() {
               <button
                 type="submit"
                 disabled={isImporting}
-                className="w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
+                className="tz-import-submit w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
               >
                 {isImporting ? <Loader2 size={18} className="animate-spin mx-auto" /> : "Start Import"}
               </button>
@@ -503,24 +504,24 @@ export default function ImportExport() {
 
           {/* ═══ EXPORT TAB ═══ */}
           {activeTab === "export" && (
-            <div className="space-y-10 p-6 md:p-10">
-              {importResult && <p role="alert" className="text-red-400 text-sm">{importResult.message}</p>}
-              <div className="text-center space-y-2">
-                <h3 className="text-base font-medium text-white">Backup Collection</h3>
-                <p className="text-xs text-[#666] max-w-xs mx-auto">
+            <div className="tz-import-export space-y-10 p-6 md:p-10">
+              {importResult && <p role="alert" className="tz-import-result tz-import-result-err text-red-400 text-sm">{importResult.message}</p>}
+              <div className="tz-import-export-head text-center space-y-2">
+                <h3 className="tz-import-export-title text-base font-medium text-white">Backup Collection</h3>
+                <p className="tz-import-hint text-xs text-[#666] max-w-xs mx-auto">
                   Download your entire watchlist as a file to keep it safe or move to other services.
                 </p>
               </div>
 
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <h3 className="text-sm font-medium text-white">Format</h3>
-                <div className="flex rounded-lg border border-white/10 bg-black/30 p-1">
+              <div className="tz-import-row flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <h3 className="tz-import-label text-sm font-medium text-white">Format</h3>
+                <div className="tz-import-seg flex rounded-lg border border-white/10 bg-black/30 p-1">
                   {['TEXT', 'JSON', 'MAL XML'].map((f) => (
                     <button
                       key={f}
                       type="button"
                       onClick={() => setExportFormat(f)}
-                       className={`rounded-md px-5 py-2 text-xs font-bold transition-all ${
+                       className={`tz-import-seg-btn ${exportFormat === f ? 'tz-import-seg-active' : ''} rounded-md px-5 py-2 text-xs font-bold transition-all ${
                          exportFormat === f ? 'bg-white text-[#111]' : 'text-white/40 hover:text-white'
                       }`}
                     >
@@ -533,7 +534,7 @@ export default function ImportExport() {
               <button
                 onClick={handleExport}
                 disabled={isExporting}
-                 className="w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
+                 className="tz-import-submit w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
               >
                 {isExporting ? <Loader2 size={18} className="animate-spin mx-auto" /> : "Download Backup"}
               </button>

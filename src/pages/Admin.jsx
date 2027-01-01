@@ -8,6 +8,7 @@ import OnlineUsers from '../components/common/OnlineUsers';
 import { io } from 'socket.io-client';
 import { createOnlineSocket } from '../services/onlineSocket';
 import { backendApi } from '../services/api';
+import './AccountC.css';
 
 export default function Admin() {
   const { user } = useAuth();
@@ -95,7 +96,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="min-h-screen bg-[#050609] font-sans text-white flex flex-col">
+    <div className="tz-admin min-h-screen bg-[#050609] font-sans text-white flex flex-col">
       <Navbar />
 
       <div className="w-full pt-[80px] px-3 md:px-8 pb-12 max-w-[1200px] mx-auto flex-1">

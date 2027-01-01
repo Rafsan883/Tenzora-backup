@@ -22,7 +22,7 @@ const SkeletonCard = () => (
 const VideoCard = ({ video, onClick }) => (
  <div 
  onClick={() => onClick(video)}
- className="group cursor-pointer bg-[#16161a] border border-[#2a2a35] hover:border-[#ff2a5f] transition-colors flex flex-col"
+ className="group cursor-pointer bg-[#16161a] border border-[#2a2a35] hover:border-[#ff2e63] transition-colors flex flex-col"
  >
  <div className="relative aspect-[3/4] overflow-hidden bg-black/50">
  <img 
@@ -45,14 +45,14 @@ const VideoCard = ({ video, onClick }) => (
  <div className="absolute bottom-2 right-2 bg-black/90 text-xs px-1.5 py-0.5 font-mono">{video.duration}</div>
  
  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-300 bg-black/30 backdrop-blur-[2px]">
- <div className="bg-[#ff2a5f] text-white p-3 border border-white/20 scale-90 group-hover:scale-100 transition-transform duration-300">
+ <div className="bg-[#ff2e63] text-white p-3 border border-white/20 scale-90 group-hover:scale-100 transition-transform duration-300">
  <Play className="w-8 h-8 ml-1" />
  </div>
  </div>
  </div>
  
- <div className="p-3 flex-1 flex flex-col bg-[#16161a] border-t border-transparent group-hover:border-[#ff2a5f]/30 transition-colors">
- <h3 className="font-semibold text-sm line-clamp-2 mb-1 leading-snug group-hover:text-[#ff2a5f] transition-colors" title={video.title}>{video.title}</h3>
+ <div className="p-3 flex-1 flex flex-col bg-[#16161a] border-t border-transparent group-hover:border-[#ff2e63]/30 transition-colors">
+ <h3 className="font-semibold text-sm line-clamp-2 mb-1 leading-snug group-hover:text-[#ff2e63] transition-colors" title={video.title}>{video.title}</h3>
  <p className="text-xs text-gray-500 mb-2 truncate">{video.brand}</p>
  <div className="mt-auto flex items-center justify-between text-xs text-gray-400">
  <div className="flex items-center gap-1"><Eye className="w-3 h-3" /> {video.views?.toLocaleString()}</div>
@@ -72,7 +72,7 @@ const VideoSection = ({ title, icon, videos, loading, onVideoClick, skeletonCoun
  {onViewAll && !loading && videos.length > 10 && (
  <button
  onClick={onViewAll}
- className="flex items-center gap-1.5 text-sm text-[#ff7e40] hover:text-[#ff2a5f] font-medium transition-colors group"
+ className="flex items-center gap-1.5 text-sm text-[#5865F2] hover:text-[#ff2e63] font-medium transition-colors group"
  >
  View All
  <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
@@ -478,7 +478,7 @@ function NSFW() {
  onClick={() => goToPage(page)}
  className={`w-12 h-12 flex items-center justify-center font-bold transition-all text-sm ${
  currentPage === page
- ? 'bg-gradient-to-br from-[#ff2a5f] to-[#ff7e40] text-white border-none scale-105'
+ ? 'bg-gradient-to-br from-[#ff2e63] to-[#5865F2] text-white border-none scale-105'
  : 'bg-[#16161a] border border-[#2a2a35] text-gray-400 hover:text-white hover:bg-[#1c1c24]'
  }`}
  >
@@ -516,7 +516,7 @@ function NSFW() {
  <aside className={`w-64 glass-panel flex flex-col h-[100dvh] md:h-[calc(100vh-32px)] fixed md:sticky top-0 md:top-4 left-0 z-40 transition-transform duration-300 ease-in-out md:m-4 overflow-hidden ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} md:translate-x-0`}>
  <div className="p-6 border-b border-[#2a2a35]/50 flex justify-between items-center">
  <h1 
- className="text-2xl font-bold bg-gradient-to-r from-[#ff2a5f] to-[#ff7e40] bg-clip-text text-transparent cursor-pointer"
+ className="text-2xl font-bold bg-gradient-to-r from-[#ff2e63] to-[#5865F2] bg-clip-text text-transparent cursor-pointer"
  onClick={clearSearch}
  title="Go to Home"
  >
@@ -530,7 +530,7 @@ function NSFW() {
  <div className="flex-1 overflow-y-auto p-4 custom-scrollbar">
  <button 
  onClick={() => window.location.href = '/home'}
- className="w-full flex items-center justify-center gap-2 py-2 mb-6 rounded-[4px] bg-[#2a2a35]/30 hover:bg-[#ff2a5f]/20 text-gray-400 hover:text-[#ff2a5f] border border-[#2a2a35] hover:border-[#ff2a5f]/50 transition-all font-medium text-sm"
+ className="w-full flex items-center justify-center gap-2 py-2 mb-6 rounded-[4px] bg-[#2a2a35]/30 hover:bg-[#ff2e63]/20 text-gray-400 hover:text-[#ff2e63] border border-[#2a2a35] hover:border-[#ff2e63]/50 transition-all font-medium text-sm"
  >
  <ArrowLeft className="w-4 h-4" /> Back to TenZora
  </button>
@@ -541,13 +541,13 @@ function NSFW() {
  <div className="flex flex-col gap-1">
  <button 
  onClick={() => { setSearchQuery(''); loadLocalVideos('history'); }}
- className={`text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${activeGenre === 'history' ? 'bg-accent-b/20 text-[#ff7e40] font-medium' : 'hover:bg-[#1c1c24]'}`}
+ className={`text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${activeGenre === 'history' ? 'bg-accent-b/20 text-[#5865F2] font-medium' : 'hover:bg-[#1c1c24]'}`}
  >
  <History className="w-4 h-4" /> Watch History
  </button>
  <button 
  onClick={() => { setSearchQuery(''); loadLocalVideos('favorites'); }}
- className={`text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${activeGenre === 'favorites' ? 'bg-accent-b/20 text-[#ff7e40] font-medium' : 'hover:bg-[#1c1c24]'}`}
+ className={`text-left px-3 py-2 text-sm flex items-center gap-2 transition-colors ${activeGenre === 'favorites' ? 'bg-accent-b/20 text-[#5865F2] font-medium' : 'hover:bg-[#1c1c24]'}`}
  >
  <BookmarkCheck className="w-4 h-4" /> Favorites
  </button>
@@ -560,7 +560,7 @@ function NSFW() {
  <div className="flex flex-col gap-1">
  <button 
  onClick={() => { setSearchQuery(''); fetchRecent(); }}
- className={`text-left px-3 py-2 text-sm transition-colors ${!activeGenre ? 'bg-accent-b/20 text-[#ff7e40] font-medium' : 'hover:bg-[#1c1c24]'}`}
+ className={`text-left px-3 py-2 text-sm transition-colors ${!activeGenre ? 'bg-accent-b/20 text-[#5865F2] font-medium' : 'hover:bg-[#1c1c24]'}`}
  >
  <span className="flex items-center gap-2"><Home className="w-4 h-4" /> Home</span>
  </button>
@@ -568,7 +568,7 @@ function NSFW() {
  <button 
  key={g.slug}
  onClick={() => { setSearchQuery(''); fetchByGenre(g.slug); }}
- className={`text-left px-3 py-2 text-sm transition-colors ${activeGenre === g.slug ? 'bg-accent-b/20 text-[#ff7e40] font-medium' : 'hover:bg-[#1c1c24]'}`}
+ className={`text-left px-3 py-2 text-sm transition-colors ${activeGenre === g.slug ? 'bg-accent-b/20 text-[#5865F2] font-medium' : 'hover:bg-[#1c1c24]'}`}
  >
  {g.name}
  </button>
@@ -595,7 +595,7 @@ function NSFW() {
  <Menu className="w-5 h-5" />
  </button>
  <h1 
- className="text-xl font-bold bg-gradient-to-r from-[#ff2a5f] to-[#ff7e40] bg-clip-text text-transparent cursor-pointer"
+ className="text-xl font-bold bg-gradient-to-r from-[#ff2e63] to-[#5865F2] bg-clip-text text-transparent cursor-pointer"
  onClick={clearSearch}
  title="Go to Home"
  >
@@ -607,8 +607,8 @@ function NSFW() {
  
  <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-2xl mx-auto w-full z-50">
  <div className="relative group">
- <div className="relative bg-[#16161a] flex items-center px-4 py-3 border border-[#2a2a35] focus-within:border-[#ff2a5f] transition-colors">
- <Search className={`w-5 h-5 transition-colors ${searchInput ? 'text-[#ff7e40]' : 'text-gray-400'}`} />
+ <div className="relative bg-[#16161a] flex items-center px-4 py-3 border border-[#2a2a35] focus-within:border-[#ff2e63] transition-colors">
+ <Search className={`w-5 h-5 transition-colors ${searchInput ? 'text-[#5865F2]' : 'text-gray-400'}`} />
  <input 
  type="text" 
  placeholder="Search for amazing content..." 
@@ -669,7 +669,7 @@ function NSFW() {
  <button
  type="submit"
  onMouseDown={(e) => e.preventDefault()}
- className="p-3 text-center text-sm text-[#ff2a5f] font-medium hover:bg-white/5 transition-colors border-t border-[#2a2a35]/50"
+ className="p-3 text-center text-sm text-[#ff2e63] font-medium hover:bg-white/5 transition-colors border-t border-[#2a2a35]/50"
  >
  See all results for "{searchInput}"
  </button>
@@ -699,7 +699,7 @@ function NSFW() {
  <div className="flex items-center gap-2 overflow-x-auto pb-2 custom-scrollbar w-full snap-x">
  <button 
  onClick={() => { setSearchQuery(''); fetchRecent(); }}
- className={`whitespace-nowrap px-5 py-2 rounded-sm text-sm font-medium transition-all snap-start shrink-0 ${!activeGenre && !searchQuery && activeGenre !== 'history' && activeGenre !== 'favorites' ? 'bg-gradient-to-r from-[#ff2a5f] to-[#ff7e40] text-white border-transparent' : 'bg-[#16161a] hover:bg-[#1c1c24] text-gray-300 border border-[#2a2a35] hover:text-white'}`}
+ className={`whitespace-nowrap px-5 py-2 rounded-sm text-sm font-medium transition-all snap-start shrink-0 ${!activeGenre && !searchQuery && activeGenre !== 'history' && activeGenre !== 'favorites' ? 'bg-gradient-to-r from-[#ff2e63] to-[#5865F2] text-white border-transparent' : 'bg-[#16161a] hover:bg-[#1c1c24] text-gray-300 border border-[#2a2a35] hover:text-white'}`}
  >
  All
  </button>
@@ -707,7 +707,7 @@ function NSFW() {
  <button 
  key={g.slug}
  onClick={() => { setSearchQuery(''); fetchByGenre(g.slug); }}
- className={`whitespace-nowrap px-5 py-2 rounded-sm text-sm font-medium transition-all snap-start shrink-0 ${activeGenre === g.slug ? 'bg-gradient-to-r from-[#ff2a5f] to-[#ff7e40] text-white border-transparent' : 'bg-[#16161a] hover:bg-[#1c1c24] text-gray-300 border border-[#2a2a35] hover:text-white'}`}
+ className={`whitespace-nowrap px-5 py-2 rounded-sm text-sm font-medium transition-all snap-start shrink-0 ${activeGenre === g.slug ? 'bg-gradient-to-r from-[#ff2e63] to-[#5865F2] text-white border-transparent' : 'bg-[#16161a] hover:bg-[#1c1c24] text-gray-300 border border-[#2a2a35] hover:text-white'}`}
  >
  {g.name}
  </button>
@@ -863,7 +863,7 @@ function NSFW() {
  return [selectedVideo, ...prev];
  });
  }}
- className={`p-2 rounded-sm transition-colors ${favorites.some(v => v.id === selectedVideo.id) ? 'bg-accent-b/20 text-[#ff7e40]' : 'hover:bg-[#1c1c24] text-gray-400'}`}
+ className={`p-2 rounded-sm transition-colors ${favorites.some(v => v.id === selectedVideo.id) ? 'bg-accent-b/20 text-[#5865F2]' : 'hover:bg-[#1c1c24] text-gray-400'}`}
  title="Toggle Favorite"
  >
  <Bookmark className="w-5 h-5" />
@@ -914,7 +914,7 @@ function NSFW() {
  {/* Right Side: Details */}
  <div className="flex-1 flex flex-col gap-4">
  <div className="flex flex-wrap gap-4 text-sm text-gray-300 justify-center sm:justify-start">
- <span className="flex items-center gap-1"><Eye className="w-4 h-4 text-[#ff7e40]"/> {selectedVideo.views?.toLocaleString()}</span>
+ <span className="flex items-center gap-1"><Eye className="w-4 h-4 text-[#5865F2]"/> {selectedVideo.views?.toLocaleString()}</span>
  <span className="flex items-center gap-1"><ThumbsUp className="w-4 h-4 text-green-400"/> {selectedVideo.likes}</span>
  <span className="flex items-center gap-1"><Star className="w-4 h-4 text-yellow-500"/> {selectedVideo.rating}/10</span>
  </div>
@@ -926,7 +926,7 @@ function NSFW() {
  ) : videoDetails ? (
  <div className="flex flex-col gap-4">
  {videoDetails.studio && (
- <div className="text-sm font-semibold text-[#ff7e40] text-center sm:text-left">
+ <div className="text-sm font-semibold text-[#5865F2] text-center sm:text-left">
  Studio: <span className="text-gray-300 font-normal">{videoDetails.studio}</span>
  </div>
  )}
@@ -949,7 +949,7 @@ function NSFW() {
  <button
  key={tag}
  onClick={() => handleTagClick(tag)}
- className="text-xs px-2 py-1 bg-[#1c1c24] border border-[#2a2a35] text-gray-400 hover:bg-accent-b/15 hover:text-[#ff7e40] hover:border-[#ff7e40]/35 transition-all cursor-pointer"
+ className="text-xs px-2 py-1 bg-[#1c1c24] border border-[#2a2a35] text-gray-400 hover:bg-accent-b/15 hover:text-[#5865F2] hover:border-[#5865F2]/35 transition-all cursor-pointer"
  >
  {tag}
  </button>
@@ -986,7 +986,7 @@ function NSFW() {
  onClick={() => openVideo(videoDetails.related_videos[0])}
  className="bg-[#16161a]/50 p-2 sm:p-3 border border-[#2a2a35] flex gap-4 cursor-pointer hover:bg-[#1c1c24] transition-colors group relative overflow-hidden"
  >
- <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#ff2a5f] to-[#ff7e40] opacity-0 group-hover:opacity-100 transition-opacity" />
+ <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-[#ff2e63] to-[#5865F2] opacity-0 group-hover:opacity-100 transition-opacity" />
  <div className="w-32 sm:w-48 aspect-video overflow-hidden relative shrink-0">
  <img 
  src={`https://hentai.tv${videoDetails.related_videos[0].cover || videoDetails.related_videos[0].thumb}`} 
@@ -998,7 +998,7 @@ function NSFW() {
  </div>
  </div>
  <div className="flex flex-col justify-center gap-1 sm:gap-2 py-1 pr-2">
- <h5 className="font-semibold text-sm sm:text-base text-white group-hover:text-[#ff7e40] transition-colors line-clamp-2 leading-snug">
+ <h5 className="font-semibold text-sm sm:text-base text-white group-hover:text-[#5865F2] transition-colors line-clamp-2 leading-snug">
  {videoDetails.related_videos[0].title}
  </h5>
  <span className="text-xs text-gray-400 flex items-center gap-1.5 mt-1">
@@ -1031,7 +1031,7 @@ function NSFW() {
  />
  </div>
  <div className="flex flex-col gap-1 py-1">
- <h5 className="text-xs sm:text-sm font-medium text-gray-300 group-hover:text-[#ff7e40] transition-colors line-clamp-2 leading-tight">
+ <h5 className="text-xs sm:text-sm font-medium text-gray-300 group-hover:text-[#5865F2] transition-colors line-clamp-2 leading-tight">
  {video.title} {video.ep ? `· EP ${video.ep}` : ''}
  </h5>
  <span className="text-[11px] sm:text-xs text-gray-500 mt-0.5">

@@ -47,8 +47,8 @@ export default function VerifyAccount() {
     <div className="relative min-h-screen overflow-x-hidden bg-[#070708] text-white">
       {/* soft TenZora-red glow, purely decorative */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-[-180px] h-[420px] w-[min(720px,120vw)] -translate-x-1/2 rounded-full bg-[#E50914]/20 blur-[120px]" />
-        <div className="absolute bottom-[-220px] right-[-120px] h-[360px] w-[360px] rounded-full bg-[#E50914]/10 blur-[110px]" />
+        <div className="absolute left-1/2 top-[-180px] h-[420px] w-[min(720px,120vw)] -translate-x-1/2 rounded-full bg-[#ff2e63]/20 blur-[120px]" />
+        <div className="absolute bottom-[-220px] right-[-120px] h-[360px] w-[360px] rounded-full bg-[#ff2e63]/10 blur-[110px]" />
       </div>
 
       <Navbar />
@@ -56,7 +56,7 @@ export default function VerifyAccount() {
       <main className="relative mx-auto flex w-full max-w-xl flex-col items-center px-4 pb-16 pt-28 sm:px-6 sm:pt-36">
         <section className="w-full rounded-3xl border border-white/10 bg-white/[0.04] px-5 py-8 text-center shadow-2xl shadow-black/60 backdrop-blur sm:px-10 sm:py-12">
           <p className="mb-6 text-xl font-black tracking-tight">
-            Ten<span className="text-[#E50914]">Zora</span>
+            Ten<span className="text-[#ff2e63]">Zora</span>
           </p>
 
           <div
@@ -65,7 +65,7 @@ export default function VerifyAccount() {
                 ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
                 : isError
                   ? 'border-amber-400/40 bg-amber-400/10 text-amber-300'
-                  : 'border-[#E50914]/40 bg-[#E50914]/10 text-[#ff4d57]'
+                  : 'border-[#ff2e63]/40 bg-[#ff2e63]/10 text-[#ff4d57]'
             }`}
           >
             {isSuccess ? (
@@ -112,7 +112,7 @@ export default function VerifyAccount() {
             {isSuccess ? (
               <button
                 onClick={() => navigate('/home')}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E50914] px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#f40612] sm:w-auto sm:min-w-[240px]"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#ff2e63] px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#f40612] sm:w-auto sm:min-w-[240px]"
               >
                 <Play size={17} fill="currentColor" />
                 Start Watching
@@ -121,7 +121,7 @@ export default function VerifyAccount() {
               <button
                 disabled={busy}
                 onClick={confirm}
-                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#E50914] px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#f40612] disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[240px]"
+                className="flex w-full items-center justify-center gap-2 rounded-full bg-[#ff2e63] px-8 py-3.5 text-sm font-bold text-white transition-colors hover:bg-[#f40612] disabled:cursor-wait disabled:opacity-60 sm:w-auto sm:min-w-[240px]"
               >
                 {busy ? <Loader2 size={17} className="animate-spin" /> : <ShieldCheck size={17} />}
                 {busy ? 'Verifying…' : isError ? 'Try Again' : 'Verify Email'}

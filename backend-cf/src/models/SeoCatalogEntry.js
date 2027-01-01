@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { splitModel } from '../config/db.js';
 
 const EpisodeSchema = new mongoose.Schema({
   number: { type: Number, required: true, min: 0, max: 100000 },
@@ -72,4 +73,4 @@ SeoCatalogEntrySchema.index({ searchAliases: 1 });
 SeoCatalogEntrySchema.index({ characterAliases: 1 });
 SeoCatalogEntrySchema.index({ indexable: 1, metadataState: 1, lastFetchedAt: -1 });
 
-export default mongoose.models.SeoCatalogEntry || mongoose.model('SeoCatalogEntry', SeoCatalogEntrySchema);
+export default splitModel('SeoCatalogEntry', SeoCatalogEntrySchema, 'seo');

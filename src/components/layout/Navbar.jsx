@@ -128,7 +128,7 @@ export default function Navbar() {
           {/* LOGO */}
           <div className="flex-shrink-0 mr-1 sm:mr-4 pl-1 sm:pl-2">
             <Link to="/home" className="flex items-center gap-1">
-              <span className="text-white font-black text-lg sm:text-xl tracking-tighter uppercase">Tenzora</span>
+              <span className="tz-logo text-lg sm:text-xl tracking-tight uppercase">Tenzora</span>
             </Link>
           </div>
 
@@ -146,17 +146,17 @@ export default function Navbar() {
           </div>
 
           {/* SCROLLABLE LINKS (Tenzora Hybrid Menu) */}
-          <div className="hidden sm:flex flex-1 overflow-x-auto scrollbar-hide items-center gap-5 px-4 mask-linear-fade">
-             <Link to="/home" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Home</Link>
-             <Link to="/browse" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Browse</Link>
-             <Link to="/browse?sort=POPULARITY_DESC" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Popular</Link>
-             <Link to="/browse?format=MOVIE" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Movies</Link>
-             <button onClick={handleRandom} className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Random</button>
-             <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="text-textMuted hover:text-discord-400 text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">AI Chat</button>
-             <Link to="/chat" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Live Chat</Link>
-             <Link to="/community" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Community</Link>
-              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="text-textMuted hover:text-primary text-[13px] font-semibold transition-colors whitespace-nowrap">Hentai</Link>}
-             <Link to="/watchlist" className="text-textMuted hover:text-white text-[13px] font-semibold transition-colors whitespace-nowrap">Watch Later</Link>
+          <div className="hidden sm:flex flex-1 min-w-0 overflow-x-auto scrollbar-hide items-center gap-3 px-2 lg:gap-4 xl:gap-5 xl:px-4">
+             <Link to="/home" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Home</Link>
+             <Link to="/browse" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Browse</Link>
+             <Link to="/browse?sort=POPULARITY_DESC" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Popular</Link>
+             <Link to="/browse?format=MOVIE" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Movies</Link>
+             <button onClick={handleRandom} className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Random</button>
+             <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="text-textMuted hover:text-discord-400 text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">AI Chat</button>
+             <Link to="/chat" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Live Chat</Link>
+             <Link to="/community" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Community</Link>
+              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="text-textMuted hover:text-primary text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Hentai</Link>}
+             <Link to="/watchlist" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Watch Later</Link>
           </div>
 
           {/* RIGHT SIDE ICONS */}
@@ -258,7 +258,7 @@ export default function Navbar() {
              {user ? (
                <AvatarDropdown />
              ) : (
-               <button onClick={() => setShowLoginModal(true)} className="flex items-center shrink-0 px-2 py-1 sm:px-5 sm:py-2 bg-white/10 hover:bg-white/20 text-white text-[9px] sm:text-xs font-bold uppercase tracking-wide sm:tracking-widest rounded transition-colors backdrop-blur-sm">LOGIN</button>
+               <button onClick={() => setShowLoginModal(true)} className="flex items-center shrink-0 px-2 py-1 sm:px-5 sm:py-2 bg-white hover:bg-zinc-200 text-black text-[10px] sm:text-[13px] font-semibold rounded-xl transition-colors backdrop-blur-sm">Login</button>
              )}
 
              {/* Hamburger */}

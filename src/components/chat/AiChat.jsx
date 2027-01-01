@@ -7,6 +7,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useUserList } from '../../context/UserListContext';
 import LoginModal from '../auth/LoginModal';
 import { readEventStream } from '../../utils/eventStream';
+import '../../pages/Sectors.css';
 
 const TypewriterMessage = ({ content, onComplete, onTick }) => {
   const [displayedContent, setDisplayedContent] = useState('');
@@ -351,7 +352,7 @@ const AiChat = () => {
             transform: isExpanded ? 'none' : `translate(${position.x}px, ${position.y}px)`,
             touchAction: isDragging ? 'none' : 'auto'
           }}
-          className={`fixed bg-[#0d0d0f] border border-white/10 shadow-2xl flex flex-col z-[9999] overflow-hidden backdrop-blur-xl transition-all duration-300
+          className={`tz-ai fixed bg-[#0d0d0f] border border-white/10 shadow-2xl flex flex-col z-[9999] overflow-hidden backdrop-blur-xl transition-all duration-300
             ${isExpanded 
               ? 'inset-0 sm:inset-auto sm:bottom-24 sm:right-6 sm:w-[80vw] sm:h-[80vh] sm:max-w-[900px] sm:max-h-[900px] rounded-none sm:rounded-2xl' 
               : 'bottom-20 right-4 w-[calc(100vw-2rem)] h-[65vh] min-h-[450px] max-h-[600px] sm:bottom-24 sm:right-6 sm:w-[380px] sm:h-[550px] sm:max-h-[80vh] rounded-2xl'

@@ -416,7 +416,7 @@ export default function LoginModal({ isOpen, onClose }) {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-[#E50914] hover:bg-[#f40612] text-white font-bold text-[13px] py-2.5 mt-1 rounded-lg transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
+              className="w-full bg-[#ff2e63] hover:bg-[#f40612] text-white font-bold text-[13px] py-2.5 mt-1 rounded-lg transition-colors disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {isLoading ? "PLEASE WAIT..." : isLogin ? "SIGN IN" : "SIGN UP"}
             </button>

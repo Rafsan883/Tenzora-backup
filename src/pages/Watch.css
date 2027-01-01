@@ -1,0 +1,113 @@
+/* ============================================================
+   Watch page — landing-page look (testing / dpdns only).
+   Scoped under .tz-watch so no other sector changes.
+   Glass panels, rounded 18-20px, pill chips, thin Inter text,
+   pink #ff2e63 + indigo #5865F2, mono eyebrows.
+   Layout / logic / player behaviour untouched.
+   ============================================================ */
+
+/* breadcrumb: cut-corner square bar -> landing glass pill */
+.tz-watch .tz-crumb{
+  clip-path:none!important;
+  border:1px solid rgba(255,255,255,.10)!important;
+  border-radius:999px!important;
+  background:rgba(255,255,255,.035)!important;
+  backdrop-filter:blur(14px);
+  padding:9px 18px!important;
+  margin-bottom:14px;
+  box-shadow:0 18px 44px rgba(0,0,0,.40);
+}
+.tz-watch .tz-crumb nav{font-size:13px;font-weight:500;color:#a1a1aa}
+.tz-watch .tz-crumb a:hover{color:#fff}
+
+/* player: square border-x frame -> rounded glass frame w/ glow */
+.tz-watch .tz-player{
+  border:1px solid rgba(255,255,255,.12)!important;
+  border-radius:20px!important;
+  overflow:hidden;
+  background:#000;
+  box-shadow:0 34px 90px rgba(0,0,0,.65),0 18px 60px rgba(88,101,242,.20),0 8px 34px rgba(255,46,99,.10)!important;
+}
+.tz-watch .tz-player iframe,.tz-watch .tz-player video{border-radius:0}
+
+/* sub-server strip + toolbar + server selector: one glass panel feel */
+.tz-watch .tz-subservers{
+  margin-top:12px;border:1px solid rgba(255,255,255,.10)!important;
+  border-radius:16px!important;background:rgba(255,255,255,.03)!important;
+  backdrop-filter:blur(12px);overflow:hidden;
+}
+.tz-watch .tz-subservers button[class*="uppercase"]{
+  border-radius:999px!important;text-transform:none!important;
+  letter-spacing:.01em!important;font-weight:550!important;font-size:11.5px!important;
+  padding:7px 16px!important;
+}
+.tz-watch .tz-subservers button[class*="bg-discord-600"]{
+  background:#fff!important;border-color:#fff!important;color:#000!important;
+}
+
+/* PlayerToolbar root + its server section (direct children after player) */
+.tz-watch main [class*="bg-[#09090b]"][class*="border"],
+.tz-watch main section[class*="bg-[#121214]"]{
+  border-radius:16px!important;
+  border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(12,12,15,.82)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  box-shadow:0 22px 54px rgba(0,0,0,.45);
+  margin-top:12px;
+}
+/* toolbar text: thin sentence case, no mono shout */
+.tz-watch main h3[class*="font-mono"]{font-family:var(--font-sans)!important;font-weight:600!important;letter-spacing:-.01em!important}
+.tz-watch main p[class*="font-mono"][class*="uppercase"]{font-size:10px!important;letter-spacing:.16em!important;color:#8b8b93!important}
+/* SUB/DUB + server chips -> landing pills, active = white */
+.tz-watch main button[class*="uppercase"][class*="rounded-md"]{
+  border-radius:999px!important;text-transform:none!important;
+  letter-spacing:.01em!important;font-weight:550!important;font-family:var(--font-sans)!important;
+}
+.tz-watch main button[class*="bg-discord-600"][class*="uppercase"]{
+  background:#fff!important;color:#000!important;border-color:#fff!important;
+  box-shadow:0 8px 26px rgba(255,255,255,.16);
+}
+
+/* episode sidebar: glass panel, pill rows, pink active */
+.tz-watch aside > div[class*="rounded-xl"]{
+  border-radius:20px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(12,12,15,.85)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  box-shadow:0 26px 64px rgba(0,0,0,.5);backdrop-filter:blur(14px);
+}
+.tz-watch aside header,.tz-watch aside [class*="bg-[#09090b]"]{background:transparent!important}
+.tz-watch aside h2[class*="uppercase"]{
+  font-family:var(--font-mono)!important;font-size:11px!important;
+  letter-spacing:.18em!important;font-weight:500!important;color:#d4d4d8!important;
+}
+.tz-watch aside button[class*="rounded-md"]{border-radius:14px!important}
+.tz-watch aside button[class*="aspect-square"]{border-radius:12px!important;font-weight:550!important}
+.tz-watch aside button[class*="aspect-square"][class*="bg-discord"],
+.tz-watch aside button[class*="text-left"][class*="bg-discord"]{
+  background:linear-gradient(135deg,#ff2e63,#e01e52)!important;color:#fff!important;
+  border-color:transparent!important;box-shadow:0 12px 32px rgba(255,46,99,.35);
+}
+.tz-watch aside input{background:rgba(255,255,255,.04)!important;border-radius:999px!important;padding:6px 12px!important}
+
+/* details / seasons / characters / comments / recommendations */
+.tz-watch .tz-below{border-top:1px solid rgba(255,255,255,.08)!important}
+.tz-watch main section > div[class*="rounded-[20px]"]{
+  border-radius:22px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(12,12,15,.85)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.014))!important;
+  box-shadow:0 28px 70px rgba(0,0,0,.5);
+}
+.tz-watch main h1[class*="font-mono"]{font-family:var(--font-sans)!important;font-weight:700!important;letter-spacing:-.025em!important}
+.tz-watch .tz-recs{border-top:1px solid rgba(255,255,255,.08)!important}
+.tz-watch .tz-recs h3{font-size:19px!important;font-weight:650!important;letter-spacing:-.02em!important}
+.tz-watch .tz-recs h3 > span{background:linear-gradient(180deg,#ff2e63,#5865f2)!important;width:3px!important}
+
+/* login / loading / not-found states */
+.tz-watch-state{background:transparent!important}
+.tz-watch-state h1{font-weight:700!important;letter-spacing:-.02em!important}
+.tz-watch-state button,.tz-watch-state a{border-radius:999px!important;text-transform:none!important;letter-spacing:.01em!important;font-weight:600!important}
+@media(max-width:640px){
+  .tz-watch .tz-player{border-radius:16px!important}
+  .tz-watch .tz-crumb{border-radius:16px!important;padding:8px 14px!important}
+}
+@media(prefers-reduced-motion:reduce){.tz-watch *{transition:none!important}}

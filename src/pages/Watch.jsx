@@ -42,6 +42,7 @@ import ReportModal from "../components/watch/ReportModal";
 import VideoPlayerSection from "../components/watch/VideoPlayerSection";
 import { AdBanner300x250 } from "../components/common/AdBanner";
 import { roomSourceState, sourceChangeToApply, syncBadge } from "../utils/w2gPlayerAdapter";
+import "./Watch.css";
 
 
 
@@ -939,7 +940,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   if (isWatch2GetherMode && !user && !isAuthLoading) {
     return (
-      <div className="min-h-screen bg-[#111] flex flex-col items-center justify-center text-white p-6">
+      <div className="tz-watch tz-watch-state min-h-screen bg-[#111] flex flex-col items-center justify-center text-white p-6">
         <h1 className="text-2xl font-bold mb-4">Login Required</h1>
         <p className="text-white/50 mb-6 text-center max-w-sm">
           You must be logged in to join or create a Watch Together room.
@@ -965,7 +966,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   if (isWatch2GetherMode && !id) {
     return (
-      <div className="min-h-screen bg-[#111] flex flex-col items-center justify-center text-white">
+      <div className="tz-watch tz-watch-state min-h-screen bg-[#111] flex flex-col items-center justify-center text-white">
         <div className="w-10 h-10 border-4 border-discord-600 border-t-transparent flex items-center justify-center rounded-full animate-spin mb-4"></div>
         <p className="text-white/50 text-sm font-bold tracking-widest uppercase">Connecting to Room...</p>
       </div>
@@ -974,7 +975,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#111] flex items-center justify-center">
+      <div className="tz-watch tz-watch-state min-h-screen bg-[#111] flex items-center justify-center">
         <div className="w-10 h-10 border-4 border-discord-600 border-t-transparent flex items-center justify-center rounded-full animate-spin"></div>
       </div>
     );
@@ -982,7 +983,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
   if (!anime) {
     return (
-      <div className="min-h-screen bg-[#111] flex flex-col items-center justify-center text-white p-6 text-center">
+      <div className="tz-watch tz-watch-state min-h-screen bg-[#111] flex flex-col items-center justify-center text-white p-6 text-center">
         <h1 className="text-2xl font-bold mb-2">{t('watch.animeNotFound')}</h1>
         <p className="text-white/60 text-sm max-w-md">
           We couldn't retrieve the details for this anime (ID: {id}).
@@ -996,7 +997,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   }
 
   return (
-    <div className={`min-h-screen font-sans text-white relative bg-transparent overflow-x-hidden ${isFocusMode ? "overflow-hidden" : ""}`}>
+    <div className={`tz-watch min-h-screen font-sans text-white relative bg-transparent overflow-x-hidden ${isFocusMode ? "overflow-hidden" : ""}`}>
       {!isFocusMode && <Navbar />}
 
       {/* Focus Mode Curtain */}
@@ -1018,8 +1019,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
             {/* Breadcrumbs */}
             {!isFocusMode && (
               <div
-                className={`bg-[#121418] border-x border-t border-white/15 px-5 py-3 flex items-center justify-between ${wtRoom ? "pointer-events-none" : ""}`}
-                style={{ clipPath: 'polygon(15px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 15px)' }}
+                className={`tz-crumb bg-[#121418] border-x border-t border-white/15 px-5 py-3 flex items-center justify-between ${wtRoom ? "pointer-events-none" : ""}`}
               >
                 <nav className="flex items-center gap-2 text-[13px] font-medium text-white/60 overflow-x-auto whitespace-nowrap scrollbar-hide">
                   <Link to="/home" className={`transition-colors flex items-center gap-1.5 ${wtRoom ? "text-white/60" : "hover:text-white"}`}>
@@ -1037,7 +1037,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
 
             {/* Video Player Container */}
-            <section className={`relative w-full aspect-video bg-[#000] overflow-hidden border-x border-white/15 shadow-2xl transition-all duration-500 ${isFocusMode ? 'max-w-[90vw] max-h-[85vh] pointer-events-auto ring-1 ring-white/10 rounded-sm' : isTheaterMode ? 'max-w-[1280px] max-h-[75vh] mx-auto' : ''}`}>
+            <section className={`tz-player relative w-full aspect-video bg-[#000] overflow-hidden border-x border-white/15 shadow-2xl transition-all duration-500 ${isFocusMode ? 'max-w-[90vw] max-h-[85vh] pointer-events-auto ring-1 ring-white/10 rounded-sm' : isTheaterMode ? 'max-w-[1280px] max-h-[75vh] mx-auto' : ''}`}>
               <VideoPlayerSection
                 anime={anime}
                 activeEpisode={activeEpisode}
@@ -1072,7 +1072,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
             {/* Sub-Server Selector for Server 1 and 4 */}
             {!(wtRoom && !wtRoom.isHost) && (activeServer === 1 || activeServer === 4 || typeof activeServer === 'string') && streamData?.all_streams && streamData.all_streams.length > 1 && (
-              <div className="bg-[#0a0a0a] border-b border-x border-white/15">
+              <div className="tz-subservers bg-[#0a0a0a] border-b border-x border-white/15">
                 <button
                   onClick={() => setShowSubServers(prev => !prev)}
                   className="w-full flex items-center justify-between px-4 py-2.5 hover:bg-white/5 transition-colors"
@@ -1199,7 +1199,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
         {/* Characters + Comments */}
         {!isFocusMode && !wtRoom && (
-          <section className="py-16 border-t border-white/15 space-y-20 animate-in fade-in duration-1000">
+          <section className="tz-below py-16 border-t border-white/15 space-y-20 animate-in fade-in duration-1000">
             <CharactersSection characters={anime.characters} />
             <CustomCommentSection
               animeId={id}
@@ -1219,20 +1219,20 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
 
             {/* Recommendations Section */}
             {recommendations && recommendations.length > 0 && (
-              <div className="mt-16 pt-8 border-t border-white/15">
+              <div className="tz-recs mt-16 pt-8 border-t border-white/15">
                 <h3 className="text-xl font-black text-white mb-6 tracking-tight flex items-center gap-3">
                   <span className="w-1 h-6 bg-discord-600 rounded-full inline-block"></span>
                   {t('watch.recommendations', 'You May Also Like')}
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
-                  {recommendations.slice((recPage - 1) * 12, recPage * 12).map((recAnime) => (
+                <div className="tz-rec-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 sm:gap-4">
+                  {recommendations.slice((recPage - 1) * 24, recPage * 24).map((recAnime) => (
                     <AnimeCard key={recAnime.id} anime={recAnime} />
                   ))}
                 </div>
-                {recommendations.length > 12 && (
+                {recommendations.length > 24 && (
                   <Pagination
                     currentPage={recPage}
-                    totalPages={Math.ceil(recommendations.length / 12)}
+                    totalPages={Math.ceil(recommendations.length / 24)}
                     onPageChange={setRecPage}
                   />
                 )}

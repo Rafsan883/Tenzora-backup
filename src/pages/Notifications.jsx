@@ -5,6 +5,7 @@ import { markAsRead, markAllRead, clearNotifications } from "../services/notific
 import { getAnimeDetails } from "../services/api";
 import { Bell, Calendar, Info, AlertCircle } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountB.css";
 
 const timeAgo = (date) => {
   const seconds = Math.floor((new Date() - new Date(date)) / 1000);
@@ -89,23 +90,23 @@ export default function Notifications() {
 
   return (
     <AccountShell footer>
-        <div className="mb-6 flex items-center justify-between rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
+        <div className="tz-notif tz-notif-head mb-6 flex items-center justify-between rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
           <div>
-            <h1 className="text-[25px] font-extrabold tracking-[-0.04em] text-white">NOTIFICATIONS</h1>
-            <p className="mt-1 text-[13px] text-white/45">Updates on new episodes, watchlist alerts and system announcements.</p>
+            <h1 className="tz-notif-title text-[25px] font-extrabold tracking-[-0.04em] text-white">NOTIFICATIONS</h1>
+            <p className="tz-notif-sub mt-1 text-[13px] text-white/45">Updates on new episodes, watchlist alerts and system announcements.</p>
           </div>
-          {unreadCount > 0 && <span className="rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">{unreadCount}</span>}
+          {unreadCount > 0 && <span className="tz-notif-badge rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">{unreadCount}</span>}
         </div>
-        <div className="mb-6 flex items-center gap-4 px-1">
+        <div className="tz-notif-actions mb-6 flex items-center gap-4 px-1">
             <button 
               onClick={handleReadAll} 
-              className="text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-white"
+              className="tz-notif-action text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-white"
             >
               Mark all read
             </button>
             <button 
               onClick={handleClear} 
-              className="text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-red-400"
+              className="tz-notif-action tz-notif-action-danger text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-red-400"
               title="Clear all notifications"
             >
               Clear all
@@ -114,7 +115,7 @@ export default function Notifications() {
 
         {/* Notification List */}
         {enrichedNotifications.length > 0 ? (
-          <div className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-6">
+          <div className="tz-notif-list overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-6">
             {enrichedNotifications.map((notif) => {
               const { title, message } = formatNotificationText(notif);
               return (
@@ -122,12 +123,12 @@ export default function Notifications() {
                 key={notif._id}
                 to={notif.targetUrl || (notif.animeId ? `/watch/${notif.animeId}` : '#')}
                 onClick={() => { if (!notif.isRead) handleMarkRead(notif._id); }}
-                 className={`flex cursor-pointer gap-4 border-b border-white/[0.07] py-5 transition-colors last:border-b-0 hover:bg-white/[0.03] ${!notif.isRead ? 'bg-white/[0.025]' : ''}`}
+                 className={`tz-notif-item ${!notif.isRead ? 'tz-notif-unread' : ''} flex cursor-pointer gap-4 border-b border-white/[0.07] py-5 transition-colors last:border-b-0 hover:bg-white/[0.03] ${!notif.isRead ? 'bg-white/[0.025]' : ''}`}
               >
                 {/* Anime Cover Image or Icon */}
                 {notif.type === 'NEW_EPISODE' && notif.coverImage ? (
                   <div className="relative shrink-0">
-                     <div className="h-[84px] w-[60px] overflow-hidden rounded-md border border-white/10">
+                     <div className="tz-notif-cover h-[84px] w-[60px] overflow-hidden rounded-md border border-white/10">
                       <img
                         src={notif.coverImage}
                         alt={title}
@@ -136,21 +137,21 @@ export default function Notifications() {
                       />
                     </div>
                     {notif.episode && (
-                       <div className="absolute -bottom-1.5 -right-1.5 rounded-sm bg-red-500 px-1.5 py-0.5 text-[10px] font-medium text-white shadow-md">
+                       <div className="tz-notif-ep absolute -bottom-1.5 -right-1.5 rounded-sm bg-red-500 px-1.5 py-0.5 text-[10px] font-medium text-white shadow-md">
                         {notif.episode}
                       </div>
                     )}
                   </div>
                 ) : notif.type === 'NEW_EPISODE' ? (
-                   <div className="flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
+                   <div className="tz-notif-icon flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
                      <Calendar size={24} className="text-white/35" />
                   </div>
                 ) : notif.type === 'WATCHLIST_UPDATE' ? (
-                   <div className="flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
+                   <div className="tz-notif-icon flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
                      <Info size={24} className="text-white/35" />
                   </div>
                 ) : (
-                   <div className="flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
+                   <div className="tz-notif-icon flex h-[84px] w-[60px] shrink-0 items-center justify-center rounded-md border border-white/10 bg-white/[0.04]">
                      <AlertCircle size={24} className="text-white/35" />
                   </div>
                 )}
@@ -159,18 +160,18 @@ export default function Notifications() {
                 <div className="flex-1 min-w-0 flex flex-col justify-center">
                   <div className="flex items-start justify-between gap-4">
                     <div className="min-w-0">
-                       <h3 className={`text-[14px] font-bold ${!notif.isRead ? 'text-white' : 'text-white/60'}`}>
+                       <h3 className={`tz-notif-item-title text-[14px] font-bold ${!notif.isRead ? 'text-white' : 'text-white/60'}`}>
                         {title}
                       </h3>
-                       <p className="mt-1 line-clamp-2 text-[12px] text-white/40">
+                       <p className="tz-notif-msg mt-1 line-clamp-2 text-[12px] text-white/40">
                         {message}
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       {!notif.isRead && (
-                        <div className="w-2 h-2 bg-[#e50914] rounded-full shrink-0" />
+                        <div className="tz-notif-dot w-2 h-2 bg-[#ff2e63] rounded-full shrink-0" />
                       )}
-                       <span className="text-[11px] text-white/30">{timeAgo(notif.createdAt)}</span>
+                       <span className="tz-notif-time text-[11px] text-white/30">{timeAgo(notif.createdAt)}</span>
                     </div>
                   </div>
                 </div>
@@ -179,13 +180,13 @@ export default function Notifications() {
             })}
           </div>
         ) : (
-           <div className="flex min-h-[390px] flex-col items-center justify-center rounded-[20px] border border-white/[0.08] bg-[#151517] px-6 py-20 text-center">
-             <div className="mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.035]">
+           <div className="tz-notif-empty flex min-h-[390px] flex-col items-center justify-center rounded-[20px] border border-white/[0.08] bg-[#151517] px-6 py-20 text-center">
+             <div className="tz-notif-empty-icon mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.035]">
                <Bell size={28} className="text-white/55" />
              </div>
-             <h2 className="mb-2 text-xl font-extrabold uppercase tracking-wide text-white">ALL CAUGHT UP</h2>
-             <p className="mb-7 max-w-md text-[13px] leading-relaxed text-white/45">You have no unread notifications. When new episodes air or watchlists update, you'll see them here.</p>
-             <Link to="/browse" className="flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-[12px] font-bold uppercase tracking-wider text-[#111] transition-all hover:bg-white/90">
+             <h2 className="tz-notif-empty-title mb-2 text-xl font-extrabold uppercase tracking-wide text-white">ALL CAUGHT UP</h2>
+             <p className="tz-notif-empty-text mb-7 max-w-md text-[13px] leading-relaxed text-white/45">You have no unread notifications. When new episodes air or watchlists update, you'll see them here.</p>
+             <Link to="/browse" className="tz-notif-btn flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-[12px] font-bold uppercase tracking-wider text-[#111] transition-all hover:bg-white/90">
                ◉ Browse Anime
              </Link>
           </div>

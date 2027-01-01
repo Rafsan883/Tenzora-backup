@@ -57,12 +57,12 @@ export default function AnikotoCatalog({ items, kind, currentAvatar, isLoading, 
             aria-label={`Select ${item.item_name}`}
             aria-pressed={selectedItemId === item.id}
             onClick={() => onSelect(item)}
-            className={`relative min-w-0 cursor-pointer rounded-xl border p-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#a855f7] ${selectedItemId === item.id
-              ? 'border-[#a855f7] ring-2 ring-[#a855f7] bg-white/5'
+            className={`relative min-w-0 cursor-pointer rounded-xl border p-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5865F2] ${selectedItemId === item.id
+              ? 'border-[#5865F2] ring-2 ring-[#5865F2] bg-white/5'
               : 'border-white/10 bg-white/[0.02] hover:border-purple-400/50 hover:bg-white/5'}`}
           >
             {selectedItemId === item.id && (
-              <span className="absolute right-2 top-2 z-10 rounded-full bg-[#a855f7] p-1 text-white" aria-hidden="true">
+              <span className="absolute right-2 top-2 z-10 rounded-full bg-[#5865F2] p-1 text-white" aria-hidden="true">
                 <Check size={12} strokeWidth={3} />
               </span>
             )}

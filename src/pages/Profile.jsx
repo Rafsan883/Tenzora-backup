@@ -20,6 +20,7 @@ import {
 import AvatarModal from "../components/user/AvatarModal";
 import { updateMetaTags } from "../utils/seo";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountA.css";
 import { getCurrentProfileAppearance, getProfileCustomization, getProfileCustomizationKey, PROFILE_CUSTOMIZATION_PREFIX } from "../utils/profileCustomization";
 
 const cleanTypography = (str) => {
@@ -36,13 +37,13 @@ export default function Profile() {
 
 function ProfileSettings({ customizationKey }) {
   const { t } = useTranslation();
-  const { user, triggerAuthToast, updateUser, logoutAuth } = useAuth();
+  const { user, authReady, triggerAuthToast, updateUser, logoutAuth } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     username: cleanTypography(user?.username || ""),
     email: user?.email || "",
-    displayName: cleanTypography(user?.displayName || user?.username || ""),
+    displayName: cleanTypography(/\(Demo\)\s*$/.test(user?.displayName || "") && !authReady ? (user?.username || "") : (user?.displayName || user?.username || "")),
     currentPassword: "",
     password: "",
     confirmPassword: ""
@@ -62,6 +63,7 @@ function ProfileSettings({ customizationKey }) {
   const [isLoading, setIsLoading] = useState(false);
   const [catalogError, setCatalogError] = useState(null);
   const [error, setError] = useState(null);
+  const [usernameError, setUsernameError] = useState(null);
   const [emailVerificationUrl, setEmailVerificationUrl] = useState('');
 
   useEffect(() => {
@@ -72,6 +74,13 @@ function ProfileSettings({ customizationKey }) {
       image: avatar || "https://tenzora.pages.dev/default-meta.jpg"
     });
   }, [t, avatar]);
+
+  useEffect(() => {
+    if (authReady && user) {
+      setFormData((f) => ({ ...f, displayName: cleanTypography(user.displayName || user.username || "") }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady]);
 
   useEffect(() => {
     if (!user) {
@@ -121,9 +130,20 @@ function ProfileSettings({ customizationKey }) {
   const handleSave = async (e) => {
     e.preventDefault();
     setError(null);
+    setUsernameError(null);
     setIsSaving(true);
-    
+
     try {
+      // Username is the @handle (stored lowercase). Validate the same way
+      // the server does so the user gets the message before a round trip;
+      // the server still re-checks, including whether it is taken.
+      const username = formData.username.trim().replace(/^@+/, "").toLowerCase();
+      if (!/^[a-z0-9_-]{3,32}$/.test(username)) {
+        const message = "Username must be 3-32 characters: letters, numbers, underscore (_) or hyphen (-) only, no spaces.";
+        setUsernameError(message);
+        triggerAuthToast(message, "error");
+        return;
+      }
       if (showPasswordFields && formData.password) {
         if (formData.password !== formData.confirmPassword) {
           throw new Error("New passwords do not match!");
@@ -134,6 +154,7 @@ function ProfileSettings({ customizationKey }) {
       }
 
       const updateData = {
+        username,
         email: formData.email,
         displayName: formData.displayName,
         ...(formData.currentPassword ? { currentPassword: formData.currentPassword } : {}),
@@ -148,15 +169,26 @@ function ProfileSettings({ customizationKey }) {
       
       if (response && response.user) {
         if (response.token) localStorage.setItem('token', response.token);
+        // updateUser also rewrites cached_user, so the new @handle shows
+        // everywhere immediately instead of the stale cached one.
         updateUser(response.user);
         setEmailVerificationUrl(response.emailVerificationUrl || '');
         triggerAuthToast(t('profile.updateSuccess'), "success");
-        setFormData({ ...formData, currentPassword: "", password: "", confirmPassword: "" });
+        setFormData({
+          ...formData,
+          username: response.user.username || username,
+          email: response.user.email || formData.email,
+          displayName: response.user.displayName || formData.displayName,
+          currentPassword: "", password: "", confirmPassword: ""
+        });
       }
     } catch (err) {
       console.error(err);
-      setError(err.response?.data?.message || err.message || t('profile.updateFailed'));
-      triggerAuthToast(err.response?.data?.message || err.message || t('profile.updateFailed'), "error");
+      const serverError = err.response?.data;
+      const message = serverError?.message || err.message || t('profile.updateFailed');
+      if (serverError?.field === 'username') setUsernameError(message);
+      setError(message);
+      triggerAuthToast(message, "error");
     } finally {
       setIsSaving(false);
     }
@@ -224,7 +256,7 @@ function ProfileSettings({ customizationKey }) {
 
   return (
     <>
-      <AccountShell sidebarProps={{ onAvatarEdit: openCustomization, customization: { ...customization, avatar, frame, title } }}>
+      <AccountShell contentClassName="tz-profile" sidebarProps={{ onAvatarEdit: openCustomization, customization: { ...customization, avatar, frame, title } }}>
         {/* BAN BANNER */}
         {user?.banUntil && new Date(user.banUntil) > new Date() && (
           <div className="mb-6 flex w-full items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-red-400">
@@ -466,6 +498,36 @@ function ProfileSettings({ customizationKey }) {
                       }}
                       className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
                     />
+                  </div>
+
+                  {/* Username (@handle) */}
+                  <div className="flex flex-col gap-2">
+                    <label htmlFor="profile-username" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/50 font-sans">
+                      <User size={13} className="text-white/60" /> USERNAME
+                    </label>
+                    <div className="relative flex items-center">
+                      <span className="pointer-events-none absolute left-4 text-[13px] text-white/40 font-sans">@</span>
+                      <input
+                        id="profile-username"
+                        type="text"
+                        autoComplete="username"
+                        maxLength={32}
+                        placeholder="your_username"
+                        value={formData.username}
+                        onChange={(e) => {
+                          setFormData({ ...formData, username: e.target.value.replace(/^@+/, "") });
+                          if (usernameError) setUsernameError(null);
+                          if (error) setError(null);
+                        }}
+                        aria-invalid={Boolean(usernameError)}
+                        className={`w-full rounded-md border bg-[#111111] py-2.5 pl-8 pr-4 text-[13px] text-white placeholder:text-white/30 outline-none transition-all font-sans ${usernameError ? "border-red-500" : "border-white/10 focus:border-white/20"}`}
+                      />
+                    </div>
+                    {usernameError ? (
+                      <p className="text-[11px] text-red-400 font-sans">{usernameError}</p>
+                    ) : (
+                      <p className="text-[11px] text-white/35 font-sans">3-32 characters: letters, numbers, _ or -. Shown as @{formData.username.trim().replace(/^@+/, "").toLowerCase() || "username"}; your login email stays the same.</p>
+                    )}
                   </div>
 
                   {/* Email Address */}

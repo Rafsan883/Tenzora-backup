@@ -5,6 +5,7 @@ import { updateSettings } from "../services/settingsService";
 import { getAnilistAuthUrl, disconnectAnilist, getMe } from "../services/authService";
 import { CheckCircle2 } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountC.css";
 
 const getDefaults = (settings) => ({
   titleLanguage: settings?.titleLanguage || 'EN',
@@ -135,12 +136,12 @@ function SettingsForm() {
 
   return (
     <AccountShell>
-      <div key={settingsKey} className="animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
+      <div key={settingsKey} className="tz-settings animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
         <div className="relative overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] md:px-8">
           <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_78%_50%,rgba(255,255,255,.25)_0_1px,transparent_1px),linear-gradient(165deg,transparent_44%,rgba(255,255,255,.22)_45%,transparent_46%,transparent_51%,rgba(255,255,255,.16)_52%,transparent_53%)] [background-size:9px_9px,100%_100%]" />
-          <div className="relative">
+          <div className="relative min-w-0 max-w-full">
             <p className="mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Overview</p>
-            <h1 className="text-2xl font-extrabold tracking-[-0.04em] text-white md:text-[27px]">PREFERENCES &amp; SETTINGS</h1>
+            <h1 className="max-w-full break-words text-2xl font-extrabold tracking-[-0.04em] text-white md:text-[27px]">PREFERENCES &amp; SETTINGS</h1>
             <p className="mt-1 text-[13px] text-white/45">Configure player options, display preferences, theme colors and connected services.</p>
           </div>
         </div>
@@ -173,7 +174,7 @@ function SettingsForm() {
                   </div>
                   <div className="text-left">
                     <h4 className="text-[14px] md:text-[15px] font-bold text-white leading-tight">
-                      {user?.anilist?.username ? <>Connected as <span className="text-[#02A9FF]">{user.anilist.username}</span></> : 'AniList Sync'}
+                      {user?.anilist?.username ? <>Connected as <span className="text-[#8b9bff]">{user.anilist.username}</span></> : 'AniList Sync'}
                     </h4>
                     <p className="text-[10px] md:text-[11px] font-medium text-white/30">
                       Mirror your progress automatically.
@@ -209,18 +210,18 @@ function SettingsForm() {
               </div>
 
               {/* 2. Title Language - Refined Mobile Layout */}
-              <div className="flex flex-col justify-between gap-4 rounded-2xl border border-white/[0.07] bg-black/10 p-5 md:flex-row md:items-center">
-                <div className="text-left">
+              <div className="flex min-w-0 max-w-full flex-col flex-wrap justify-between gap-4 rounded-2xl border border-white/[0.07] bg-black/10 p-5 md:flex-row md:items-center">
+                <div className="min-w-0 text-left">
                   <h3 className="text-[14px] font-bold text-white">Title Language</h3>
                   <p className="text-[11px] text-white/30">Anime name display preference.</p>
                 </div>
-                 <div className="flex w-full rounded-xl border border-white/10 bg-black/30 p-1 md:w-auto">
+                 <div className="flex w-full min-w-0 max-w-full rounded-xl border border-white/10 bg-black/30 p-1 md:w-auto md:shrink-0">
                   {['EN', 'JP'].map((lang) => (
                     <button
                       key={lang}
                       type="button"
                       onClick={() => setFormData({...formData, titleLanguage: lang})}
-                       className={`flex-1 rounded-lg px-6 py-2 text-[11px] font-bold transition-all md:flex-none ${formData.titleLanguage === lang ? 'bg-white text-[#111] shadow-lg' : 'text-white/40 hover:text-white'}`}
+                       className={`min-w-0 flex-1 truncate rounded-lg px-4 py-2 text-[11px] font-bold transition-all sm:px-6 md:flex-none ${formData.titleLanguage === lang ? 'bg-white text-[#111] shadow-lg' : 'text-white/40 hover:text-white'}`}
                     >
                       {lang === 'EN' ? 'English' : 'Japanese'}
                     </button>
@@ -252,7 +253,7 @@ function SettingsForm() {
 
                  <div className="flex flex-col gap-4 border-t border-white/[0.08] pt-5">
                   <span className="text-[13px] font-medium text-white/60">Theme Color</span>
-                  <div className="grid grid-cols-8 gap-3 mt-1">
+                  <div className="grid grid-cols-8 gap-x-3 gap-y-5 px-1 py-2 mt-1">
                     {THEME_COLORS.map((theme) => {
                       const isActive = formData.themeColor.toUpperCase() === theme.color.toUpperCase();
                       return (
@@ -262,7 +263,7 @@ function SettingsForm() {
                           title={theme.label}
                           onClick={() => setFormData({...formData, themeColor: theme.color})}
                            className={`relative flex h-8 w-8 items-center justify-center justify-self-center rounded-full transition-all duration-300
-                            ${isActive ? 'z-10 scale-125 ring-2 ring-white ring-offset-2 ring-offset-[#151517]' : 'opacity-70 hover:scale-110 hover:opacity-100'}
+                            ${isActive ? 'z-10 scale-110 ring-2 ring-white ring-offset-1 ring-offset-[#151517]' : 'opacity-70 hover:scale-105 hover:opacity-100'}
                           `}
                           style={{ backgroundColor: theme.color }}
                         >
@@ -278,11 +279,11 @@ function SettingsForm() {
             </div>
 
             {/* Submit Button */}
-            <div className="rounded-[20px] border border-white/[0.08] bg-[#151517] p-5 shadow-[0_20px_60px_rgba(0,0,0,.12)]">
+            <div className="rounded-[16px] border border-white/[0.08] bg-[#151517] p-3 shadow-[0_20px_60px_rgba(0,0,0,.12)]">
               <button 
                 type="submit"
                 disabled={isSaving}
-                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-[14px] font-bold text-[#111] shadow-lg transition-all hover:bg-white/90 active:scale-[0.98] disabled:opacity-50"
+                 className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-[13px] font-semibold text-[#111] transition-all hover:bg-white/90 active:scale-[0.98] disabled:opacity-50"
               >
                 {isSaving ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -302,7 +303,7 @@ function SettingsForm() {
 
       {/* Simple Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center px-4">
+        <div className="tz-settings fixed inset-0 z-[999] flex items-center justify-center px-4">
           <div 
             className="absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
             onClick={() => setShowConfirmModal(false)}

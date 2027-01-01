@@ -21,7 +21,7 @@ export default function GenreNav() {
   };
 
   return (
-    <div className="group relative w-full border-y border-white/[0.08] bg-[#08090d]/90 py-3 backdrop-blur-xl">
+    <div className="group relative w-full py-4 backdrop-blur-xl">
       <div className="max-w-[1720px] mx-auto px-4 relative flex items-center">
         {/* Left Button */}
         <button 
@@ -39,7 +39,7 @@ export default function GenreNav() {
           {GENRES.map(genre => (
             <button
               onClick={() => navigate(`/browse?genre=${genre}`)}
-              className="flex-shrink-0 border border-white/[0.1] bg-white/[0.035] px-3 py-1.5 text-[11px] font-bold uppercase tracking-wide text-white/55 transition-colors duration-150 hover:border-discord-400/60 hover:bg-discord-600 hover:text-white"
+              className="flex-shrink-0 rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[13px] font-medium text-zinc-300 transition-all duration-200 hover:-translate-y-px hover:border-discord-400 hover:text-white"
             >
               {genre}
             </button>

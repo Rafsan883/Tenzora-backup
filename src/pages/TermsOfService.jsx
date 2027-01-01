@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Shield, FileText, Users, AlertTriangle, Scale, ChevronRight, Globe, Mail, Lock, Eye, Ban, RefreshCw, Gavel } from "lucide-react";
+import { Shield, FileText, Users, AlertTriangle, Scale, ChevronRight, Globe, Mail, Lock, Eye, Ban, RefreshCw, Gavel, UserCheck, MessageSquare, Sparkles, Video, Cookie } from "lucide-react";
+import { LEGAL_LAST_UPDATED } from "../components/legal/LegalPage";
 import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 
@@ -19,7 +20,11 @@ export default function TermsOfService() {
         <>
           <p>
             By accessing, browsing, or using the TenZora platform ("Service"), you acknowledge that you have read, understood,
-            and agree to be bound by these Terms of Service ("Terms"), along with our Privacy Policy and DMCA Policy,
+            and agree to be bound by these Terms of Service ("Terms"), along with our{" "}
+            <Link to="/privacy" className="text-discord-500/70 hover:text-discord-400 transition">Privacy Policy</Link>,{" "}
+            <Link to="/cookies" className="text-discord-500/70 hover:text-discord-400 transition">Cookie Policy</Link>,{" "}
+            <Link to="/guidelines" className="text-discord-500/70 hover:text-discord-400 transition">Community Guidelines</Link>,
+            and <Link to="/dmca" className="text-discord-500/70 hover:text-discord-400 transition">DMCA Policy</Link>,
             which are incorporated herein by reference. These Terms constitute a legally binding agreement between you
             ("User," "you," or "your") and TenZora ("we," "us," or "our").
           </p>
@@ -58,6 +63,19 @@ export default function TermsOfService() {
             entirely by the respective third-party providers. TenZora makes no guarantees regarding the continued
             availability of any specific content or feature.
           </p>
+          <p>
+            Catalog information such as titles, cover art, descriptions, genres, scores, and airing schedules is
+            drawn from third-party metadata sources and may be incomplete, delayed, or occasionally wrong. Episode
+            numbering, subtitle and dub availability, and server or source labels reflect what third-party providers
+            supply and can change without notice. A title appearing in the catalog is not a promise that a playable
+            source exists for it in your region.
+          </p>
+          <p>
+            TenZora is provided free of charge. Features may be added, changed, limited, or withdrawn at any time,
+            and parts of the Service may be unavailable during maintenance, provider outages, or circumstances
+            beyond our control. Where advertising or third-party scripts appear, they are supplied by their
+            respective operators and are subject to the third-party provisions of these Terms.
+          </p>
         </>
       ),
     },
@@ -81,6 +99,41 @@ export default function TermsOfService() {
           <p>
             TenZora reserves the right to refuse service, terminate accounts, or restrict access to any user
             at its sole discretion, without obligation to provide a reason or prior notice.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "accounts",
+      icon: UserCheck,
+      title: "Accounts & Registration",
+      content: (
+        <>
+          <p>
+            You may browse TenZora without an account. Some features — watchlist, watch progress and
+            continue-watching, comments and community posts, profile, notifications, and Mana — require one.
+            When you register, you agree to provide accurate information, keep it up to date, and use an email
+            address you control, since account verification and password recovery depend on it.
+          </p>
+          <p>
+            You are responsible for everything that happens under your account. Keep your password confidential,
+            use a strong password you do not reuse elsewhere, and notify us promptly if you believe your account
+            has been accessed without your permission. We store passwords only as one-way hashes and will never
+            ask you for your password. If you sign in with Google or connect AniList, that provider's terms also
+            apply to the sign-in, and you are responsible for keeping that account secure as well.
+          </p>
+          <p>
+            One person, one account: do not register accounts on behalf of someone else without their permission,
+            do not share or sell your account, and do not create extra accounts to evade a restriction or to
+            inflate comments, likes, rankings, or Mana. Usernames, display names, avatars, and bios must comply
+            with our <Link to="/guidelines" className="text-discord-500/70 hover:text-discord-400 transition">Community Guidelines</Link>;
+            we may reset any that impersonate another person or TenZora itself, or that are otherwise prohibited.
+          </p>
+          <p>
+            Some accounts on TenZora are demo accounts operated by TenZora and labelled with a visible "(Demo)"
+            in their display name. They are not real viewers and are not available for registration, sale, or
+            transfer. Do not add "(Demo)" to your own name in a way that misleads users about who operates your
+            account.
           </p>
         </>
       ),
@@ -114,10 +167,138 @@ export default function TermsOfService() {
             <li>
               <span className="text-white/50">Engage in any activity</span> that could disable, overburden, or impair the proper functioning of the Service or its underlying infrastructure.
             </li>
+            <li>
+              <span className="text-white/50">Harass, threaten, defame, or abuse</span> other users, or post content prohibited by our Community Guidelines.
+            </li>
+            <li>
+              <span className="text-white/50">Post spam, scams, or deceptive links</span>, including fake giveaways, phishing pages, and malware.
+            </li>
+            <li>
+              <span className="text-white/50">Create multiple accounts or use another person's account</span> to evade a suspension, ban, rate limit, or other restriction, or to manipulate comments, likes, rankings, or Mana.
+            </li>
+            <li>
+              <span className="text-white/50">Sell, rent, transfer, or share your account</span>, or offer to sell Mana, ranks, or other account standing.
+            </li>
+            <li>
+              <span className="text-white/50">Probe, scan, or test the vulnerability</span> of the Service, or access data or areas of the Service you are not authorised to access.
+            </li>
           </ol>
           <p className="mt-4">
             TenZora reserves the right to investigate and take appropriate legal action against any user who violates these provisions,
             including, without limitation, terminating access and reporting such violations to relevant law enforcement authorities.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "user-content",
+      icon: MessageSquare,
+      title: "User Content — Comments, Posts & Community",
+      content: (
+        <>
+          <p>
+            "User Content" means anything you submit to TenZora: episode comments and replies, likes and
+            reactions, community posts, live-chat messages, profile text and images, reports, and feedback.
+            You keep whatever rights you have in your User Content. By submitting it, you grant TenZora a
+            non-exclusive, worldwide, royalty-free licence to store, display, reproduce, and distribute it as
+            needed to operate the Service — for example showing your comment under the episode, on your public
+            profile, and in live-comment feeds — and to moderate it. This licence ends when your content is
+            deleted, except for copies retained for moderation, security, legal, or backup purposes, and except
+            where other users have quoted or replied to it.
+          </p>
+          <p>
+            You are solely responsible for your User Content and represent that you have the right to submit it.
+            Do not post content that infringes someone else's rights, contains another person's private
+            information, or violates our <Link to="/guidelines" className="text-discord-500/70 hover:text-discord-400 transition">Community Guidelines</Link> —
+            including harassment, threats, hate, sexual content involving minors, doxxing, spam, scams, malware,
+            and deliberate spoilers posted to upset other viewers. Public contributions can be read by anyone,
+            including visitors without an account, so never post passwords, verification codes, or personal
+            contact details.
+          </p>
+          <p>
+            We may — but are not obliged to — review, remove, hide, or restrict User Content, and warn, limit,
+            suspend, or ban accounts, where we reasonably believe these Terms or the Community Guidelines have
+            been broken. Moderation decisions consider context, severity, and history; serious violations may
+            result in an immediate ban. If you believe a decision was a mistake, you may appeal through the
+            contact channels at the end of these Terms.
+          </p>
+          <p>
+            Feedback and suggestions you send us about TenZora may be used to improve the Service without any
+            obligation to compensate or credit you, unless we agree otherwise in writing.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "mana",
+      icon: Sparkles,
+      title: "Mana, Ranks & Virtual Items",
+      content: (
+        <>
+          <p>
+            Mana is a virtual points system earned through ordinary use of TenZora — for example watching
+            episodes, commenting, and daily-login streaks — and shown as ranks and badges on profiles and
+            comments. Mana, ranks, badges, and any similar virtual items or standing are a feature of your
+            account only. They have no cash value, are not currency, property, or a stored-value balance, and
+            cannot be bought from us, sold, transferred, exchanged for money or goods, or redeemed outside the
+            Service. Anyone offering to sell Mana or a TenZora account is not authorised by us.
+          </p>
+          <p>
+            We may change how Mana is earned, calculated, displayed, or ranked at any time, and may correct
+            balances that resulted from a bug, abuse, or manipulation. Mana and ranks earned through spam,
+            fake engagement, multiple accounts, automation, or other violations may be removed, together with
+            the content that earned them. If your account is closed or terminated, any Mana and rank attached
+            to it are lost and will not be compensated.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "watch-together",
+      icon: Video,
+      title: "Watch Together & Live Features",
+      content: (
+        <>
+          <p>
+            Watch Together rooms, live chat, and similar real-time features let users watch and talk together.
+            The same conduct rules apply there as everywhere else on TenZora: the room host and participants
+            must follow these Terms and the <Link to="/guidelines" className="text-discord-500/70 hover:text-discord-400 transition">Community Guidelines</Link>,
+            and we may close rooms, remove messages, or restrict accounts that break them.
+          </p>
+          <p>
+            Watch Together synchronises playback of third-party embedded content; it does not give any
+            participant a right to copy, record, redistribute, or publicly perform that content, and TenZora
+            does not host the underlying video. Playback quality and synchronisation depend on each
+            participant's connection and on the third-party provider, and we do not guarantee that a room,
+            stream, or chat will remain available or in sync.
+          </p>
+          <p>
+            Treat room and chat messages as visible to everyone in the room, and do not share personal
+            information there. Room links should be shared only with people you intend to invite; anyone with
+            access to a room may be able to see its messages and participants.
+          </p>
+        </>
+      ),
+    },
+    {
+      id: "privacy-cookies",
+      icon: Cookie,
+      title: "Privacy & Cookies",
+      content: (
+        <>
+          <p>
+            Our <Link to="/privacy" className="text-discord-500/70 hover:text-discord-400 transition">Privacy Policy</Link> explains
+            what account, watchlist, progress, comment, analytics, and technical data TenZora handles, which
+            third parties may receive data (including Cloudflare, Google sign-in, AniList metadata, and embedded
+            third-party players), how long data is kept, and the rights and choices you have. Our{" "}
+            <Link to="/cookies" className="text-discord-500/70 hover:text-discord-400 transition">Cookie Policy</Link> explains
+            the cookies and browser storage used for sign-in, security, preferences, guest history, and
+            measurement, what embedded third parties may store, and how you can clear or block them.
+          </p>
+          <p>
+            By using the Service you acknowledge those policies. If you do not agree with them, do not create an
+            account, and clear or block browser storage as described in the Cookie Policy — noting that some
+            features will then not work.
           </p>
         </>
       ),
@@ -312,6 +493,14 @@ export default function TermsOfService() {
             ownership provisions, warranty disclaimers, indemnification obligations, and limitations of liability.
           </p>
           <p>
+            You may stop using the Service at any time and may ask us to close your account through the contact
+            channels below. Closing or terminating an account ends access to its watchlist, progress, profile,
+            and Mana, which cannot be restored afterwards; export anything you wish to keep first. Public
+            comments or posts may remain visible in anonymised form where needed to preserve discussion threads,
+            moderation records, or legal compliance, as described in our{" "}
+            <Link to="/privacy" className="text-discord-500/70 hover:text-discord-400 transition">Privacy Policy</Link>.
+          </p>
+          <p>
             TenZora shall not be liable to you or any third party for any termination of your access to the Service.
           </p>
         </>
@@ -391,7 +580,7 @@ export default function TermsOfService() {
                 Terms of Service
               </h1>
               <p className="text-[12px] text-white/30 font-normal mt-1">
-                Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                Last updated: {LEGAL_LAST_UPDATED}
               </p>
             </div>
           </div>
@@ -400,6 +589,24 @@ export default function TermsOfService() {
             Please read these Terms of Service carefully before using the TenZora platform. By accessing or using our Service,
             you agree to be bound by these Terms. If you do not agree with any part of these Terms, you may not access the Service.
           </p>
+
+          <nav aria-label="Related policies" className="flex flex-wrap gap-2 mt-6">
+            {[
+              { name: "Terms of Service", path: "/terms" },
+              { name: "Privacy Policy", path: "/privacy" },
+              { name: "Cookie Policy", path: "/cookies" },
+              { name: "Community Guidelines", path: "/guidelines" },
+              { name: "DMCA Policy", path: "/dmca" },
+            ].map((item) => (
+              <Link
+                key={item.path}
+                to={item.path}
+                className="text-[11px] font-normal text-white/40 bg-white/[0.03] border border-white/15 px-3 py-1.5 rounded-[3px] hover:text-white hover:bg-white/[0.06] transition-all"
+              >
+                {item.name}
+              </Link>
+            ))}
+          </nav>
         </div>
 
         {/* Table of Contents */}

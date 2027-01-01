@@ -8,6 +8,7 @@ import { removeProgress, getProgress } from "../services/progressService";
 import { syncAnilist } from "../services/authService";
 import { Clock, Trash2, RefreshCw } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountA.css";
 
 export default function ContinueWatching() {
   const { t } = useTranslation();
@@ -99,7 +100,7 @@ export default function ContinueWatching() {
   }));
 
   return (
-    <AccountShell footer>
+    <AccountShell footer contentClassName="tz-continue">
         <div className="mb-6 flex flex-col justify-between gap-5 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] sm:flex-row sm:items-center">
           <div>
             <h2 className="text-[25px] font-extrabold tracking-[-0.04em] text-white">CONTINUE WATCHING</h2>
@@ -113,7 +114,7 @@ export default function ContinueWatching() {
               className={`flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all md:py-2 sm:w-auto ${
                 (isSyncing || syncCooldown > 0)
                 ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed' 
-                : 'bg-[#02A9FF]/10 border-[#02A9FF]/20 text-[#02A9FF] hover:bg-[#02A9FF] hover:text-white hover:border-[#02A9FF]'
+                : 'bg-[#8b9bff]/10 border-[#8b9bff]/20 text-[#8b9bff] hover:bg-[#8b9bff] hover:text-white hover:border-[#8b9bff]'
               }`}
             >
               <RefreshCw size={14} className={isSyncing ? 'animate-spin' : syncCooldown > 0 ? 'opacity-50' : ''} />

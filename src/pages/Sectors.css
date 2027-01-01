@@ -1,0 +1,109 @@
+/* AI Chat / Live Chat / Watch Later — landing look (testing/dpdns only).
+   Scoped .tz-ai / .tz-live / .tz-later. Visual only, logic untouched. */
+
+/* ---- AI Chat panel ---- */
+.tz-ai{border-radius:22px!important;border-color:rgba(255,255,255,.12)!important;
+  background:linear-gradient(165deg,rgba(255,255,255,.06),rgba(255,255,255,.015)),rgba(10,10,13,.94)!important;
+  box-shadow:0 36px 100px rgba(0,0,0,.65),0 16px 54px rgba(88,101,242,.22),0 8px 30px rgba(255,46,99,.12)!important}
+.tz-ai > div:first-child{background:transparent!important;border-bottom:1px solid rgba(255,255,255,.09)!important}
+.tz-ai h3{font-weight:650!important;letter-spacing:-.01em!important}
+.tz-ai h2{font-weight:700!important;letter-spacing:-.02em!important}
+.tz-ai button[class*="rounded"]{border-radius:999px!important}
+.tz-ai button[class*="bg-discord-600"]{background:#fff!important;color:#000!important;font-weight:600!important}
+.tz-ai input,.tz-ai textarea{border-radius:999px!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid #333338!important;padding-left:18px!important}
+.tz-ai input:focus,.tz-ai textarea:focus{border-color:rgba(255,46,99,.55)!important;box-shadow:0 0 0 3px rgba(255,46,99,.14)!important}
+.tz-ai [class*="rounded-xl"][class*="border"]{border-radius:16px!important;border-color:rgba(255,255,255,.10)!important}
+.tz-ai [class*="uppercase"][class*="tracking"]{font-family:var(--font-mono)!important;font-size:10px!important;letter-spacing:.16em!important}
+
+/* ---- Live Chat ---- */
+.tz-live{background:transparent!important}
+.tz-live main > div{border-radius:24px!important;border-color:rgba(255,255,255,.11)!important;
+  background:linear-gradient(165deg,rgba(255,255,255,.055),rgba(255,255,255,.014)),rgba(10,10,13,.88)!important;
+  box-shadow:0 34px 96px rgba(0,0,0,.6),0 14px 50px rgba(88,101,242,.16)!important;backdrop-filter:blur(16px)}
+.tz-live h1{font-weight:700!important;letter-spacing:-.02em!important;text-transform:none!important}
+.tz-live input,.tz-live textarea{border-radius:999px!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid #333338!important;padding-left:18px!important}
+.tz-live input:focus,.tz-live textarea:focus{border-color:rgba(255,46,99,.55)!important;box-shadow:0 0 0 3px rgba(255,46,99,.14)!important}
+.tz-live button[class*="bg-discord"]{background:linear-gradient(135deg,#ff2e63,#e01e52)!important;color:#fff!important;
+  border-radius:999px!important;box-shadow:0 12px 32px rgba(255,46,99,.35)}
+.tz-live [class*="rounded-3xl"]{border-radius:20px!important}
+.tz-live span[class*="rounded-[3px]"]{border-radius:999px!important;font-weight:600!important;letter-spacing:.08em!important}
+@media(max-width:767px){.tz-live main > div{border-radius:0!important}}
+
+/* ---- Watch Later / Bookmarks ---- */
+.tz-later h1{font-weight:700!important;letter-spacing:-.025em!important;text-transform:none!important;font-size:27px!important}
+.tz-later h2[class*="uppercase"]{text-transform:none!important;font-weight:650!important;letter-spacing:-.01em!important}
+.tz-later [class*="bg-[#151517]"],.tz-later [class*="bg-[#18191d]"]{
+  border-radius:18px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(12,12,15,.85)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.tz-later button[class*="uppercase"]{border-radius:999px!important;text-transform:none!important;
+  letter-spacing:.01em!important;font-weight:550!important}
+.tz-later [class*="overflow-x-auto"]{border-radius:999px!important;padding:5px!important}
+.tz-later [class*="overflow-x-auto"] button{border-radius:999px!important;font-weight:550!important}
+.tz-later [class*="overflow-x-auto"] button[class*="bg-white"]{background:#fff!important;color:#000!important}
+.tz-later h3{font-weight:650!important;letter-spacing:-.01em!important}
+.tz-later [class*="grid"] > div[class*="rounded-lg"]{border-radius:18px!important;transition:transform .25s,border-color .25s,box-shadow .25s}
+.tz-later [class*="grid"] > div[class*="rounded-lg"]:hover{transform:translateY(-3px);
+  border-color:rgba(255,255,255,.24)!important;box-shadow:0 24px 54px rgba(0,0,0,.55),0 10px 30px rgba(255,46,99,.14)}
+.tz-later img{border-radius:14px 0 0 14px}
+@media(prefers-reduced-motion:reduce){.tz-later *{transition:none!important}}
+
+/* ---- Sidebar / Footer / Schedule (thin landing text) ---- */
+.tz-side{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),rgba(9,9,12,.96)!important;
+  border-right:1px solid rgba(255,255,255,.10)!important;backdrop-filter:blur(18px);
+  box-shadow:28px 0 80px rgba(0,0,0,.6),12px 0 44px rgba(88,101,242,.14)!important}
+.tz-side h3{font-family:var(--font-mono)!important;font-size:10px!important;font-weight:500!important;
+  letter-spacing:.18em!important;color:#8b8b93!important}
+.tz-side a,.tz-side button{font-weight:500!important;letter-spacing:-.005em}
+.tz-side [class*="rounded-lg"]{border-radius:12px!important}
+.tz-side input{border-radius:999px!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid #333338!important;padding-left:16px!important}
+.tz-side input:focus{border-color:rgba(255,46,99,.55)!important;box-shadow:0 0 0 3px rgba(255,46,99,.14)!important}
+.tz-side [class*="bg-discord-500"]{background:#fff!important;color:#000!important;box-shadow:0 8px 26px rgba(255,255,255,.14)!important}
+.tz-side [class*="bg-discord-500"] span{color:#000!important}
+
+.tz-foot{background:linear-gradient(180deg,rgba(255,255,255,.035),transparent),rgba(8,8,11,.92)!important;
+  border-top:1px solid rgba(255,255,255,.09)!important;backdrop-filter:blur(16px)}
+.tz-foot h3{font-family:var(--font-mono)!important;font-size:10.5px!important;font-weight:500!important;
+  letter-spacing:.18em!important;color:#a1a1aa!important}
+.tz-foot h2{font-weight:600!important;letter-spacing:-.01em!important}
+.tz-foot p,.tz-foot a,.tz-foot li{font-weight:400!important}
+.tz-foot a:hover{color:#fff!important}
+.tz-foot [class*="rounded-[3px]"]{border-radius:999px!important;font-weight:500!important;
+  padding:6px 13px!important;border-color:rgba(255,255,255,.12)!important}
+.tz-foot [class*="rounded-[3px]"]:hover{border-color:rgba(255,46,99,.5)!important;background:rgba(255,46,99,.08)!important}
+
+.tz-sched h1{font-size:30px!important;font-weight:700!important;letter-spacing:-.025em!important;align-items:center}
+.tz-sched > main > p{font-size:14px!important;color:#a1a1aa!important}
+.tz-sched main button{border-radius:999px!important;padding:10px 22px!important;font-size:13.5px!important;
+  font-weight:550!important;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)!important;color:#d4d4d8;
+  transition:transform .2s,background-color .2s,border-color .2s}
+.tz-sched main button:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.28);color:#fff}
+.tz-sched main button[class*="bg-discord-600"]{background:#fff!important;color:#000!important;border-color:#fff!important;
+  box-shadow:0 10px 30px rgba(255,255,255,.16)}
+.tz-sched main [class*="grid"] p{font-size:12px!important;color:#8b8b93!important;font-weight:500}
+
+/* ---- Home below-schedule SEO block + footer (thin, no overlap) ---- */
+.tz-foot article{border:1px solid rgba(255,255,255,.10)!important;border-radius:18px!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  padding:20px 22px!important;margin-bottom:34px!important;box-shadow:0 22px 54px rgba(0,0,0,.42)}
+.tz-foot article h2{font-size:15px!important;font-weight:550!important;letter-spacing:-.015em!important;color:#f4f4f5!important;margin-bottom:8px!important}
+.tz-foot article p{font-size:12.5px!important;line-height:1.75!important;color:#a1a1aa!important;font-weight:400!important;max-width:980px!important}
+.tz-foot [class*="text-[250px]"]{font-size:120px!important;line-height:.78!important;font-weight:800!important;color:rgba(255,255,255,.035)!important}
+@media(min-width:1024px){.tz-foot [class*="text-[250px]"]{font-size:150px!important}}
+.tz-foot{padding-top:44px!important;padding-bottom:28px!important}
+.tz-foot article + div{margin-bottom:28px!important}
+.tz-foot article + div + div{padding-top:20px!important}
+.tz-foot button{font-weight:450!important}
+.tz-foot [class*="tracking-widest"]{font-weight:500!important}
+.tz-side span{font-weight:500!important}
+@media(max-width:767px){.tz-foot{padding-top:28px!important}.tz-foot article{padding:16px!important;margin-bottom:26px!important}}
+
+/* ---- Watch: You May Also Like small cards ---- */
+.tz-rec-grid [class*="aspect-[2/3]"]{border-radius:14px!important}
+.tz-rec-grid h3{font-size:11.5px!important;font-weight:550!important;line-height:1.4!important}
+.tz-rec-grid>div{transition:transform .25s,box-shadow .25s}
+.tz-rec-grid>div:hover{transform:translateY(-3px);box-shadow:0 18px 44px rgba(0,0,0,.5),0 8px 24px rgba(255,46,99,.14)}

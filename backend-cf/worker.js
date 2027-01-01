@@ -157,7 +157,9 @@ const backend = (env) =>
 // other path, method, and header goes to the DO exactly as before.
 const PROBE_CORS_ORIGINS = new Set([
   'https://tenzoraonline.cv', 'https://www.tenzoraonline.cv',
-  'https://tenzoraa.pages.dev', 'https://tenzora.top',
+  'https://tenzoraa.pages.dev', 'https://tenzora.dpdns.org',
+  'https://www.tenzora.dpdns.org', 'https://tenzora-testing.pages.dev',
+  'https://tenzora.top',
   'https://www.tenzora.top', 'https://tenzora.pages.dev',
   'https://anixo.pages.dev',
 ]);

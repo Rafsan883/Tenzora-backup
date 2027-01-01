@@ -5,6 +5,7 @@ import SkeletonCard from '../components/common/SkeletonCard';
 import Navbar from '../components/layout/Navbar';
 import Footer from '../components/layout/Footer';
 import { Calendar } from 'lucide-react';
+import './Sectors.css';
 
 const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -30,7 +31,7 @@ export default function Schedule() {
     void load();
     return () => { active = false; };
   }, [activeDay]);
-  return <div className="min-h-screen bg-bg text-white">
+  return <div className="tz-sched min-h-screen bg-bg text-white">
     <Navbar />
     <main className="container mx-auto pt-24 pb-12 px-4">
       <h1 className="flex gap-3 text-3xl font-bold mb-3"><Calendar /> Estimated Schedule</h1>

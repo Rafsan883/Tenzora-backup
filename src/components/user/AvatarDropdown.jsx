@@ -6,7 +6,7 @@ import DecoratedAvatar from "./DecoratedAvatar";
 import { getCurrentProfileAppearance } from "../../utils/profileCustomization";
 
 export default function AvatarDropdown() {
-  const { user, logoutAuth } = useAuth();
+  const { user, authReady, logoutAuth } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -34,13 +34,15 @@ export default function AvatarDropdown() {
 
       {isOpen && (
         <div
-          className="absolute top-[48px] right-0 bg-[#1A1A1E] shadow-[0_20px_50px_rgba(0,0,0,0.8)] w-[240px] z-[200] animate-in fade-in slide-in-from-top-2 duration-200 border border-white/[0.05] rounded-xl overflow-hidden"
+          className="tz-acct-menu absolute top-[46px] right-0 w-[232px] max-w-[calc(100vw-24px)] z-[200] animate-in fade-in slide-in-from-top-2 duration-200 overflow-hidden rounded-2xl border border-white/10 bg-[#0c0c0f]/95 shadow-[0_24px_60px_rgba(0,0,0,.65),0_10px_34px_rgba(88,101,242,.12)] backdrop-blur-xl"
         >
-          <div className="p-4 border-b border-white/15">
-            <p className="text-sm font-medium text-white truncate">{user.displayName || user.username}</p>
-            {appearance.title && <p className="mt-1 max-w-full truncate text-[10px] font-bold text-cyan-200">{appearance.title.item_name || appearance.title.name || appearance.title}</p>}
+          <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
+            <div className="shrink-0 overflow-visible"><DecoratedAvatar {...appearance} size="sm" fallbackText={user.username} alt="Avatar" showTitle={false} /></div>
+            <div className="min-w-0">
+            <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-white">{(!authReady && /\(Demo\)\s*$/.test(user.displayName || '')) ? <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-white/10 align-middle" aria-label="Loading name" /> : (user.displayName || user.username)}</p>
+            {appearance.title && <p className="mt-1 max-w-full truncate text-[10px] font-medium text-cyan-200">{appearance.title.item_name || appearance.title.name || appearance.title}</p>}
             {user.role === 'admin' ? (
-              <p className="text-[10px] text-purple-500 font-bold flex items-center gap-1 uppercase tracking-widest mt-1">
+              <p className="text-[10px] text-purple-400 font-semibold flex items-center gap-1 uppercase tracking-widest mt-1">
                 <Crown size={12} /> Admin
               </p>
             ) : user.role === 'moderator' ? (
@@ -50,31 +52,32 @@ export default function AvatarDropdown() {
             ) : (
               <p className="text-[10px] text-white/40 uppercase tracking-widest mt-1">Verified User</p>
             )}
+            </div>
           </div>
 
-          <div className="p-2">
+          <div className="p-1.5">
             <Link
               to="/profile"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-all text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/5 transition-all text-[12.5px] font-normal"
             >
-              <User size={16} />
+              <User size={15} className="shrink-0 opacity-70" />
               <span>Profile</span>
             </Link>
             <Link
               to="/watching"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/5 transition-all text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/5 transition-all text-[12.5px] font-normal"
             >
-              <Clock size={16} />
+              <Clock size={15} className="shrink-0 opacity-70" />
               <span>Continue Watching</span>
             </Link>
             <Link
               to="/watchlist"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[12.5px] font-normal"
             >
-              <Heart size={16} />
+              <Heart size={15} className="shrink-0 opacity-70" />
               <span>Bookmarks</span>
             </Link>
             
@@ -83,26 +86,26 @@ export default function AvatarDropdown() {
             <Link
               to="/community"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[12.5px] font-normal"
             >
-              <MessageSquare size={16} />
+              <MessageSquare size={15} className="shrink-0 opacity-70" />
               <span>Community</span>
             </Link>
             <Link
               to="/watch2gether"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[12.5px] font-normal"
             >
-              <Users size={16} />
+              <Users size={15} className="shrink-0 opacity-70" />
               <span>Watch Together</span>
             </Link>
             {import.meta.env.VITE_ENABLE_NSFW === 'true' && (
             <Link
               to="/nsfw"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-[#ff2a5f] hover:bg-[#ff2a5f]/10 transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-[#ff2e63] hover:bg-white/[0.06] transition-colors duration-150 text-[12.5px] font-normal"
             >
-              <Flame size={16} />
+              <Flame size={15} className="shrink-0 opacity-70" />
               <span>Hentai (18+)</span>
             </Link>
             )}
@@ -111,29 +114,22 @@ export default function AvatarDropdown() {
             <Link
               to="/settings"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-2.5 px-2.5 py-[7px] rounded-[10px] text-white/60 hover:text-white hover:bg-white/[0.04] transition-colors duration-150 text-[12.5px] font-normal"
             >
-              <SettingsIcon size={16} />
-              <div className="flex items-center gap-2">
-                <span>Settings</span>
-                <img
-                  src="https://anilist.co/img/icons/icon.svg"
-                  alt="AL"
-                  className="w-3.5 h-3.5 opacity-90"
-                />
-              </div>
+              <SettingsIcon size={15} className="shrink-0 opacity-70" />
+              <span>Settings</span>
             </Link>
           </div>
 
-          <div className="p-2 border-t border-white/[0.05]">
+          <div className="border-t border-white/[0.08] p-1.5">
             <button
               onClick={() => {
                 logoutAuth();
                 setIsOpen(false);
               }}
-              className="flex items-center gap-3 w-full px-3 py-2.5 rounded-lg text-discord-400 hover:text-white hover:bg-discord-600 transition-colors duration-150 text-[13px] font-bold"
+              className="flex w-full items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[12.5px] font-medium text-[#ff8fab] transition-colors duration-150 hover:bg-white/[0.06] hover:text-white"
             >
-              <LogOut size={16} />
+              <LogOut size={15} className="shrink-0 opacity-80" />
               <span>Sign Out</span>
             </button>
           </div>

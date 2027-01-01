@@ -21,6 +21,7 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
   const [tmdbPoster, setTmdbPoster] = useState(null);
   const cardRef = useRef(null);
   const tmdbRequested = useRef(false);
+  const hoverTimeoutRef = useRef(null);
   const { getTitle } = useLanguage();
 
   useEffect(() => {
@@ -52,6 +53,8 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
     }).then(url => { if (url) setTmdbPoster(url); });
   }, [isVisible, anime?.id]);
 
+  useEffect(() => () => clearTimeout(hoverTimeoutRef.current), []);
+
   if (!anime) return null;
 
   const title = getTitle(anime.title);
@@ -63,20 +66,17 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
     ?? (typeof anime.episodes === "number" || typeof anime.episodes === "string" ? anime.episodes : null)
     ?? anime.nextAiringEpisode?.episode
     ?? null;
-  const subtitleEpisodes = anime.subCount
-    ?? anime.subEpisodes
-    ?? episodeFields.sub
-    ?? episodeFields.subbed
-    ?? totalEpisodes;
-  // AniList only exposes the total episode count for most cards. Use an
-  // explicit dub count when available and keep the visual badge populated
-  // with the total as the fallback used by the existing catalog data.
-  const dubEpisodes = anime.dubCount
-    ?? anime.dubEpisodes
-    ?? episodeFields.dub
-    ?? episodeFields.dubbed
-    ?? totalEpisodes;
-  const hasBottomBadges = Boolean(totalEpisodes || subtitleEpisodes || dubEpisodes);
+  // Only explicit sub/dub counts get CC/mic badges. Falling back to the
+  // total fabricated all three badges from one number (movie cards read
+  // "CC 1 [mic] 1 1"). Movies show no episode badges at all — the format
+  // tag already says MOVIE — and a lone total of 1 is not shown either.
+  const posCount = (v) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : null; };
+  const subtitleEpisodes = posCount(anime.subCount ?? anime.subEpisodes ?? episodeFields.sub ?? episodeFields.subbed);
+  const dubEpisodes = posCount(anime.dubCount ?? anime.dubEpisodes ?? episodeFields.dub ?? episodeFields.dubbed);
+  const totalCount = posCount(totalEpisodes);
+  const isMovie = format === "MOVIE";
+  const showTotal = !isMovie && totalCount > 1;
+  const hasBottomBadges = !isMovie && Boolean(subtitleEpisodes || dubEpisodes || showTotal);
   const episodeNumber = Number(anime.episode);
   const hasEpisode = Number.isFinite(episodeNumber) && episodeNumber > 0;
   const rawCurrentTime = Number(anime.currentTime);
@@ -100,24 +100,41 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
   const cardUrl = `${getWatchUrl(anime.id, anime.title)}${queryString ? `?${queryString}` : ""}`;
 
   // Hover Events for GlobalHoverManager
-  let hoverTimeout;
   const handlePointerEnter = (e) => {
     // Completely disable hover card on touch/mobile devices
     if (e.pointerType && e.pointerType !== 'mouse') return;
     if (window.innerWidth < 768) return; // Strict guard for mobile screens
     if (window.matchMedia('(hover: none)').matches) return; // Fallback CSS check
 
-    const rect = cardRef.current.getBoundingClientRect();
-    hoverTimeout = setTimeout(() => {
-      window.dispatchEvent(new CustomEvent('show-anime-hover', { 
-        detail: { anime, rect } 
+    clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = setTimeout(() => {
+      if (!cardRef.current) return;
+      // Fresh rect at show time: the card may have moved during the delay.
+      const rect = cardRef.current.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > window.innerHeight) return;
+      // Send the card's own normalized fields so the preview matches the
+      // badges on this card exactly (episodes total, averageScore first).
+      const cardScore = anime.averageScore ?? anime.meanScore
+        ?? (Number.isFinite(Number(anime.score)) && anime.score != null
+          ? Math.round(Number(anime.score) <= 10 ? Number(anime.score) * 10 : Number(anime.score))
+          : null);
+      window.dispatchEvent(new CustomEvent('show-anime-hover', {
+        detail: {
+          anime: {
+            ...anime,
+            episodes: totalEpisodes ?? anime.episodes,
+            averageScore: cardScore,
+            status: anime.status ?? (anime.nextAiringEpisode ? 'RELEASING' : undefined),
+          },
+          rect,
+        }
       }));
     }, 400); // 400ms delay to prevent accidental hovers
   };
 
   const handlePointerLeave = (e) => {
     if (e.pointerType && e.pointerType !== 'mouse') return;
-    clearTimeout(hoverTimeout);
+    clearTimeout(hoverTimeoutRef.current);
     window.dispatchEvent(new CustomEvent('hide-anime-hover'));
   };
 
@@ -174,21 +191,21 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
 
         {hasBottomBadges && (
           <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2 pb-1.5 pt-5 font-sans text-[10px] font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
-            {subtitleEpisodes && (
+            {!isMovie && subtitleEpisodes && (
               <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-white/90">
                 <span className="text-[9px] uppercase leading-none">cc</span>
                 {subtitleEpisodes}
               </span>
             )}
-            {dubEpisodes && (
+            {!isMovie && dubEpisodes && (
               <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-white/90">
                 <Mic size={10} strokeWidth={2.5} aria-hidden="true" />
                 {dubEpisodes}
               </span>
             )}
-            {totalEpisodes && (
+            {showTotal && (
               <span className="inline-flex items-center rounded-[3px] bg-black/70 px-1.5 py-0.5 text-white/90">
-                {totalEpisodes}
+                {totalCount}
               </span>
             )}
           </div>

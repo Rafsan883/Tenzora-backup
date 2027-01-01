@@ -13,9 +13,13 @@ export function LoadingProvider({ children }) {
   const crawlRef = useRef(null);
 
   useEffect(() => {
+    let safety;
     if (isPageLoading) {
       // Start loading
       setTimeout(() => setProgress(10), 0);
+      // Safety: a stuck loader (failed fetch, unmounted page) must not
+      // leave the progress bar hanging forever.
+      safety = setTimeout(() => setIsPageLoading(false), 8000);
       crawlRef.current = setInterval(() => {
         setProgress((prev) => {
           if (prev >= 85) {
@@ -41,6 +45,7 @@ export function LoadingProvider({ children }) {
 
     return () => {
       if (crawlRef.current) clearInterval(crawlRef.current);
+      clearTimeout(safety);
     };
   }, [isPageLoading]);
 

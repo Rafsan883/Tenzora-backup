@@ -104,12 +104,15 @@ const entries = [{ id: 9, airingAt: dayStart + 3600, episode: 3, media: { id: 42
 const schedReq = () => new Request(`https://x/api/home-sections?section=schedule&start=${dayStart}&end=${dayStart + 86400}`);
 const okSchedule = async () => ({ ok: true, json: async () => ({ data: { Page: { airingSchedules: entries, pageInfo: { total: 1 } } } }) });
 
-test('most-viewed sections fetch + 429 fallback', async () => {
+test('most-viewed sections fetch AniList only, never shared Jikan list', async () => {
   for (const n of ['most-viewed-day', 'most-viewed-week', 'most-viewed-month']) {
+    assert.equal(SECTIONS[n].jikan, null);
     assert.equal((await fetchUpstream(SECTIONS[n], okAniList)).media[0].id, 1);
+    // AniList 429 must NOT fall back to the identical Jikan top/airing
+    // list for every tab (that seeded Day=Week=Month into KV).
     let c = 0; const f = async (...a) => (++c === 1 ? fail429(...a) : okJikan(...a));
-    assert.equal((await fetchUpstream(SECTIONS[n], f)).media[0].id, 5);
-    assert.equal(await fetchUpstream(SECTIONS[n], fail429), null);
+    assert.equal(await fetchUpstream(SECTIONS[n], f), null);
+    assert.equal(c, 1, 'Jikan not even called for most-viewed');
   }
 });
 
@@ -161,12 +164,14 @@ test('schedule rejects bad window and out-of-window seed entries', async () => {
   assert.equal((await (await onRequestPost({ request: post, env })).json()).success, false);
 });
 
-test('most-viewed KV miss falls back to trending, never blank', async () => {
+test('most-viewed KV miss is a miss, never shared trending list', async () => {
   const env = { ANIKO_CACHE: kv({ 'home:v1:trending': JSON.stringify({ fetchedAt: Date.now(), media: [{ id: 1, title: { romaji: 'X' } }] }) }) };
-  const res = await onRequestGet({ request: req('most-viewed-week'), env, waitUntil: () => {} });
+  const orig = globalThis.fetch; globalThis.fetch = fail429;
+  const res = await onRequestGet({ request: req('most-viewed-week'), env, waitUntil: p => p.catch(() => {}) });
   const body = await res.json();
-  assert.equal(body.cached, 'fallback');
-  assert.equal(body.media.length, 1);
+  globalThis.fetch = orig;
+  assert.equal(body.cached, 'miss');
+  assert.equal(body.media.length, 0);
   assert.ok(!('season' in SECTIONS['most-viewed-week'].variables()));
   assert.ok(SECTIONS['most-viewed-month'].variables().startDate_greater > 20000000);
   // Week must be trending, never score-sorted (Hunter x Hunter #1 bug).
@@ -180,7 +185,8 @@ test('most-viewed tabs stay distinct: stale KV served, Jikan never seeded, no pl
   const api = await readFile(new URL('../src/services/api.js', import.meta.url), 'utf8');
   const mv = api.slice(api.indexOf('export async function getMostViewedAnime'));
   assert.ok(!mv.includes('seedHomeSection(kvName, jikanRes)'), 'shared Jikan list must not poison per-tab KV');
-  assert.ok(mv.includes("if (s?.media?.length)"), 'stale distinct KV list served instantly');
+  assert.ok(mv.includes("s.cached !== 'fallback'"), 'stale distinct KV served, shared trending fallback rejected');
+  assert.ok(mv.includes('bypopularity') && mv.includes('favorite'), 'Jikan last-resort filter distinct per tab');
   const three = await readFile(new URL('../src/components/home/ThreeColumnSection.jsx', import.meta.url), 'utf8');
   assert.ok(!three.includes('placeholderData'), 'previous tab list must not stay on screen');
   assert.ok(three.includes('queryKey: ["mostViewed", activeTab]'));
@@ -210,4 +216,11 @@ test('rolling schedule: new far date derives from previous week, KV-cached, real
   assert.ok(parseScheduleParams(new URL(`https://x/?start=${s30}&end=${s30 + 86400}`)));
   const s40 = Math.floor(Date.now() / 1000) + 40 * 86400;
   assert.equal(parseScheduleParams(new URL(`https://x/?start=${s40}&end=${s40 + 86400}`)), null);
+});
+
+test('cleanMedia/cleanSchedule dedupe by id', async () => {
+  const { cleanMedia, cleanSchedule } = await import('../functions/api/home-sections.js');
+  assert.deepEqual(cleanMedia([{ id: 1 }, { id: 1 }, { id: 2 }]).map(a => a.id), [1, 2]);
+  const e = { id: 1, airingAt: 100, episode: 3, media: { id: 7 } };
+  assert.equal(cleanSchedule([e, { ...e, id: 2 }, { ...e, id: 3, episode: 4 }]).length, 2);
 });

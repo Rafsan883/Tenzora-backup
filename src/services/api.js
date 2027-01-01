@@ -111,10 +111,16 @@ const cache = {
 // Helper to filter out adult and Rx (Hentai) rated anime from media lists
 function cleanMediaList(media, allowAdult = false) {
   if (!media || !Array.isArray(media)) return [];
-  if (allowAdult) return media; // Return all if adult is explicitly requested
-  
-  return media.filter(anime => {
+  // Dedupe by id (first wins) so merged/KV rows never show repeats.
+  const seen = new Set();
+  const deduped = media.filter(anime => {
     if (!anime) return false;
+    if (anime.id != null) { if (seen.has(anime.id)) return false; seen.add(anime.id); }
+    return true;
+  });
+  if (allowAdult) return deduped;
+
+  return deduped.filter(anime => {
     const isAdult = anime.isAdult === true;
     const isRxRating = typeof anime.rating === 'string' && anime.rating.includes("Rx");
     const isRxAgeRating = typeof anime.ageRating === 'string' && anime.ageRating.includes("Rx");
@@ -403,16 +409,36 @@ function formatSearchQuery(q) {
     .replace(/\btensura\b/gi, "tensei shitara slime");
 }
 
+
+// Public KV cache (/api/cached Pages Function, client-seeded like
+// home-sections): browse/search/details/genres served from KV for everyone
+// after the first visitor seeds them. Any failure => existing live path.
+async function fetchPublicCache(kind, key, signal) {
+  try {
+    const res = await axios.get(`/api/cached?kind=${kind}&key=${encodeURIComponent(key)}`, { timeout: 2500, signal });
+    return res.data?.success ? res.data.data : null;
+  } catch { return null; }
+}
+function seedPublicCache(kind, key, data) {
+  if (!data) return;
+  axios.post(`/api/cached?kind=${kind}&key=${encodeURIComponent(key)}`, { data }, { timeout: 8000 }).catch(() => {});
+}
+
 export async function searchAnime(query, filters = {}) {
   if (!query && Object.keys(filters).length === 0) return [];
   try {
     const formattedQuery = formatSearchQuery(query);
+    const searchKey = formattedQuery ? formattedQuery.toLowerCase() : '';
+    if (searchKey && Object.keys(filters).length === 0) {
+      const kvHit = await fetchPublicCache('search', searchKey);
+      if (Array.isArray(kvHit) && kvHit.length) return kvHit;
+    }
 
     try {
       const path = buildAnimeProxyPath("/api/anime/search", { q: formattedQuery });
       const response = await smartRequest("get", path, { timeout: 12000 });
       const normalized = normalizeBrowseResponse(response.data);
-      if (normalized) return normalized.media;
+      if (normalized) { if (searchKey) seedPublicCache('search', searchKey, normalized.media); return normalized.media; }
     } catch (err) {
       console.warn("[Search] Backend proxy failed, trying provider fallback...", err.message);
     }
@@ -445,6 +471,7 @@ export async function searchAnime(query, filters = {}) {
           console.warn("[Search] Smart Search augmentation failed:", e.message);
         }
       }
+      if (searchKey) seedPublicCache('search', searchKey, resultMedia);
       return resultMedia;
     }
 
@@ -462,13 +489,17 @@ export async function searchAnime(query, filters = {}) {
 }
 
 export async function getGenres() {
+  const kvHit = await fetchPublicCache('genres', 'all');
+  if (Array.isArray(kvHit) && kvHit.length) return kvHit;
   const query = `{ GenreCollection }`;
   try {
     const { data } = await smartRequest("post", "/api/anilist/proxy", {
       data: { query },
       headers: { "Content-Type": "application/json" },
     });
-    return data.data?.GenreCollection || [];
+    const genres = data.data?.GenreCollection || [];
+    if (genres.length) seedPublicCache('genres', 'all', genres);
+    return genres;
   } catch (err) {
     console.error("Error fetching genres:", err);
     return [];
@@ -513,6 +544,11 @@ export async function getBrowseAnime(variables, signal) {
   const varKey = JSON.stringify(requestVariables);
   const cachedData = cache.get(`browse_v2_${varKey}`);
   if (cachedData) return cachedData;
+  const browseCacheable = !requestVariables.search && (requestVariables.page || 1) <= 2;
+  if (browseCacheable) {
+    const kvHit = await fetchPublicCache('browse', varKey, signal);
+    if (kvHit?.media?.length) { cache.set(`browse_v2_${varKey}`, kvHit, CACHE_TTL.BROWSE); return kvHit; }
+  }
 
   // Browse, search, and homepage View All links all use this provider-backed
   // endpoint. Mongo is deliberately not part of this list-fetching path.
@@ -526,6 +562,7 @@ export async function getBrowseAnime(variables, signal) {
         media: cleanMediaList(normalized.media, Boolean(requestVariables.isAdult || requestVariables.search)),
       };
       cache.set(`browse_v2_${varKey}`, result, CACHE_TTL.BROWSE);
+      if (browseCacheable) seedPublicCache('browse', varKey, result);
       return result;
     }
   } catch (err) {
@@ -811,11 +848,34 @@ function seedHomeSection(name, res) {
   axios.post(`/api/home-sections?section=${name}`, { media: res.media, pageInfo: res.pageInfo }, { timeout: 8000 }).catch(() => {});
 }
 
+// One batched KV request serves every home row (was 9 separate calls).
+let homeBatchPromise = null;
+function fetchHomeBatch() {
+  if (!homeBatchPromise) {
+    homeBatchPromise = axios.get('/api/home-sections?sections=trending,popular,new,completed,upcoming,top-movies,most-viewed-day,most-viewed-week,most-viewed-month', { timeout: 6000 })
+      .then(res => res.data?.sections || null)
+      .catch(() => null);
+    // Allow a later retry if the batch failed entirely.
+    homeBatchPromise.then(sections => { if (!sections) homeBatchPromise = null; });
+  }
+  return homeBatchPromise;
+}
+
 async function fetchHomeSection(name, signal) {
-  try {
-    const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 3000, signal });
-    if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length }, cached: res.data.cached };
-  } catch { /* fall through to direct fetch */ }
+  const batch = await fetchHomeBatch();
+  const hit = batch?.[name];
+  if (hit?.media?.length) return { media: cleanMediaList(hit.media), pageInfo: hit.pageInfo || { total: hit.media.length }, cached: hit.cached };
+  // Batch answered from the same KV: a miss there is a real miss, so do
+  // not re-ask the single-section endpoint twice before falling through.
+  if (batch && name in batch) return null;
+  // KV stale cache is the fast path; give it room + one retry before
+  // falling through to slow browser-direct AniList (blank/failed rows).
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 6000, signal });
+      if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length }, cached: res.data.cached };
+    } catch { /* retry once, then fall through to direct fetch */ }
+  }
   return null;
 }
 
@@ -872,6 +932,14 @@ export async function getTopMovies(page = 1) {
     }
   } catch (error) {
     console.error("Failed to fetch top movies from AniList:", error);
+  }
+  // Jikan fallback like every other home row — Top Movies was the only
+  // section with none, so an AniList/KV miss showed 'Failed to load'.
+  const jikanRes = await fetchFromJikan("/top/anime", { page, type: "movie", limit: 10 });
+  if (jikanRes?.media?.length > 0) {
+    cache.set(cacheKey, jikanRes, CACHE_TTL.TRENDING);
+    seedHomeSection("top-movies", jikanRes);
+    return jikanRes;
   }
   return null;
 }
@@ -1041,7 +1109,9 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
   const kvName = `most-viewed-${String(timeframe).toLowerCase()}`;
   if (page === 1) {
     const s = await fetchHomeSection(kvName, signal);
-    if (s?.media?.length) {
+    // 'fallback' = old server's shared trending list; never show it as a
+    // per-tab Most Viewed list (Day/Week/Month looked identical).
+    if (s?.media?.length && s.cached !== 'fallback') {
       // Distinct KV list per tab: serve it instantly even when stale.
       // Refresh in background only; never block tab switching on AniList,
       // and never let a shared Jikan fallback make all tabs identical.
@@ -1058,11 +1128,11 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
     if (page === 1) seedHomeSection(kvName, anilistRes);
     return anilistRes;
   }
-  // No KV and AniList down: Jikan as last resort, but do NOT seed it —
-  // it is identical for Day/Week/Month and would poison the KV keys.
-  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "airing", limit: 24 }, signal);
-  if (jikanRes?.media?.length) return jikanRes;
-  if (page === 1) { const fb = await fetchHomeSection("trending", signal); if (fb) return fb; }
+  // No KV and AniList down: Jikan as last resort with a DISTINCT filter
+  // per tab (same filter made all tabs identical), and do NOT seed it —
+  // it would poison the per-tab KV keys. No trending fallback either.
+  const jikanFilter = timeframe === "Day" ? "airing" : timeframe === "Week" ? "bypopularity" : "favorite";
+  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: jikanFilter, limit: 24 }, signal);
   return jikanRes;
 }
 
@@ -1183,6 +1253,8 @@ export async function getAnimeDetails(id, isMal = false) {
   const cachedData = cache.get(cacheKey);
   if (cachedData) return cachedData;
 
+  const kvHit = await fetchPublicCache('details', `${id}_${isMal}`);
+  if (kvHit && typeof kvHit === 'object' && kvHit.id) { cache.set(cacheKey, kvHit, CACHE_TTL.DETAILS); return kvHit; }
   const detailTTL = media => media?._metadataSource === 'anizip' ? 5 * 60 * 1000 : CACHE_TTL.DETAILS;
   // Delegate to the custom multi-source adapter
   const result = await adapterGetAnimeDetails(id, isMal, {
@@ -1193,6 +1265,7 @@ export async function getAnimeDetails(id, isMal = false) {
 
   if (result) {
     cache.set(cacheKey, result, detailTTL(result));
+    if (result._metadataSource !== 'anizip') seedPublicCache('details', `${id}_${isMal}`, result);
   }
   return result;
 }
