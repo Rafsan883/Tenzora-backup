@@ -133,20 +133,27 @@
 .tzl .sugg-empty .sugg-all{text-align:center}
 @media(max-width:640px){.tzl .sugg-item img{width:30px;height:42px}.tzl .sugg-meta b{font-size:13px}}
 
-/* Random popular-anime masked scenes: crossfade + slow video-like pan/zoom */
-.tzl .masked.scene-front{opacity:1;animation:sceneIn 4s ease-in-out both}
-@keyframes sceneIn{0%{opacity:0;background-size:118%;background-position:50% 18%}18%{opacity:1}100%{opacity:1;background-size:104%;background-position:50% 46%}}
+/* Masked TENZORA motion: same-text layers only, continuous pan + crossfade */
+.tzl .masked.base{animation:scenePan 4s linear both}
+.tzl .masked.scene-front{opacity:0;animation:sceneFront 4s linear both}
+@keyframes scenePan{0%{background-size:170% auto;background-position:50% 12%}100%{background-size:170% auto;background-position:50% 88%}}
+@keyframes sceneFront{0%{opacity:0;background-size:170% auto;background-position:50% 88%}22%{opacity:1}100%{opacity:1;background-size:170% auto;background-position:50% 12%}}
 .tzl .logo .word{animation:none;transition:background-image .4s}
 .tzl .scene-name{position:absolute;left:50%;transform:translateX(-50%);bottom:-6px;font-size:10px;letter-spacing:.34em;text-transform:uppercase;color:rgba(255,255,255,.42);white-space:nowrap}
-@media(prefers-reduced-motion:reduce){.tzl .masked.scene-front{animation:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.tzl .masked.base,.tzl .masked.scene-front{animation:none}.tzl .masked.scene-front{opacity:1}}
 
-/* Real trailer video inside TENZORA letters (SVG text mask over YouTube) */
-.tzl .masked-video{position:absolute;inset:0;overflow:hidden;pointer-events:none;
- -webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 150'%3E%3Ctext x='360' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='132' font-weight='800' letter-spacing='-2'%3ETENZORA%3C/text%3E%3C/svg%3E");
- mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 720 150'%3E%3Ctext x='360' y='118' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-size='132' font-weight='800' letter-spacing='-2'%3ETENZORA%3C/text%3E%3C/svg%3E");
- -webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
- filter:brightness(1.25) saturate(1.35) contrast(1.05);opacity:0;transition:opacity .8s ease}
-.tzl .masked-video.live{opacity:1}.tzl .masked-video iframe{position:absolute;left:50%;top:50%;width:104%;height:320%;transform:translate(-50%,-50%);border:0;pointer-events:none}
-.tzl .masked.stroke{position:absolute;inset:0;background:none;color:transparent;-webkit-text-stroke:1px rgba(255,255,255,.35);pointer-events:none}
-@keyframes videoIn{from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.tzl .masked-video{display:none}}
+/* Lower cards: same thin style as 01-04 category cards */
+.tzl .feat,.tzl .stat{border-radius:15px;padding:20px;min-height:0;background:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+.tzl .feat .icon{width:34px;height:34px;border-radius:9px;font-size:15px;margin:14px 0 18px}
+.tzl .feat h3{font-size:16px;font-weight:650;margin:0 0 6px}
+.tzl .feat p{font-size:12.5px;line-height:1.5}
+.tzl .feat .num{font-size:10.5px;letter-spacing:.16em}
+.tzl .stat b{font-size:24px;font-weight:700}
+.tzl .stat span{font-size:10.5px}
+.tzl .closing{padding:40px 24px;border-radius:18px}
+@media(max-width:640px){
+.tzl .feat,.tzl .stat{padding:16px;border-radius:14px;text-align:center}
+.tzl .feat .icon{margin:10px auto 12px;width:30px;height:30px;font-size:13px}
+.tzl .feat h3{font-size:14.5px}.tzl .feat p{font-size:11.5px}
+.tzl .stat b{font-size:19px}.tzl .closing{padding:30px 18px}
+}

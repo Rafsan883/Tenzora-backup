@@ -16,11 +16,10 @@ const posterOf = (a) => a?.coverImage?.medium || a?.coverImage?.large || a?.cove
 // and any future domain behave identically.
 const TITLES = ["One Piece", "Naruto", "Attack on Titan", "Demon Slayer", "Jujutsu Kaisen", "Bleach", "Dragon Ball Z", "Hunter x Hunter", "Fullmetal Alchemist", "Solo Leveling", "Frieren", "Death Note", "Vinland Saga", "Chainsaw Man", "Re:Zero", "Steins;Gate", "Code Geass", "Cowboy Bebop", "Evangelion", "Fairy Tail"];
 const POPULAR = ["Frieren", "Solo Leveling", "One Piece", "Jujutsu Kaisen", "Chainsaw Man"];
-// Masked TENZORA: a real official trailer (YouTube, muted autoplay) plays
-// INSIDE the letters, clipped by an SVG text mask — like SenpaiFlix.
-// Order is shuffled on every open, so each visit starts with a different
-// popular anime, then cycles to the next trailer. AniList banner art is
-// the poster shown until the video starts / if YouTube is blocked.
+// Masked TENZORA: popular-anime banner art moves INSIDE the letters via
+// background-clip:text on the exact same text element metrics (no iframe,
+// no SVG mask overlay — those misaligned and showed black bars/play icon).
+// Order shuffled each open; crossfade + continuous pan every 4s.
 const SCENES = [
   ["One Piece", "bg9qC7wT6QA", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/21-wf37VakJmZqs.jpg"],
   ["Jujutsu Kaisen", "p8uEJBTwXoc", "https://s4.anilist.co/file/anilistcdn/media/anime/banner/113415-jQBSkxWAAk83.jpg"],
@@ -67,8 +66,6 @@ export default function Landing() {
   const [sceneOrder] = useState(() => [...SCENES].sort(() => Math.random() - 0.5));
   const [sceneIdx, setSceneIdx] = useState(0);
   const [sceneOk, setSceneOk] = useState({});
-  const [videoLive, setVideoLive] = useState(false);
-  const ytHostRef = useRef(null);
   useEffect(() => {
     sceneOrder.forEach(([, , url]) => {
       const img = new Image();
@@ -76,48 +73,11 @@ export default function Landing() {
       img.src = url;
     });
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setSceneIdx((i) => i + 1), 14000);
+    const t = setInterval(() => setSceneIdx((i) => i + 1), 4000);
     return () => clearInterval(t);
   }, [sceneOrder]);
   const scene = sceneOrder[sceneIdx % sceneOrder.length];
   const sceneUrl = (s, i) => (sceneOk[s[2]] ? s[2] : FALLBACK_SCENES[i % FALLBACK_SCENES.length]);
-  const reducedMotion = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-  // YouTube iframe stays INVISIBLE until the API reports PLAYING, so an
-  // unavailable / embed-blocked / autoplay-blocked trailer can never show
-  // its play icon or "Video unavailable" inside the letters — the animated
-  // banner underneath is what shows instead. On error, skip to next scene.
-  useEffect(() => {
-    if (reducedMotion) return;
-    setVideoLive(false);
-    let player = null; let dead = false;
-    const mount = () => {
-      if (dead || !ytHostRef.current || !window.YT?.Player) return;
-      ytHostRef.current.innerHTML = "";
-      const el = document.createElement("div");
-      ytHostRef.current.appendChild(el);
-      player = new window.YT.Player(el, {
-        videoId: sceneOrder[sceneIdx % sceneOrder.length][1],
-        host: "https://www.youtube-nocookie.com",
-        playerVars: { autoplay: 1, mute: 1, controls: 0, loop: 1, playlist: sceneOrder[sceneIdx % sceneOrder.length][1], playsinline: 1, rel: 0, modestbranding: 1, iv_load_policy: 3, disablekb: 1, start: 4, fs: 0 },
-        events: {
-          onReady: (e) => { try { e.target.mute(); e.target.playVideo(); } catch { /* banner shows */ } },
-          onStateChange: (e) => { if (e.data === window.YT.PlayerState.PLAYING) setVideoLive(true); },
-          onError: () => { if (!dead) setSceneIdx((i) => i + 1); },
-        },
-      });
-    };
-    if (window.YT?.Player) mount();
-    else {
-      const prev = window.onYouTubeIframeAPIReady;
-      window.onYouTubeIframeAPIReady = () => { prev?.(); mount(); };
-      if (!document.querySelector('script[src*="youtube.com/iframe_api"]')) {
-        const sc = document.createElement("script");
-        sc.src = "https://www.youtube.com/iframe_api";
-        document.head.appendChild(sc);
-      }
-    }
-    return () => { dead = true; try { player?.destroy(); } catch { /* noop */ } };
-  }, [sceneIdx, sceneOrder, reducedMotion]);
 
   const items = useMemo(() => {
     const q = palQuery.trim().toLowerCase();
@@ -227,13 +187,10 @@ export default function Landing() {
       <main className="tzl-main">
         <span className="pill"><i />ALL IN ONE · SUB &amp; DUB · WATCH TOGETHER</span>
         <div className="masked-wrap" aria-label="TENZORA">
-          <div className="masked base" style={{ backgroundImage: `url(${sceneUrl(scene, sceneIdx)})` }}>TENZORA</div>
+          <div className="masked base" aria-hidden="true"
+            style={{ backgroundImage: `url(${sceneUrl(sceneOrder[(sceneIdx + sceneOrder.length - 1) % sceneOrder.length], sceneIdx - 1)})` }}>TENZORA</div>
           <div key={`front-${sceneIdx}`} className="masked layer scene-front" aria-hidden="true"
             style={{ backgroundImage: `url(${sceneUrl(scene, sceneIdx)})` }}>TENZORA</div>
-          {!reducedMotion && (
-            <div className={`masked-video${videoLive ? " live" : ""}`} aria-hidden="true" ref={ytHostRef} />
-          )}
-          <div className="masked stroke" aria-hidden="true">TENZORA</div>
           <div className="scene-name" aria-hidden="true">{scene[0]}</div>
         </div>
         <h1 className="tzl-h1">Watch anime without distractions.</h1>
