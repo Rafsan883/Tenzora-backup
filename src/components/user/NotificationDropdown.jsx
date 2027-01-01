@@ -127,7 +127,7 @@ export default function NotificationDropdown({ isOpen, onClose }) {
                       />
                     </div>
                     {notif.episode && (
-                      <div className="absolute -bottom-1.5 -right-1.5 bg-[#e50914] text-white text-[9px] font-medium px-1.5 py-0.5 rounded-sm shadow-md">
+                      <div className="absolute -bottom-1.5 -right-1.5 bg-[#ff2e63] text-white text-[9px] font-medium px-1.5 py-0.5 rounded-sm shadow-md">
                         {notif.episode}
                       </div>
                     )}
@@ -154,7 +154,7 @@ export default function NotificationDropdown({ isOpen, onClose }) {
                       {title}
                     </p>
                     {!notif.isRead && (
-                      <div className="w-2 h-2 rounded-full bg-[#e50914] shrink-0 mt-2" />
+                      <div className="w-2 h-2 rounded-full bg-[#ff2e63] shrink-0 mt-2" />
                     )}
                   </div>
                   <p className="text-xs text-[#777] line-clamp-2 mt-1 leading-relaxed">{message}</p>

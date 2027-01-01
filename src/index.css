@@ -1,28 +1,245 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
 @import "tailwindcss";
+
+/* ============================================================
+   TenZora global theme — matches the landing page (src/pages/Landing.css)
+   near-black #050505 + faint grid, glass rgba(255,255,255,.03-.05),
+   1px borders #26262b, white primary buttons / black text,
+   pink #ff2e63 + indigo #5865F2 accents, thin/medium Inter text,
+   small mono uppercase eyebrows. Layout/logic untouched.
+   ============================================================ */
+
+@theme {
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* legacy class used across the app (was undefined -> inherited) */
+  --font-senpai: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* thin / medium type like the landing (was extra-bold everywhere) */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  --color-bg: #050505;
+  --color-background: #050505;
+  --color-surface: #101013;
+  --color-surface-hover: #17171c;
+  --color-surfaceHover: #17171c;
+  --color-border: #26262b;
+  --color-primary: #ff2e63;
+  --color-accent: #8b9bff;
+  --color-accent-b: #ff2e63;
+  --color-text-main: #f4f4f5;
+  --color-text-muted: #a1a1aa;
+  --color-textMuted: #a1a1aa;
+
+  /* indigo scale (landing --indigo #5865F2 / --indigo2 #8b9bff) */
+  --color-discord-100: #e0e7ff;
+  --color-discord-200: #c7d2fe;
+  --color-discord-300: #a5b4fc;
+  --color-discord-400: #8b9bff;
+  --color-discord-500: #5865f2;
+  --color-discord-600: #4752c4;
+  --color-discord-700: #3c45a5;
+  --color-discord-800: #2f3685;
+  --color-discord-900: #232766;
+  --color-discord-950: #16193f;
+
+  /* Palette harmonisation: every clashing Tailwind palette is remapped
+     onto the two landing accents, so existing utility classes
+     (bg-yellow-500, text-purple-400, border-cyan-300, ...) recolour
+     site-wide with no component edits. Opacity variants keep working
+     (Tailwind v4 color-mix). */
+
+  /* yellow / amber / orange -> landing pink */
+  --color-yellow-100: #ffe4ec; --color-yellow-200: #ffd1de; --color-yellow-300: #ff8fab;
+  --color-yellow-400: #ff5c85; --color-yellow-500: #ff2e63; --color-yellow-600: #e01e52;
+  --color-yellow-700: #b81543; --color-yellow-800: #8f1036; --color-yellow-900: #3d0a1a;
+  --color-yellow-950: #2a0612;
+  --color-amber-100: #ffe4ec; --color-amber-200: #ffd1de; --color-amber-300: #ff8fab;
+  --color-amber-400: #ff5c85; --color-amber-500: #ff2e63; --color-amber-600: #e01e52;
+  --color-amber-700: #b81543; --color-amber-800: #8f1036; --color-amber-900: #3d0a1a;
+  --color-amber-950: #2a0612;
+  --color-orange-100: #ffe4ec; --color-orange-200: #ffd1de; --color-orange-300: #ff8fab;
+  --color-orange-400: #ff5c85; --color-orange-500: #ff2e63; --color-orange-600: #e01e52;
+  --color-orange-700: #b81543; --color-orange-800: #8f1036; --color-orange-900: #3d0a1a;
+  --color-orange-950: #2a0612;
+
+  /* red / rose / pink -> landing pink-red (errors/live stay red-family) */
+  --color-red-100: #ffe4ec; --color-red-200: #ffd1de; --color-red-300: #ff8fab;
+  --color-red-400: #ff5c85; --color-red-500: #ff2e63; --color-red-600: #e01e52;
+  --color-red-700: #b81543; --color-red-800: #8f1036; --color-red-900: #3d0a1a;
+  --color-red-950: #2a0612;
+  --color-rose-100: #ffe4ec; --color-rose-200: #ffd1de; --color-rose-300: #ff8fab;
+  --color-rose-400: #ff5c85; --color-rose-500: #ff2e63; --color-rose-600: #e01e52;
+  --color-rose-700: #b81543; --color-rose-800: #8f1036; --color-rose-900: #3d0a1a;
+  --color-rose-950: #2a0612;
+  --color-pink-100: #ffe4ec; --color-pink-200: #ffd1de; --color-pink-300: #ff8fab;
+  --color-pink-400: #ff5c85; --color-pink-500: #ff2e63; --color-pink-600: #e01e52;
+  --color-pink-700: #b81543; --color-pink-800: #8f1036; --color-pink-900: #3d0a1a;
+  --color-pink-950: #2a0612;
+
+  /* purple / violet / fuchsia / blue / sky / cyan -> landing indigo */
+  --color-purple-100: #e0e7ff; --color-purple-200: #c7d2fe; --color-purple-300: #a5b4fc;
+  --color-purple-400: #8b9bff; --color-purple-500: #5865f2; --color-purple-600: #4752c4;
+  --color-purple-700: #3c45a5; --color-purple-800: #2f3685; --color-purple-900: #232766;
+  --color-purple-950: #16193f;
+  --color-violet-100: #e0e7ff; --color-violet-200: #c7d2fe; --color-violet-300: #a5b4fc;
+  --color-violet-400: #8b9bff; --color-violet-500: #5865f2; --color-violet-600: #4752c4;
+  --color-violet-700: #3c45a5; --color-violet-800: #2f3685; --color-violet-900: #232766;
+  --color-violet-950: #16193f;
+  --color-fuchsia-100: #e0e7ff; --color-fuchsia-200: #c7d2fe; --color-fuchsia-300: #a5b4fc;
+  --color-fuchsia-400: #8b9bff; --color-fuchsia-500: #5865f2; --color-fuchsia-600: #4752c4;
+  --color-fuchsia-700: #3c45a5; --color-fuchsia-800: #2f3685; --color-fuchsia-900: #232766;
+  --color-fuchsia-950: #16193f;
+  --color-blue-100: #e0e7ff; --color-blue-200: #c7d2fe; --color-blue-300: #a5b4fc;
+  --color-blue-400: #8b9bff; --color-blue-500: #5865f2; --color-blue-600: #4752c4;
+  --color-blue-700: #3c45a5; --color-blue-800: #2f3685; --color-blue-900: #232766;
+  --color-blue-950: #16193f;
+  --color-sky-100: #e0e7ff; --color-sky-200: #c7d2fe; --color-sky-300: #a5b4fc;
+  --color-sky-400: #8b9bff; --color-sky-500: #5865f2; --color-sky-600: #4752c4;
+  --color-sky-700: #3c45a5; --color-sky-800: #2f3685; --color-sky-900: #232766;
+  --color-sky-950: #16193f;
+  --color-cyan-100: #e0e7ff; --color-cyan-200: #c7d2fe; --color-cyan-300: #a5b4fc;
+  --color-cyan-400: #8b9bff; --color-cyan-500: #5865f2; --color-cyan-600: #4752c4;
+  --color-cyan-700: #3c45a5; --color-cyan-800: #2f3685; --color-cyan-900: #232766;
+  --color-cyan-950: #16193f;
+  --color-indigo-100: #e0e7ff; --color-indigo-200: #c7d2fe; --color-indigo-300: #a5b4fc;
+  --color-indigo-400: #8b9bff; --color-indigo-500: #5865f2; --color-indigo-600: #4752c4;
+  --color-indigo-700: #3c45a5; --color-indigo-800: #2f3685; --color-indigo-900: #232766;
+  --color-indigo-950: #16193f;
+
+  /* greens keep their meaning (online / success), tuned to landing dot */
+  --color-emerald-300: #86efac; --color-emerald-400: #4ade80; --color-emerald-500: #22c55e;
+  --color-emerald-600: #16a34a; --color-emerald-900: #14532d; --color-emerald-950: #052e16;
+  --color-green-100: #dcfce7; --color-green-300: #86efac; --color-green-400: #4ade80;
+  --color-green-500: #22c55e; --color-green-600: #16a34a; --color-green-800: #166534;
+  --color-green-900: #14532d; --color-green-950: #052e16;
+  --color-lime-300: #86efac; --color-lime-400: #4ade80; --color-lime-500: #22c55e;
+
+  /* neutrals -> landing zinc scale */
+  --color-gray-100: #f4f4f5; --color-gray-200: #e4e4e7; --color-gray-300: #d4d4d8;
+  --color-gray-400: #a1a1aa; --color-gray-500: #71717a; --color-gray-600: #52525b;
+  --color-gray-700: #3f3f46; --color-gray-800: #27272a; --color-gray-900: #18181b;
+  --color-gray-950: #0a0a0c;
+  --color-zinc-100: #f4f4f5; --color-zinc-200: #e4e4e7; --color-zinc-300: #d4d4d8;
+  --color-zinc-400: #a1a1aa; --color-zinc-500: #71717a; --color-zinc-600: #52525b;
+  --color-zinc-700: #3f3f46; --color-zinc-800: #27272a; --color-zinc-900: #18181b;
+  --color-zinc-950: #0a0a0c;
+  --color-neutral-100: #f4f4f5; --color-neutral-200: #e4e4e7; --color-neutral-300: #d4d4d8;
+  --color-neutral-400: #a1a1aa; --color-neutral-500: #71717a; --color-neutral-600: #52525b;
+  --color-neutral-700: #3f3f46; --color-neutral-800: #27272a; --color-neutral-900: #18181b;
+  --color-neutral-950: #0a0a0c;
+  --color-stone-100: #f4f4f5; --color-stone-200: #e4e4e7; --color-stone-300: #d4d4d8;
+  --color-stone-400: #a1a1aa; --color-stone-500: #71717a; --color-stone-600: #52525b;
+  --color-stone-700: #3f3f46; --color-stone-800: #27272a; --color-stone-900: #18181b;
+  --color-stone-950: #0a0a0c;
+}
+
+@layer base {
+  /* default 1px border colour = landing border (utilities still win) */
+  *, ::before, ::after {
+    border-color: #26262b;
+  }
+}
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
+  scrollbar-width: thin;
+  scrollbar-color: #26262b transparent;
+  color-scheme: dark;
 }
 
-@theme {
-  --color-bg: #09090b;
-  --color-surface: #121214;
-  --color-surface-hover: #18181b;
-  --color-border: #27272a;
-  --color-primary: #eab308;
-  --color-accent: #10b981;
-  --color-text-main: #f4f4f5;
-  --color-text-muted: #a1a1aa;
-  
-  --color-discord-400: var(--discord-400, #5865F2);
-  --color-discord-500: var(--discord-500, #5865F2);
-  --color-discord-600: var(--discord-600, #5865F2);
-  --color-discord-700: var(--discord-700, #5865F2);
-  --color-discord-800: var(--discord-800, #5865F2);
-  --color-discord-900: var(--discord-900, #5865F2);
+body {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  letter-spacing: -0.011em;
+  color: var(--color-text-main);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  margin: 0;
+  padding: 0;
+  overflow-x: clip;
+  /* landing backdrop: indigo glow + faint 72px grid, fading down the page */
+  background-color: #050505;
+  background-image:
+    linear-gradient(to bottom, transparent 0, rgba(5, 5, 5, 0.55) 55vh, #050505 95vh),
+    radial-gradient(ellipse 950px 580px at 50% -320px, rgba(88, 101, 242, 0.30), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 100% 100vh, 100% 100vh, 72px 72px, 72px 72px;
+  background-repeat: no-repeat, no-repeat, repeat, repeat;
+  background-attachment: fixed, fixed, fixed, fixed;
 }
 
+::selection {
+  background: rgba(255, 46, 99, 0.85);
+  color: #fff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+h1, h2, h3, h4 {
+  letter-spacing: -0.02em;
+}
+
+/* small mono uppercase eyebrows (small text only — headings/logo stay Inter) */
+[class~="uppercase"][class*="tracking-"]:is(
+  [class~="text-[8px]"], [class~="text-[9px]"], [class~="text-[10px]"],
+  [class~="text-[11px]"], [class~="text-xs"]
+):not(.tzl *) {
+  font-family: var(--font-mono);
+  letter-spacing: 0.16em;
+}
+
+/* page roots: let the landing grid/glow show through instead of each
+   page painting its own opaque near-black (colour only, no layout) */
+[class~="min-h-screen"][class*="bg-[#"]:not(.tzl) {
+  background-color: transparent;
+}
+[class~="min-h-screen"].bg-bg,
+[class~="min-h-screen"].bg-background {
+  background-color: transparent;
+}
+
+/* unify blue-tinted hardcoded surfaces onto the neutral landing scale,
+   preserving each surface's lightness/elevation */
+[class*="bg-[#1c1c24]"]:not([class*="bg-[#1c1c24]/"]) { background-color: #17171b; }
+[class*="bg-[#1a1d24]"]:not([class*="bg-[#1a1d24]/"]) { background-color: #16161a; }
+[class*="bg-[#1a1c23]"]:not([class*="bg-[#1a1c23]/"]) { background-color: #17171b; }
+[class*="bg-[#161923]"]:not([class*="bg-[#161923]/"]) { background-color: #141418; }
+[class*="bg-[#12151c]"]:not([class*="bg-[#12151c]/"]) { background-color: #111114; }
+[class*="bg-[#12151C]"]:not([class*="bg-[#12151C]/"]) { background-color: #111114; }
+[class*="bg-[#12141c]"]:not([class*="bg-[#12141c]/"]) { background-color: #111114; }
+[class*="bg-[#121418]"]:not([class*="bg-[#121418]/"]) { background-color: #111114; }
+[class*="bg-[#101117]"]:not([class*="bg-[#101117]/"]) { background-color: #101013; }
+[class*="bg-[#1c1e2a]"]:not([class*="bg-[#1c1e2a]/"]) { background-color: #17171c; }
+[class*="bg-[#0b0d12]"]:not([class*="bg-[#0b0d12]/"]) { background-color: #0a0a0c; }
+[class*="bg-[#090a0e]"]:not([class*="bg-[#090a0e]/"]) { background-color: #08080a; }
+[class*="bg-[#050609]"]:not([class*="bg-[#050609]/"]) { background-color: #050505; }
+[class*="border-[#2a2a35]"] { border-color: #26262b; }
+[class*="from-[#101018]"] { --tw-gradient-from: #101013; }
+[class*="to-[#0B0B0E]"] { --tw-gradient-to: #0a0a0c; }
+
+/* form focus = landing search focus (pink ring) */
+input:not(.tzl input):focus,
+textarea:not(.tzl textarea):focus,
+select:not(.tzl select):focus {
+  border-color: rgba(255, 46, 99, 0.55);
+  box-shadow: 0 0 0 3px rgba(255, 46, 99, 0.14);
+}
+input::placeholder, textarea::placeholder {
+  color: #71717a;
+}
+:focus-visible {
+  outline: 2px solid rgba(255, 46, 99, 0.7);
+  outline-offset: 2px;
+}
+
+/* spoiler reveal (existing behaviour, landing colours) */
 .reveal-on-click {
   position: relative;
   overflow: hidden;
@@ -56,28 +273,6 @@ html {
   pointer-events: none;
 }
 
-
-html {
-  overflow-x: clip;
-  scrollbar-width: thin;
-  scrollbar-color: var(--color-border) transparent;
-}
-
-body {
-  font-family: 'JetBrains Mono', monospace, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  background-color: var(--color-bg);
-  color: var(--color-text-main);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  margin: 0;
-  padding: 0;
-  overflow-x: clip;
-}
-
-* {
-  box-sizing: border-box;
-}
-
 /* Custom Themed Scrollbar */
 ::-webkit-scrollbar {
   width: 4px;
@@ -89,15 +284,14 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: #26262b;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-surface-hover);
+  background: #3f3f46;
 }
 
-/* Mini Scrollbar for specific containers */
 .mini-scrollbar::-webkit-scrollbar {
   width: 4px;
   height: 4px;
@@ -107,14 +301,13 @@ body {
   border: none;
 }
 .mini-scrollbar::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: #26262b;
   border-radius: 4px;
 }
 .mini-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: var(--color-surface-hover);
+  background: #3f3f46;
 }
 
-/* Hide scrollbar on horizontal scroll containers */
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;
@@ -124,7 +317,6 @@ body {
   display: none;
 }
 
-/* Line clamping */
 .line-clamp-1 {
   display: -webkit-box;
   -webkit-line-clamp: 1;
@@ -141,13 +333,8 @@ body {
 
 /* Shimmer Animation for Skeletons */
 @keyframes shimmer {
-  0% {
-    transform: translateX(-100%);
-  }
-
-  100% {
-    transform: translateX(100%);
-  }
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 .animate-shimmer {
@@ -165,7 +352,7 @@ body {
   height: 100%;
   background: linear-gradient(90deg,
       transparent 0%,
-      rgba(250, 204, 21, 0.04) 50%, /* Using primary yellow with low opacity instead of violet */
+      rgba(255, 255, 255, 0.05) 50%,
       transparent 100%);
   animation: shimmer 2s infinite linear;
 }
@@ -175,7 +362,6 @@ body {
     opacity: 0;
     transform: translateX(20px);
   }
-
   to {
     opacity: 1;
     transform: translateX(0);
@@ -193,20 +379,17 @@ body {
 
 @keyframes highlight-glow {
   0% {
-    background: rgba(139, 92, 246, 0);
-    box-shadow: 0 0 0 rgba(139, 92, 246, 0);
+    background: rgba(88, 101, 242, 0);
+    box-shadow: 0 0 0 rgba(88, 101, 242, 0);
   }
-
   20% {
-    background: rgba(139, 92, 246, 0.15);
-    box-shadow: 0 0 25px rgba(139, 92, 246, 0.1);
+    background: rgba(88, 101, 242, 0.15);
+    box-shadow: 0 0 25px rgba(88, 101, 242, 0.1);
   }
-
   40% {
-    background: rgba(139, 92, 246, 0.25);
-    box-shadow: 0 0 35px rgba(139, 92, 246, 0.2);
+    background: rgba(88, 101, 242, 0.25);
+    box-shadow: 0 0 35px rgba(88, 101, 242, 0.2);
   }
-
   100% {
     background: transparent;
     box-shadow: none;
@@ -223,4 +406,4 @@ body {
 
 .animate-shake {
   animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
-} 
+}

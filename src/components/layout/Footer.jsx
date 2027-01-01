@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AGGRESSIVE_ADS_END_TIME } from "../../utils/adsConfig";
-import { MessageSquare, Heart, Info, Tv, AlertTriangle } from "lucide-react";
+import { MessageSquare, Heart, Info, Tv, AlertTriangle, Shield, Cookie, Users } from "lucide-react";
 import ContactModal from "../common/ContactModal";
 import CacheGuideModal from "../common/CacheGuideModal";
 import CacheIssueBanner from "../common/CacheIssueBanner";
@@ -63,6 +63,9 @@ export default function Footer() {
       title: "Legal",
       links: [
         { name: "Terms of Service", path: "/terms", icon: Tv },
+        { name: "Privacy Policy", path: "/privacy", icon: Shield },
+        { name: "Cookie Policy", path: "/cookies", icon: Cookie },
+        { name: "Community Guidelines", path: "/guidelines", icon: Users },
         { name: "DMCA", path: "/dmca", icon: Info },
         { name: "Contact Us", onClick: () => setIsContactModalOpen(true) },
         { name: "Clear Cache Guide", onClick: () => setIsCacheGuideOpen(true), icon: Info },

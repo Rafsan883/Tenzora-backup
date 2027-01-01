@@ -173,7 +173,7 @@ function SettingsForm() {
                   </div>
                   <div className="text-left">
                     <h4 className="text-[14px] md:text-[15px] font-bold text-white leading-tight">
-                      {user?.anilist?.username ? <>Connected as <span className="text-[#02A9FF]">{user.anilist.username}</span></> : 'AniList Sync'}
+                      {user?.anilist?.username ? <>Connected as <span className="text-[#8b9bff]">{user.anilist.username}</span></> : 'AniList Sync'}
                     </h4>
                     <p className="text-[10px] md:text-[11px] font-medium text-white/30">
                       Mirror your progress automatically.

@@ -168,7 +168,7 @@ export default function Notifications() {
                     </div>
                     <div className="flex flex-col items-end gap-2">
                       {!notif.isRead && (
-                        <div className="w-2 h-2 bg-[#e50914] rounded-full shrink-0" />
+                        <div className="w-2 h-2 bg-[#ff2e63] rounded-full shrink-0" />
                       )}
                        <span className="text-[11px] text-white/30">{timeAgo(notif.createdAt)}</span>
                     </div>

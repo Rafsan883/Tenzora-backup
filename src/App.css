@@ -1,184 +1,69 @@
-.counter {
-  font-size: 16px;
-  padding: 5px 10px;
-  border-radius: 5px;
-  color: var(--accent);
-  background: var(--accent-bg);
-  border: 2px solid transparent;
-  transition: border-color 0.3s;
-  margin-bottom: 24px;
+/* ============================================================
+   TenZora component theme overrides — landing-page look.
+   (This file was the unused Vite template; it is now imported
+   by src/main.jsx after index.css. Tokens/palette live in
+   src/index.css @theme. Colour/type only — no layout changes.
+   Landing page .tzl has its own CSS and is excluded where a
+   selector could reach it.)
+   ============================================================ */
 
-  &:hover {
-    border-color: var(--accent-border);
-  }
-  &:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-  }
+/* white primary buttons, black text (landing .open / search button) */
+button[class~="bg-white"]:not(.tzl *),
+a[class~="bg-white"]:not(.tzl *) {
+  color: #000;
+  font-weight: 600;
+}
+button[class~="bg-white"]:not(.tzl *):hover,
+a[class~="bg-white"]:not(.tzl *):hover {
+  background-color: #e4e4e7;
 }
 
-.hero {
-  position: relative;
-
-  .base,
-  .framework,
-  .vite {
-    inset-inline: 0;
-    margin: 0 auto;
-  }
-
-  .base {
-    width: 170px;
-    position: relative;
-    z-index: 0;
-  }
-
-  .framework,
-  .vite {
-    position: absolute;
-  }
-
-  .framework {
-    z-index: 1;
-    top: 34px;
-    height: 28px;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(44deg) rotateY(39deg)
-      scale(1.4);
-  }
-
-  .vite {
-    z-index: 0;
-    top: 107px;
-    height: 26px;
-    width: auto;
-    transform: perspective(2000px) rotateZ(300deg) rotateX(40deg) rotateY(39deg)
-      scale(0.8);
-  }
+/* pink CTA buttons get the landing glow */
+button[class*="bg-[#ff2e63]"]:not(.tzl *),
+a[class*="bg-[#ff2e63]"]:not(.tzl *),
+button[class~="bg-primary"]:not(.tzl *),
+a[class~="bg-primary"]:not(.tzl *) {
+  box-shadow: 0 10px 32px rgba(255, 46, 99, 0.32);
 }
 
-#center {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
-  place-content: center;
-  place-items: center;
-  flex-grow: 1;
-
-  @media (max-width: 1024px) {
-    padding: 32px 20px 24px;
-    gap: 18px;
-  }
+/* glass cards: solid dark surfaces pick up the landing glass tint
+   when they already carry a white/10-ish border */
+[class*="bg-[#151517]"]:not([class*="bg-[#151517]/"]),
+[class*="bg-[#16161a]"]:not([class*="bg-[#16161a]/"]) {
+  /* landing .card gradient over a solid base, so modals/dropdowns
+     using these surfaces stay readable over posters */
+  background-color: #0c0c0e;
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.015));
 }
 
-#next-steps {
-  display: flex;
-  border-top: 1px solid var(--border);
-  text-align: left;
+/* thin 1px borders: soften the brightest white borders to landing tone */
+.border-white\/20 { border-color: rgba(255, 255, 255, 0.14); }
+.border-white\/15 { border-color: rgba(255, 255, 255, 0.11); }
 
-  & > div {
-    flex: 1 1 0;
-    padding: 32px;
-    @media (max-width: 1024px) {
-      padding: 24px 20px;
-    }
-  }
-
-  .icon {
-    margin-bottom: 16px;
-    width: 22px;
-    height: 22px;
-  }
-
-  @media (max-width: 1024px) {
-    flex-direction: column;
-    text-align: center;
-  }
+/* range / progress accents */
+input[type="range"]:not(.tzl *) {
+  accent-color: #ff2e63;
+}
+progress:not(.tzl *) {
+  accent-color: #ff2e63;
+}
+input[type="checkbox"]:not(.tzl *),
+input[type="radio"]:not(.tzl *) {
+  accent-color: #ff2e63;
 }
 
-#docs {
-  border-right: 1px solid var(--border);
-
-  @media (max-width: 1024px) {
-    border-right: none;
-    border-bottom: 1px solid var(--border);
-  }
+/* dropdown options on the landing surface */
+option {
+  background-color: #101013;
+  color: #f4f4f5;
 }
 
-#next-steps ul {
-  list-style: none;
-  padding: 0;
-  display: flex;
-  gap: 8px;
-  margin: 32px 0 0;
-
-  .logo {
-    height: 18px;
-  }
-
-  a {
-    color: var(--text-h);
-    font-size: 16px;
-    border-radius: 6px;
-    background: var(--social-bg);
-    display: flex;
-    padding: 6px 12px;
-    align-items: center;
-    gap: 8px;
-    text-decoration: none;
-    transition: box-shadow 0.3s;
-
-    &:hover {
-      box-shadow: var(--shadow);
-    }
-    .button-icon {
-      height: 18px;
-      width: 18px;
-    }
-  }
-
-  @media (max-width: 1024px) {
-    margin-top: 20px;
-    flex-wrap: wrap;
-    justify-content: center;
-
-    li {
-      flex: 1 1 calc(50% - 8px);
-    }
-
-    a {
-      width: 100%;
-      justify-content: center;
-      box-sizing: border-box;
-    }
-  }
+/* poster / thumbnail images: hairline edge like landing cards */
+img[class*="rounded"]:not(.tzl *) {
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+  outline-offset: -1px;
 }
 
-#spacer {
-  height: 88px;
-  border-top: 1px solid var(--border);
-  @media (max-width: 1024px) {
-    height: 48px;
-  }
-}
-
-.ticks {
-  position: relative;
-  width: 100%;
-
-  &::before,
-  &::after {
-    content: '';
-    position: absolute;
-    top: -4.5px;
-    border: 5px solid transparent;
-  }
-
-  &::before {
-    left: 0;
-    border-left-color: var(--border);
-  }
-  &::after {
-    right: 0;
-    border-right-color: var(--border);
-  }
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
 }

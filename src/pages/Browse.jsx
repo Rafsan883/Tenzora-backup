@@ -57,7 +57,7 @@ function Field({ icon: Icon, label, children }) {
     </label>
   );
 }
-const selectCls = "h-[52px] w-full cursor-pointer appearance-none rounded-[14px] border border-[#2c2c2c] bg-[#1a1a1a] px-4 pr-10 text-[15px] font-medium text-white outline-none transition-colors hover:border-[#3a3a3a] focus:border-[#ffc21c]/60";
+const selectCls = "h-[52px] w-full cursor-pointer appearance-none rounded-[14px] border border-[#2c2c2c] bg-[#1a1a1a] px-4 pr-10 text-[15px] font-medium text-white outline-none transition-colors hover:border-[#3a3a3a] focus:border-[#ffffff]/60";
 
 export default function Browse() {
   const { t } = useTranslation();
@@ -267,7 +267,7 @@ export default function Browse() {
 
           <button type="button" onClick={() => setGenresOpen(o => !o)} className="flex w-full items-center gap-2 text-left text-[14px] font-medium text-white/55 hover:text-white">
             <Filter size={16} /> Genres
-            {filters.include.length > 0 && <span className="text-[#ffc21c]">({filters.include.length})</span>}
+            {filters.include.length > 0 && <span className="text-[#ffffff]">({filters.include.length})</span>}
             <ChevronDown size={15} className={`ml-auto transition-transform ${genresOpen ? "rotate-180" : ""}`} />
           </button>
           {genresOpen && (
@@ -278,7 +278,7 @@ export default function Browse() {
                 return (
                   <button key={g} type="button" onClick={() => toggleGenre(g)}
                     className={`flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors md:text-[14px] ${
-                      inc ? "border-[#ffc21c] bg-[#ffc21c] font-semibold text-black"
+                      inc ? "border-[#ffffff] bg-[#ffffff] font-semibold text-black"
                         : exc ? "border-red-500/40 bg-red-500/10 text-red-300 line-through"
                         : "border-[#333] bg-[#151515] text-white/80 hover:border-white/40 hover:text-white"}`}>
                     {g}{inc && <Check size={13} />}{exc && <X size={13} />}
@@ -302,7 +302,7 @@ export default function Browse() {
               <div className="flex h-[52px] items-center gap-2">
                 {[["China", "CN"], ["Japan", "JP"]].map(([label, v]) => (
                   <button key={v} type="button" onClick={() => toggleMulti("country", v)}
-                    className={`h-10 flex-1 rounded-full border text-[13px] font-medium ${filters.country.includes(v) ? "border-[#ffc21c] bg-[#ffc21c] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>{label}</button>
+                    className={`h-10 flex-1 rounded-full border text-[13px] font-medium ${filters.country.includes(v) ? "border-[#ffffff] bg-[#ffffff] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>{label}</button>
                 ))}
               </div>
             </div>
@@ -311,14 +311,14 @@ export default function Browse() {
               <div className="flex h-[52px] items-center gap-2">
                 {[["Sub", "SUB"], ["Dub", "DUB"]].map(([label, v]) => (
                   <button key={v} type="button" onClick={() => toggleMulti("language", v)}
-                    className={`h-10 flex-1 rounded-full border text-[13px] font-medium ${filters.language.includes(v) ? "border-[#ffc21c] bg-[#ffc21c] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>{label}</button>
+                    className={`h-10 flex-1 rounded-full border text-[13px] font-medium ${filters.language.includes(v) ? "border-[#ffffff] bg-[#ffffff] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>{label}</button>
                 ))}
               </div>
             </div>
             <div>
               <span className="mb-2 block text-[13px] font-medium text-white/50">My list</span>
               <button type="button" onClick={() => setSingle("onList", filters.excludeMyList ? "" : "false")}
-                className={`h-10 w-full rounded-full border text-[13px] font-medium ${filters.excludeMyList ? "border-[#ffc21c] bg-[#ffc21c] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>
+                className={`h-10 w-full rounded-full border text-[13px] font-medium ${filters.excludeMyList ? "border-[#ffffff] bg-[#ffffff] font-semibold text-black" : "border-[#333] bg-[#151515] text-white/75 hover:text-white"}`}>
                 Exclude my list
               </button>
             </div>
@@ -326,7 +326,7 @@ export default function Browse() {
 
           <div className="mt-6 flex flex-wrap items-center gap-4">
             <button type="button" onClick={() => setSingle("isAdult", filters.isAdult ? "" : "true")} className="flex items-center gap-2.5 text-[14px] font-medium text-white/60 hover:text-white">
-              <span className={`flex h-5 w-5 items-center justify-center rounded border ${filters.isAdult ? "border-[#ffc21c] bg-[#ffc21c] text-black" : "border-white/30 bg-white/10"}`}>
+              <span className={`flex h-5 w-5 items-center justify-center rounded border ${filters.isAdult ? "border-[#ffffff] bg-[#ffffff] text-black" : "border-white/30 bg-white/10"}`}>
                 {filters.isAdult && <Check size={13} strokeWidth={3} />}
               </span>
               Include 18+ content
@@ -336,7 +336,7 @@ export default function Browse() {
                 <RotateCcw size={15} className={isResetting ? "animate-spin" : ""} /> Reset
               </button>
               <button type="button" onClick={() => refetch()}
-                className="flex h-[52px] items-center gap-2.5 rounded-[14px] bg-[#ffc21c] px-7 text-[15px] font-semibold text-black transition-transform active:scale-95">
+                className="flex h-[52px] items-center gap-2.5 rounded-[14px] bg-[#ffffff] px-7 text-[15px] font-semibold text-black transition-transform active:scale-95">
                 <Search size={17} /> Search
                 {isFetching && <RefreshCw size={15} className="animate-spin" />}
               </button>
@@ -392,7 +392,7 @@ export default function Browse() {
               <div className="mb-8 flex h-24 w-24 items-center justify-center rounded-full bg-white/5"><Search size={30} className="text-white/15" /></div>
               <h3 className="mb-3 text-3xl font-bold">{t("browse.noResults")}</h3>
               <p className="mb-10 max-w-sm text-sm font-medium text-white/40">{t("browse.noResultsDesc")}</p>
-              <button onClick={handleReset} className="flex items-center gap-2 rounded-[14px] bg-[#ffc21c] px-8 py-3.5 text-[13px] font-bold uppercase tracking-[0.2em] text-black active:scale-95">
+              <button onClick={handleReset} className="flex items-center gap-2 rounded-[14px] bg-[#ffffff] px-8 py-3.5 text-[13px] font-bold uppercase tracking-[0.2em] text-black active:scale-95">
                 <Trash2 size={14} /> {t("browse.clearFilters")}
               </button>
             </div>

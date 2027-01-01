@@ -113,7 +113,7 @@ export default function ContinueWatching() {
               className={`flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all md:py-2 sm:w-auto ${
                 (isSyncing || syncCooldown > 0)
                 ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed' 
-                : 'bg-[#02A9FF]/10 border-[#02A9FF]/20 text-[#02A9FF] hover:bg-[#02A9FF] hover:text-white hover:border-[#02A9FF]'
+                : 'bg-[#8b9bff]/10 border-[#8b9bff]/20 text-[#8b9bff] hover:bg-[#8b9bff] hover:text-white hover:border-[#8b9bff]'
               }`}
             >
               <RefreshCw size={14} className={isSyncing ? 'animate-spin' : syncCooldown > 0 ? 'opacity-50' : ''} />

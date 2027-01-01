@@ -7,7 +7,7 @@ import AccountShell from "../components/account/AccountShell";
 const ANILIST_API = "https://graphql.anilist.co";
 
 // --- Progress Bar Component ---
-const ProgressBar = ({ label, value, max, color = "#e50914" }) => {
+const ProgressBar = ({ label, value, max, color = "#ff2e63" }) => {
   const percentage = Math.round((value / max) * 100);
   return (
     <div className="flex items-center gap-4">
@@ -45,7 +45,7 @@ const SimpleDonut = ({ segments, size = 120 }) => {
 
   return (
     <div className="relative" style={{ width: size, height: size }}>
-      <div className="absolute inset-0 blur-xl opacity-30" style={{ background: `radial-gradient(circle, ${segments[0]?.color || '#e50914'} 0%, transparent 70%)` }} />
+      <div className="absolute inset-0 blur-xl opacity-30" style={{ background: `radial-gradient(circle, ${segments[0]?.color || '#ff2e63'} 0%, transparent 70%)` }} />
       <svg width={size} height={size} viewBox="0 0 100 100" className="rotate-[-90deg] relative z-10">
         <circle cx="50" cy="50" r={radius} fill="none" stroke="#1a1a1a" strokeWidth="18" />
         {processed.map((seg, i) => (
@@ -82,14 +82,14 @@ const StatCard = ({ label, value, sub, icon: Icon, color = "#22d3ee" }) => (
 
 const STATUS_COLORS = {
   Completed: "#22c55e",
-  Watching: "#e50914",
+  Watching: "#ff2e63",
   Planning: "#3b82f6",
   Dropped: "#6b7280",
   "On-Hold": "#f59e0b",
   Paused: "#f59e0b",
 };
 
-const GENRE_COLORS = ["#e50914", "#f97316", "#eab308", "#22c55e", "#06b6d4", "#8b5cf6", "#ec4899", "#14b8a6"];
+const GENRE_COLORS = ["#ff2e63", "#f97316", "#ff2e63", "#22c55e", "#06b6d4", "#8b5cf6", "#ec4899", "#14b8a6"];
 
 // --- Animations ---
 const styles = `
@@ -324,7 +324,7 @@ export default function Stats() {
                   value={totalDays > 0 ? `${totalDays}d ${totalHours % 24}h` : `${totalHours}h`}
                   sub={`${totalMinutes.toLocaleString()} minutes`}
                   icon={Clock}
-                  color="#e50914"
+                  color="#ff2e63"
                 />
                 <StatCard
                   label="Completed"

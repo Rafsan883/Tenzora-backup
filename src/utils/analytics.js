@@ -35,7 +35,7 @@ export function trackEvent(event, properties = {}) {
 
 export function trackPageView(pathname) {
   const path = String(pathname || '').split('?')[0];
-  const knownRoute = /^\/(anime|watch|character|staff|browse|schedule|home|community|chat|settings|profile|watchlist|login|terms|dmca)(?:\/|$)/u.exec(path)?.[1];
+  const knownRoute = /^\/(anime|watch|character|staff|browse|schedule|home|community|chat|settings|profile|watchlist|login|terms|privacy|cookies|guidelines|dmca)(?:\/|$)/u.exec(path)?.[1];
   trackEvent('page_view', { path: knownRoute ? `/${knownRoute}` : '/' });
 }
 

@@ -32,6 +32,9 @@ const Staff = lazy(() => import("./pages/Staff"));
 const DMCA = lazy(() => import("./pages/DMCA"));
 const NSFW = lazy(() => import("./pages/NSFW"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
+const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
+const CookiePolicy = lazy(() => import("./pages/CookiePolicy"));
+const CommunityGuidelines = lazy(() => import("./pages/CommunityGuidelines"));
 const Stories = lazy(() => import("./pages/Stories"));
 const Schedule = lazy(() => import("./pages/Schedule"));
 const Watchlist = lazy(() => import("./pages/Watchlist"));
@@ -149,6 +152,9 @@ function AppRoutes() {
 
             <Route path="/dmca" element={<DMCA />} />
             <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/cookies" element={<CookiePolicy />} />
+            <Route path="/guidelines" element={<CommunityGuidelines />} />
             <Route path="/watchlist" element={<Watchlist />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/user/:profileId" element={<PublicProfile />} />

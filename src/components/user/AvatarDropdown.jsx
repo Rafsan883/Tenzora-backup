@@ -100,7 +100,7 @@ export default function AvatarDropdown() {
             <Link
               to="/nsfw"
               onClick={() => setIsOpen(false)}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-[#ff2a5f] hover:bg-[#ff2a5f]/10 transition-colors duration-150 text-[13px] font-medium"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-white/60 hover:text-[#ff2e63] hover:bg-[#ff2e63]/10 transition-colors duration-150 text-[13px] font-medium"
             >
               <Flame size={16} />
               <span>Hentai (18+)</span>
