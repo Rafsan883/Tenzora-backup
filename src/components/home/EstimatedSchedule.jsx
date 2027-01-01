@@ -629,7 +629,7 @@ export default function EstimatedSchedule() {
         {/* --- Footer --- */}
         <div className="py-3 px-4 bg-[#12141c] border-t border-white/20 flex items-center justify-between text-[11px] font-mono text-white/50">
           <span>TIMEZONE CONVERSION: {tzName} ({offsetStr})</span>
-          <span className="hidden sm:inline">ANIXO SCHEDULE ENGINE</span>
+          <span className="hidden sm:inline">TENZORA SCHEDULE</span>
         </div>
       </div>
     </section>

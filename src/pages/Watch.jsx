@@ -1224,15 +1224,15 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
                   <span className="w-1 h-6 bg-discord-600 rounded-full inline-block"></span>
                   {t('watch.recommendations', 'You May Also Like')}
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 sm:gap-4 md:gap-5">
-                  {recommendations.slice((recPage - 1) * 12, recPage * 12).map((recAnime) => (
+                <div className="tz-rec-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-3 sm:gap-4">
+                  {recommendations.slice((recPage - 1) * 24, recPage * 24).map((recAnime) => (
                     <AnimeCard key={recAnime.id} anime={recAnime} />
                   ))}
                 </div>
-                {recommendations.length > 12 && (
+                {recommendations.length > 24 && (
                   <Pagination
                     currentPage={recPage}
-                    totalPages={Math.ceil(recommendations.length / 12)}
+                    totalPages={Math.ceil(recommendations.length / 24)}
                     onPageChange={setRecPage}
                   />
                 )}
