@@ -111,10 +111,16 @@ const cache = {
 // Helper to filter out adult and Rx (Hentai) rated anime from media lists
 function cleanMediaList(media, allowAdult = false) {
   if (!media || !Array.isArray(media)) return [];
-  if (allowAdult) return media; // Return all if adult is explicitly requested
-  
-  return media.filter(anime => {
+  // Dedupe by id (first wins) so merged/KV rows never show repeats.
+  const seen = new Set();
+  const deduped = media.filter(anime => {
     if (!anime) return false;
+    if (anime.id != null) { if (seen.has(anime.id)) return false; seen.add(anime.id); }
+    return true;
+  });
+  if (allowAdult) return deduped;
+
+  return deduped.filter(anime => {
     const isAdult = anime.isAdult === true;
     const isRxRating = typeof anime.rating === 'string' && anime.rating.includes("Rx");
     const isRxAgeRating = typeof anime.ageRating === 'string' && anime.ageRating.includes("Rx");
@@ -859,6 +865,9 @@ async function fetchHomeSection(name, signal) {
   const batch = await fetchHomeBatch();
   const hit = batch?.[name];
   if (hit?.media?.length) return { media: cleanMediaList(hit.media), pageInfo: hit.pageInfo || { total: hit.media.length }, cached: hit.cached };
+  // Batch answered from the same KV: a miss there is a real miss, so do
+  // not re-ask the single-section endpoint twice before falling through.
+  if (batch && name in batch) return null;
   // KV stale cache is the fast path; give it room + one retry before
   // falling through to slow browser-direct AniList (blank/failed rows).
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -1100,7 +1109,9 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
   const kvName = `most-viewed-${String(timeframe).toLowerCase()}`;
   if (page === 1) {
     const s = await fetchHomeSection(kvName, signal);
-    if (s?.media?.length) {
+    // 'fallback' = old server's shared trending list; never show it as a
+    // per-tab Most Viewed list (Day/Week/Month looked identical).
+    if (s?.media?.length && s.cached !== 'fallback') {
       // Distinct KV list per tab: serve it instantly even when stale.
       // Refresh in background only; never block tab switching on AniList,
       // and never let a shared Jikan fallback make all tabs identical.
@@ -1117,11 +1128,11 @@ export async function getMostViewedAnime(timeframe, page = 1, signal) {
     if (page === 1) seedHomeSection(kvName, anilistRes);
     return anilistRes;
   }
-  // No KV and AniList down: Jikan as last resort, but do NOT seed it —
-  // it is identical for Day/Week/Month and would poison the KV keys.
-  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: "airing", limit: 24 }, signal);
-  if (jikanRes?.media?.length) return jikanRes;
-  if (page === 1) { const fb = await fetchHomeSection("trending", signal); if (fb) return fb; }
+  // No KV and AniList down: Jikan as last resort with a DISTINCT filter
+  // per tab (same filter made all tabs identical), and do NOT seed it —
+  // it would poison the per-tab KV keys. No trending fallback either.
+  const jikanFilter = timeframe === "Day" ? "airing" : timeframe === "Week" ? "bypopularity" : "favorite";
+  const jikanRes = await fetchFromJikan("/top/anime", { page, filter: jikanFilter, limit: 24 }, signal);
   return jikanRes;
 }
 

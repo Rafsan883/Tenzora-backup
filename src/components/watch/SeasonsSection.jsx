@@ -91,7 +91,7 @@ ${item.isActive
  : 'bg-white/10 text-white/40 group-hover:bg-white/20'
  }`}>
  {item.isActive ? '▶ Current • ' : ''}{item.isUpcoming ? 'Upcoming • ' : ''}
- {item.format && !['TV', 'TV_SHORT'].includes(item.format) ? `${item.format.replace('_', ' ')} • ` : ''}{item.episodes || '?'} Eps
+ {item.format && !['TV', 'TV_SHORT'].includes(item.format) ? `${item.format.replace('_', ' ')} • ` : ''}{(item.format || '').toUpperCase() === 'MOVIE' ? 'Movie' : item.episodes ? `${item.episodes} Eps` : 'TBA Eps'}
  </div>
  </div>
  </Link>

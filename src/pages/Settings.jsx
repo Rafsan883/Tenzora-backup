@@ -253,7 +253,7 @@ function SettingsForm() {
 
                  <div className="flex flex-col gap-4 border-t border-white/[0.08] pt-5">
                   <span className="text-[13px] font-medium text-white/60">Theme Color</span>
-                  <div className="grid grid-cols-8 gap-3 mt-1">
+                  <div className="grid grid-cols-8 gap-x-3 gap-y-5 px-1 py-2 mt-1">
                     {THEME_COLORS.map((theme) => {
                       const isActive = formData.themeColor.toUpperCase() === theme.color.toUpperCase();
                       return (
@@ -263,7 +263,7 @@ function SettingsForm() {
                           title={theme.label}
                           onClick={() => setFormData({...formData, themeColor: theme.color})}
                            className={`relative flex h-8 w-8 items-center justify-center justify-self-center rounded-full transition-all duration-300
-                            ${isActive ? 'z-10 scale-125 ring-2 ring-white ring-offset-2 ring-offset-[#151517]' : 'opacity-70 hover:scale-110 hover:opacity-100'}
+                            ${isActive ? 'z-10 scale-110 ring-2 ring-white ring-offset-1 ring-offset-[#151517]' : 'opacity-70 hover:scale-105 hover:opacity-100'}
                           `}
                           style={{ backgroundColor: theme.color }}
                         >
@@ -279,11 +279,11 @@ function SettingsForm() {
             </div>
 
             {/* Submit Button */}
-            <div className="rounded-[20px] border border-white/[0.08] bg-[#151517] p-5 shadow-[0_20px_60px_rgba(0,0,0,.12)]">
+            <div className="rounded-[16px] border border-white/[0.08] bg-[#151517] p-3 shadow-[0_20px_60px_rgba(0,0,0,.12)]">
               <button 
                 type="submit"
                 disabled={isSaving}
-                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-white py-3.5 text-[14px] font-bold text-[#111] shadow-lg transition-all hover:bg-white/90 active:scale-[0.98] disabled:opacity-50"
+                 className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-[13px] font-semibold text-[#111] transition-all hover:bg-white/90 active:scale-[0.98] disabled:opacity-50"
               >
                 {isSaving ? (
                   <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />

@@ -77,17 +77,17 @@ export default function AnimeDetailsSection({
           <div className="flex flex-wrap items-center gap-2 mb-4 text-[11px] font-bold">
             <div className="flex items-center gap-1.5 bg-[#1a1b1f] border border-white/5 rounded-full px-3 py-1.5 text-yellow-500">
               <Star size={12} fill="currentColor" />
-              <span>{resolvedInfo.mal_score || anime.averageScore || "?"}</span>
+              <span>{resolvedInfo.mal_score || anime.averageScore || "TBA"}</span>
             </div>
             <div className="bg-[#1a1b1f] border border-white/5 rounded-full px-3 py-1.5 text-[#6993ff]">
               HD
             </div>
             <div className="flex items-center gap-1.5 bg-[#142820] border border-[#34d399]/20 rounded-full px-3 py-1.5 text-[#34d399] uppercase">
               <span className="bg-[#34d399] text-[#142820] text-[9px] px-1 rounded-sm font-black">CC</span>
-              <span>SUB {anime.episodes || "?"}</span>
+              <span>SUB{anime.episodes > 0 && (anime.format || "").toUpperCase() !== "MOVIE" ? ` ${anime.episodes}` : ""}</span>
             </div>
             <div className="bg-[#1a1b1f] border border-white/5 rounded-full px-3 py-1.5 text-white/50">
-              {anime.episodes ? `${anime.episodes} eps` : "? eps"}
+              {(anime.format || "").toUpperCase() === "MOVIE" ? "Movie" : anime.episodes ? `${anime.episodes} eps` : "TBA eps"}
             </div>
           </div>
 

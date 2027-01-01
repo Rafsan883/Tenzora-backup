@@ -9,6 +9,7 @@ import DecoratedAvatar from '../user/DecoratedAvatar';
 const OnlineUsers = () => {
   const [onlineStats, setOnlineStats] = useState({ total: 0, registered: 0, guests: 0, users: [] });
   const [isConnected, setIsConnected] = useState(false);
+  const [connectTimedOut, setConnectTimedOut] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { user } = useAuth();
   const socketRef = useRef(null);
@@ -54,7 +55,10 @@ const OnlineUsers = () => {
       : io(socketUrl);
     socketRef.current = socket;
 
+    const connectTimer = setTimeout(() => setConnectTimedOut(true), 6000);
     socket.on('connect', () => {
+      clearTimeout(connectTimer);
+      setConnectTimedOut(false);
       setIsConnected(true);
       // Identify user type on connect (and auto-reconnect)
       const currentUser = userRef.current;
@@ -139,7 +143,7 @@ const OnlineUsers = () => {
         <div className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-500 animate-pulse'}`} />
         <Users size={14} className="text-white/70" />
         <span className="text-xs font-medium text-white/90">
-          {isConnected ? `${onlineStats.total} Online` : 'Connecting...'}
+          {isConnected ? `${onlineStats.total} Online` : connectTimedOut ? 'Online unavailable' : 'Connecting...'}
         </span>
         {isConnected && (
           <div className="flex items-center gap-2 text-xs">

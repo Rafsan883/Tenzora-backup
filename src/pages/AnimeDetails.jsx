@@ -160,20 +160,21 @@ export default function AnimeDetails({ resolvedCatalog = null }) {
           <img
             src={anime.bannerImage}
             alt="Banner"
-            className="w-full h-full object-cover opacity-60"
+            className="w-full h-full object-cover opacity-80"
+            onError={(e) => { const fb = anime.coverImage?.extraLarge || anime.coverImage?.large; if (fb && e.currentTarget.src !== fb) { e.currentTarget.src = fb; e.currentTarget.style.filter = 'blur(18px) brightness(0.55)'; e.currentTarget.style.transform = 'scale(1.08)'; } else { e.currentTarget.style.display = 'none'; } }}
           />
         ) : anime.coverImage?.extraLarge || anime.coverImage?.large ? (
           <div
             className="w-full h-full bg-cover bg-center"
             style={{
               backgroundImage: `url(${anime.coverImage?.extraLarge || anime.coverImage?.large})`,
-              filter: 'blur(30px) brightness(0.3)',
+              filter: 'blur(24px) brightness(0.55)',
             }}
           />
         ) : (
           <div className="w-full h-full bg-gradient-to-br from-[#2a2a2a] to-[#111]" />
         )}
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#111]/60 to-[#111]" />
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-[#111]/35 to-[#111]" />
       </div>
 
       {/* Content Area */}

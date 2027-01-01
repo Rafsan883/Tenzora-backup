@@ -94,8 +94,8 @@ export default function Footer() {
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-discord-600/50 to-transparent" />
 
         {/* Professional Watermark Background */}
-        <div className="absolute inset-0 hidden md:flex items-center justify-center overflow-hidden pointer-events-none select-none z-0">
-          <span className="text-[250px] lg:text-[350px] font-black tracking-tight uppercase whitespace-nowrap" style={{ color: 'rgba(255,255,255,0.02)' }}>
+        <div aria-hidden="true" className="absolute left-0 right-0 bottom-0 hidden md:flex items-end justify-center overflow-hidden pointer-events-none select-none z-0 h-[110px]">
+          <span className="text-[250px] lg:text-[350px] leading-[0.78] font-black tracking-tight uppercase whitespace-nowrap translate-y-[18%]" style={{ color: 'rgba(255,255,255,0.035)' }}>
             TenZora
           </span>
         </div>

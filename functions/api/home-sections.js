@@ -77,22 +77,31 @@ export const SECTIONS = {
   completed: { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['END_DATE_DESC'], status_in: ['FINISHED'] }), jikan: '/top/anime?limit=24' },
   upcoming: { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status_in: ['NOT_YET_RELEASED'] }), jikan: '/seasons/upcoming?limit=24' },
   'top-movies': { ttl: 6 * 3600, query: TOP_MOVIES_QUERY, variables: () => ({ page: 1 }), jikan: '/top/anime?type=movie&limit=10' },
-  'most-viewed-day': { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status: 'RELEASING' }), jikan: '/top/anime?filter=airing&limit=24' },
+  // Most Viewed has NO Jikan fallback: Jikan top/airing is the same list
+  // for day/week/month, and server refresh seeded it into each distinct
+  // KV key, making all three tabs identical. AniList-only; on failure
+  // last-good KV is kept and the client seeds its distinct AniList list.
+  'most-viewed-day': { ttl: 30 * 60, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC'], status: 'RELEASING' }), jikan: null },
   // Day = trending right now; Week = trending recent window; Month = most
   // Week KV v3: v2 was score-seeded (Hunter x Hunter #1, not trending).
   // popular this season. (seasonYear alone is ignored by AniList and gave
   // all-time old titles; Week KV was seeded with Day data — key bumped v2.)
   // Season filter returned empty at season boundary (2026-12-29) -> blank.
   // Recent-window sorts stay distinct and current year-round.
-  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: '/top/anime?filter=airing&limit=24' },
-  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: '/top/anime?filter=airing&limit=24' },
+  'most-viewed-week': { ttl: 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['TRENDING_DESC', 'POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: null },
+  'most-viewed-month': { ttl: 6 * 3600, query: ANIME_QUERY, variables: () => ({ page: 1, sort: ['POPULARITY_DESC'], status_in: ['RELEASING', 'FINISHED'], startDate_greater: (new Date().getFullYear() - 1) * 10000 + 101 }), jikan: null },
   schedule: { ttl: 15 * 60, kind: 'schedule', query: SCHEDULE_QUERY },
 };
 
 export function cleanMedia(media) {
   if (!Array.isArray(media)) return [];
-  return media.filter(a => a && a.isAdult !== true &&
-    !(Array.isArray(a.genres) && a.genres.some(g => typeof g === 'string' && g.toLowerCase() === 'hentai')));
+  const seen = new Set();
+  return media.filter(a => {
+    if (!a || a.isAdult === true) return false;
+    if (Array.isArray(a.genres) && a.genres.some(g => typeof g === 'string' && g.toLowerCase() === 'hentai')) return false;
+    if (a.id != null) { if (seen.has(a.id)) return false; seen.add(a.id); }
+    return true;
+  });
 }
 
 export function mapJikan(j) {
@@ -115,7 +124,14 @@ export function mapJikan(j) {
 
 export function cleanSchedule(entries) {
   if (!Array.isArray(entries)) return [];
-  return entries.filter(e => e && Number.isFinite(Number(e.airingAt)) && e.media?.id && e.media.isAdult !== true);
+  const seen = new Set();
+  return entries.filter(e => {
+    if (!e || !Number.isFinite(Number(e.airingAt)) || !e.media?.id || e.media.isAdult === true) return false;
+    const key = `${e.media.id}|${e.episode}|${e.airingAt}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 async function fetchAniList(section, fetchImpl, params) {
@@ -198,6 +214,7 @@ export async function fetchUpstream(section, fetchImpl = fetch, params) {
   if (section.kind === 'schedule') {
     try { return await fetchJikanSchedule(fetchImpl, params); } catch { return null; }
   }
+  if (!section.jikan) return null;
   try { return await fetchJikan(section, fetchImpl); } catch { return null; }
 }
 
@@ -294,11 +311,9 @@ async function handleGet({ request, env, waitUntil }) {
           return [name, shapeOne(cached, 'stale')];
         }
         waitUntil?.(refreshSection(env, name, fetch).catch(() => {}));
-        if (name.startsWith('most-viewed')) {
-          const fb = await env.ANIKO_CACHE.get(kvKey('trending'));
-          const blob = fb ? JSON.parse(fb) : null;
-          if (payloadItems(blob).length) return [name, shapeOne(blob, 'fallback')];
-        }
+        // No trending fallback for Most Viewed: it made Day/Week/Month
+        // silently identical. Miss => client fetches its distinct
+        // AniList list for that tab and seeds this key.
         return [name, shapeOne(null, 'miss')];
       }));
       const sections = Object.fromEntries(entries);
@@ -343,12 +358,8 @@ async function handleGet({ request, env, waitUntil }) {
         return json(shape(blob, 'derived'), 30);
       }
     }
-    // Never blank: Most Viewed falls back to last-good trending KV.
-    if (name.startsWith('most-viewed')) {
-      const fb = await env.ANIKO_CACHE.get(kvKey('trending'));
-      const blob = fb ? JSON.parse(fb) : null;
-      if (payloadItems(blob).length) return json(shape(blob, 'fallback'), 30);
-    }
+    // No trending fallback for Most Viewed (see batch path): a miss
+    // sends the client to its distinct per-tab AniList fetch + seed.
     return json(shape(null, 'miss'), 0);
   } catch {
     return json({ success: false, media: [], entries: [] }, 0);

@@ -46,6 +46,17 @@ function SkeletonRankedItem({ featured }) {
   );
 }
 
+const dedupeById = (list) => {
+  const seen = new Set();
+  return (list || []).filter((a) => a && (a.id == null || (!seen.has(a.id) && seen.add(a.id))));
+};
+// Episode badge: hidden for movies (format tag covers it), TBA when the
+// total is unknown instead of a bare '?'.
+const episodeBadge = (anime) => {
+  if ((anime.format || "").toUpperCase() === "MOVIE") return null;
+  return anime.episodes > 0 ? anime.episodes : "TBA";
+};
+
 /* ── Small list item (used in New Releases & Just Completed) ── */
 function ListItem({ anime }) {
   const { t } = useTranslation();
@@ -85,11 +96,11 @@ function ListItem({ anime }) {
             <span className="border border-discord-500/20 bg-discord-500/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-discord-400">
               {t('threeColumn.upcoming')}
             </span>
-          ) : (
+          ) : episodeBadge(anime) !== null ? (
             <span className="flex items-center gap-1 border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-medium text-white/60">
-              <Tv size={9} /> {anime.episodes || "?"}
+              <Tv size={9} /> {episodeBadge(anime)}
             </span>
-          )}
+          ) : null}
         </div>
       </div>
     </div>
@@ -128,9 +139,9 @@ function RankedItem({ anime, rank }) {
         <div className="flex flex-wrap items-center gap-2 mt-2 text-[9px] font-bold uppercase tracking-wider text-white/60">
           {anime.status === "NOT_YET_RELEASED" ? (
              <span className="border border-discord-500/20 bg-discord-500/10 px-1.5 py-0.5 text-discord-400">{t('threeColumn.upcoming')}</span>
-          ) : (
-             <span className="flex items-center gap-1 border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5"><Tv size={9} /> {anime.episodes || "?"}</span>
-          )}
+          ) : episodeBadge(anime) !== null ? (
+             <span className="flex items-center gap-1 border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5"><Tv size={9} /> {episodeBadge(anime)}</span>
+          ) : null}
           {anime.averageScore ? (
               <span className="flex items-center gap-1 border border-white/[0.08] bg-white/[0.04] px-1.5 py-0.5 text-white/80">
               <Star size={9} fill="currentColor" className="text-yellow-500/80" /> {anime.averageScore}%
@@ -214,7 +225,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
             <div className="md:hidden flex flex-nowrap overflow-x-auto scrollbar-hide snap-x snap-mandatory gap-3 pb-4 min-h-[100px]">
               {isLoading
                 ? Array.from({ length: 10 }).map((_, i) => <div key={i} className="w-[140px] shrink-0 snap-start bg-white/5 rounded-xl animate-pulse h-[200px]" />)
-                : newReleases?.slice(0, 10)?.map((anime, i) => (
+                : dedupeById(newReleases).slice(0, 10).map((anime, i) => (
                   <div key={`nr-mob-${anime.id}-${i}`} className="w-[140px] shrink-0 snap-start">
                     <AnimeCard anime={anime} variant="anixo" />
                   </div>
@@ -226,7 +237,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
             <div className="hidden md:block w-full">
               {isLoading
                 ? Array.from({ length: 10 }).map((_, i) => <SkeletonListItem key={i} />)
-                : newReleases?.slice(0, 10)?.map((anime, i) => (
+                : dedupeById(newReleases).slice(0, 10).map((anime, i) => (
                   <ListItem key={`nr-${anime.id}-${i}`} anime={anime} />
                 ))
               }
@@ -269,9 +280,9 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
               </>
             ) : (
               <>
-                {mostViewedData?.media
-                  ?.slice(0, 10)
-                  ?.map((anime, i) => (
+                {dedupeById(mostViewedData?.media)
+                  .slice(0, 10)
+                  .map((anime, i) => (
                     <RankedItem key={`mv-${activeTab}-${anime.id}-${i}`} anime={anime} rank={i + 1} />
                   ))}
               </>
@@ -291,7 +302,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
             <div className="md:hidden flex flex-nowrap overflow-x-auto scrollbar-hide snap-x snap-mandatory gap-3 pb-4 min-h-[100px]">
               {isLoading
                 ? Array.from({ length: 10 }).map((_, i) => <div key={i} className="w-[140px] shrink-0 snap-start bg-white/5 rounded-xl animate-pulse h-[200px]" />)
-                : justCompleted?.slice(0, 10)?.map((anime, i) => (
+                : dedupeById(justCompleted).slice(0, 10).map((anime, i) => (
                   <div key={`jc-mob-${anime.id}-${i}`} className="w-[140px] shrink-0 snap-start">
                     <AnimeCard anime={anime} variant="anixo" />
                   </div>
@@ -303,7 +314,7 @@ export default function ThreeColumnSection({ newReleases, justCompleted, isLoadi
             <div className="hidden md:block w-full">
               {isLoading
                 ? Array.from({ length: 10 }).map((_, i) => <SkeletonListItem key={i} />)
-                : justCompleted?.slice(0, 10)?.map((anime, i) => (
+                : dedupeById(justCompleted).slice(0, 10).map((anime, i) => (
                   <ListItem key={`jc-${anime.id}-${i}`} anime={anime} />
                 ))
               }

@@ -19,6 +19,16 @@ import {
 import { useNavigate } from "react-router-dom";
 import AnimeCard from "../common/AnimeCard";
 
+// AIRING NOW only from 5 min before start to 25 min after it. The old
+// `abs(diff) < 20min && !isPast` labelled a 22:00 episode AIRING NOW at
+// 21:47. airingAt is epoch seconds and the displayed time is formatted
+// in the same local timezone, so both always agree.
+export function getAiringState(airingAtSec, nowMs) {
+  const diffMin = (nowMs - airingAtSec * 1000) / 60000;
+  if (diffMin >= -5 && diffMin <= 25) return "airing";
+  return diffMin > 25 ? "past" : "upcoming";
+}
+
 export default function EstimatedSchedule() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [viewMode, setViewMode] = useState("list"); // "list" | "grid"
@@ -60,7 +70,7 @@ export default function EstimatedSchedule() {
   const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), 60000);
+    const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
 
@@ -124,12 +134,16 @@ export default function EstimatedSchedule() {
   });
 
   const selectedDayItems = useMemo(() => {
+    const seen = new Set();
     return scheduleData
       .filter((s) => {
+        const dupKey = `${s.media?.id}|${s.episode}|${s.airingAt}`;
+        if (seen.has(dupKey)) return false;
+        seen.add(dupKey);
         const itemDate = new Date(s.airingAt * 1000).toDateString();
         if (itemDate !== selectedDate.toDateString() || s.media?.isAdult) return false;
 
-        const isPast = s.airingAt * 1000 < now;
+        const isPast = getAiringState(s.airingAt, now) === "past";
         if (filters.status === "PAST" && !isPast) return false;
         if (filters.status === "UPCOMING" && isPast) return false;
 
@@ -153,23 +167,21 @@ export default function EstimatedSchedule() {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
+      timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     });
   };
 
   const getRelativeTimeText = (ts) => {
+    if (getAiringState(ts, now) === "airing") return "AIRING NOW";
     const diffMs = ts * 1000 - now;
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMins / 60);
-
     if (diffMs < 0) {
-      const pastMins = Math.abs(diffMins);
+      const pastMins = Math.floor(Math.abs(diffMs) / 60000);
       if (pastMins < 60) return `Aired ${pastMins}m ago`;
-      const pastHours = Math.floor(pastMins / 60);
-      return `Aired ${pastHours}h ago`;
+      return `Aired ${Math.floor(pastMins / 60)}h ${pastMins % 60}m ago`;
     }
-
+    const diffMins = Math.ceil(diffMs / 60000);
     if (diffMins < 60) return `In ${diffMins}m`;
-    return `In ${diffHours}h ${diffMins % 60}m`;
+    return `In ${Math.floor(diffMins / 60)}h ${diffMins % 60}m`;
   };
 
   const getDayName = (d) => d.toLocaleDateString("en-US", { weekday: "short" }).toUpperCase();
@@ -443,9 +455,9 @@ export default function EstimatedSchedule() {
               /* --- Sharp Solid List Rows --- */
               <div className="flex flex-col border border-white/15 divide-y divide-white/15">
                 {selectedDayItems.map((item) => {
-                  const isPast = item.airingAt * 1000 < now;
-                  const isAiringNow =
-                    Math.abs(item.airingAt * 1000 - now) < 20 * 60 * 1000 && !isPast;
+                  const airingState = getAiringState(item.airingAt, now);
+                  const isPast = airingState === "past";
+                  const isAiringNow = airingState === "airing";
 
                   return (
                     <div
@@ -532,7 +544,7 @@ export default function EstimatedSchedule() {
 
                           <div className="flex items-center gap-1.5 mt-1 flex-wrap">
                             <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-[#1b1e2c] text-white border border-white/20">
-                              EP {item.episode}
+                              {item.episode ? `EP ${item.episode}` : "EP TBA"}
                             </span>
                             <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-discord-600/30 text-discord-300 border border-discord-500/40">
                               {item.media?.format || "TV"}
@@ -575,7 +587,8 @@ export default function EstimatedSchedule() {
               /* --- Sharp Solid Grid View --- */
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                 {selectedDayItems.map((item) => {
-                  const isPast = item.airingAt * 1000 < now;
+                  const isPast = getAiringState(item.airingAt, now) === "past";
+                  const isAiringNow = getAiringState(item.airingAt, now) === "airing";
 
                   return (
                     <div key={item.id} className="relative group flex flex-col font-mono">
@@ -585,14 +598,14 @@ export default function EstimatedSchedule() {
                       <div className="absolute top-2 left-2 bg-black/90 px-2 py-0.5 text-white text-[11px] font-bold border border-white/20 z-20 pointer-events-none flex items-center gap-1.5">
                         <Clock
                           size={11}
-                          className={isPast ? "text-emerald-400" : "text-discord-400"}
+                          className={isAiringNow || isPast ? "text-emerald-400" : "text-discord-400"}
                         />
-                        <span>{formatTime(item.airingAt)}</span>
+                        <span>{isAiringNow ? "AIRING NOW" : formatTime(item.airingAt)}</span>
                       </div>
 
                       {/* Episode Badge Overlay */}
                       <div className="absolute bottom-14 right-2 bg-discord-600 px-2 py-0.5 text-white text-[10px] font-bold z-20 pointer-events-none border border-white/20">
-                        EP {item.episode}
+                        {item.episode ? `EP ${item.episode}` : "EP TBA"}
                       </div>
                     </div>
                   );
