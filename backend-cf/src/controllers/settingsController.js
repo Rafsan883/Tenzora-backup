@@ -18,7 +18,7 @@ export const getSettings = async (req, res) => {
 // @desc    Update user settings
 export const updateSettings = async (req, res) => {
   try {
-    const { titleLanguage, videoLanguage, skipSeconds, bookmarksPerPage, autoPlay, autoNext, themeColor } = req.body;
+    const { titleLanguage, videoLanguage, skipSeconds, bookmarksPerPage, autoPlay, autoNext, themeColor, theme } = req.body;
 
     const settings = await Settings.findOneAndUpdate(
       { user: req.user._id },
@@ -30,6 +30,7 @@ export const updateSettings = async (req, res) => {
         autoPlay, 
         autoNext,
         themeColor,
+        theme,
         updatedAt: Date.now() 
       },
       { new: true, upsert: true, setDefaultsOnInsert: true, runValidators: true }

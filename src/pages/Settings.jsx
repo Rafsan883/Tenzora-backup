@@ -2,9 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { updateSettings } from "../services/settingsService";
-import { getAnilistAuthUrl, disconnectAnilist, getMe } from "../services/authService";
-import { CheckCircle2 } from "lucide-react";
+import { getAnilistAuthUrl, disconnectAnilist, getMe, connectProvider, disconnectProvider, connectGoogle } from "../services/authService";
+import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
+import { CheckCircle2, Mail } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import { THEMES, applyTheme, storedTheme } from "../utils/themes";
 import "./AccountC.css";
 
 const getDefaults = (settings) => ({
@@ -14,7 +16,8 @@ const getDefaults = (settings) => ({
   bookmarksPerPage: settings?.bookmarksPerPage || 20,
   autoPlay: settings?.autoPlay ?? true,
   autoNext: settings?.autoNext ?? true,
-  themeColor: settings?.themeColor || '#5865F2'
+  themeColor: settings?.themeColor || '#5865F2',
+  theme: settings?.theme || storedTheme()
 });
 
 const THEME_COLORS = [
@@ -53,8 +56,10 @@ function SettingsForm() {
     const error = params.get('error');
     if (!success && !error) return;
 
-    if (success === 'anilist_connected') {
-      setTimeout(() => setAnilistNotice({ type: 'success', message: 'AniList connected successfully.' }), 0);
+    const labels = { anilist: 'AniList', discord: 'Discord', mal: 'MyAnimeList', google: 'Google' };
+    const provider = Object.keys(labels).find((key) => success === `${key}_connected` || (error || '').startsWith(`${key}_`));
+    if (success && provider) {
+      setTimeout(() => setAnilistNotice({ type: 'success', message: `${labels[provider]} connected successfully.` }), 0);
       getMe()
         .then(result => {
           if (result?.success && result.user) updateUser(result.user);
@@ -64,7 +69,10 @@ function SettingsForm() {
           // success state visible if this secondary refresh is unavailable.
         });
     } else {
-      setTimeout(() => setAnilistNotice({ type: 'error', message: 'AniList connection could not be completed. Please try again.' }), 0);
+      const message = (error || '').endsWith('_already_linked')
+        ? `That ${labels[provider] || ''} account is already connected to another TenZora account.`
+        : `${labels[provider] || 'Account'} connection could not be completed. Please try again.`;
+      setTimeout(() => setAnilistNotice({ type: 'error', message }), 0);
     }
 
     navigate({ pathname: location.pathname, search: '' }, { replace: true });
@@ -82,7 +90,9 @@ function SettingsForm() {
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [confirmProvider, setConfirmProvider] = useState(null);
+  const [busyProvider, setBusyProvider] = useState(null);
+  const [showGoogleConnect, setShowGoogleConnect] = useState(false);
 
   // Live Theme Preview & Revert on Unmount
   useEffect(() => {
@@ -126,12 +136,67 @@ function SettingsForm() {
     } finally { setIsSaving(false); }
   };
 
-  const handleDisconnect = async () => {
-    const res = await disconnectAnilist();
-    if (res.success) {
-      window.location.reload(); // Refresh to update user state
+  const connections = user?.connections || {
+    google: { connected: /@gmail\.com$/i.test(user?.email || ''), email: user?.email || null },
+    discord: { connected: Boolean(user?.discord?.username), username: user?.discord?.username || null },
+    anilist: { connected: Boolean(user?.anilist?.username), username: user?.anilist?.username || null },
+    mal: { connected: Boolean(user?.mal?.username), username: user?.mal?.username || null },
+    email: { address: user?.email || null, verified: user?.emailVerified !== false, synthetic: false },
+  };
+
+  const refreshUser = async () => {
+    try {
+      const result = await getMe();
+      if (result?.success && result.user) updateUser(result.user);
+    } catch { /* keep current state */ }
+  };
+
+  const handleConnect = async (provider) => {
+    setBusyProvider(provider);
+    setAnilistNotice(null);
+    try {
+      const url = provider === 'anilist' ? await getAnilistAuthUrl() : await connectProvider(provider);
+      if (url) { window.location.assign(url); return; }
+      throw new Error('Connection could not be started.');
+    } catch (error) {
+      setAnilistNotice({ type: 'error', message: error.response?.data?.message || error.message || 'Connection could not be started. Please try again.' });
+      setBusyProvider(null);
     }
-    setShowConfirmModal(false);
+  };
+
+  const handleDisconnect = async () => {
+    const provider = confirmProvider;
+    if (!provider) return;
+    setBusyProvider(provider);
+    try {
+      const res = provider === 'anilist' ? await disconnectAnilist() : await disconnectProvider(provider);
+      if (res.success) {
+        setAnilistNotice({ type: 'success', message: 'Disconnected. Your TenZora account, watchlist and progress stay as they are.' });
+        await refreshUser();
+      }
+    } catch (error) {
+      setAnilistNotice({ type: 'error', message: error.response?.data?.message || 'Disconnect failed. Please try again.' });
+    } finally {
+      setBusyProvider(null);
+      setConfirmProvider(null);
+    }
+  };
+
+  const handleGoogleConnect = async (credentialResponse) => {
+    setBusyProvider('google');
+    setAnilistNotice(null);
+    try {
+      const res = await connectGoogle(credentialResponse.credential);
+      if (res.success) {
+        setAnilistNotice({ type: 'success', message: 'Google connected successfully.' });
+        setShowGoogleConnect(false);
+        await refreshUser();
+      }
+    } catch (error) {
+      setAnilistNotice({ type: 'error', message: error.response?.data?.message || 'Google connection failed. Please try again.' });
+    } finally {
+      setBusyProvider(null);
+    }
   };
 
   return (
@@ -158,50 +223,139 @@ function SettingsForm() {
               )}
 
               <div className="border-b border-white/[0.08] pb-4">
-                <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">SYNC &amp; CONNECTED ACCOUNTS</h2>
-                <p className="mt-1 text-[12px] text-white/40">Link third-party platforms to synchronize watch progress, tags and badges.</p>
+                <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">CONNECTED ACCOUNTS</h2>
+                <p className="mt-1 text-[12px] text-white/40">Connect your accounts to sign in faster and sync your library. You can disconnect anytime, as long as one sign-in method stays.</p>
               </div>
-              
-              {/* 1. Sync Section - Mobile Optimized */}
-              <div className="flex flex-col items-center justify-between gap-5 border-b border-white/[0.08] pb-7 md:flex-row">
-                <div className="flex items-center gap-4 w-full md:w-auto">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] md:h-12 md:w-12">
-                    <img 
-                      src="https://anilist.co/img/icons/icon.svg" 
-                      alt="AL" 
-                      className={`w-6 h-6 md:w-7 md:h-7 ${user?.anilist?.username ? 'opacity-100' : 'opacity-20 grayscale'}`} 
-                    />
+
+              <div className="space-y-2.5 border-b border-white/[0.08] pb-7">
+                {[
+                  {
+                    key: 'google', name: 'Google',
+                    logo: <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-white text-[19px] font-black text-[#4285f4]">G</div>,
+                    connected: connections.google.connected,
+                    meta: connections.google.connected ? (connections.google.email || 'Connected') : 'Sign in with your Google account',
+                  },
+                  {
+                    key: 'discord', name: 'Discord',
+                    logo: <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#5865F2]"><img src="https://cdn.simpleicons.org/discord/ffffff" alt="" className="h-[20px] w-[20px]" loading="lazy" /></div>,
+                    connected: connections.discord.connected,
+                    meta: connections.discord.connected ? `Connected as ${connections.discord.username || 'Discord'}` : 'Sign in with your Discord account',
+                  },
+                  {
+                    key: 'anilist', name: 'AniList',
+                    logo: <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] border border-[#3db4f2]/40 bg-[#0b1622]"><img src="https://anilist.co/img/icons/icon.svg" alt="" className="h-[22px] w-[22px]" loading="lazy" /></div>,
+                    connected: connections.anilist.connected,
+                    meta: connections.anilist.connected ? `Connected as ${connections.anilist.username || 'AniList'} · library sync on` : 'Sign in and sync your AniList library',
+                  },
+                  {
+                    key: 'mal', name: 'MyAnimeList',
+                    logo: <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#2e51a2] text-[11px] font-black text-white">MAL</div>,
+                    connected: connections.mal.connected,
+                    meta: connections.mal.connected ? `Connected as ${connections.mal.username || 'MyAnimeList'}` : 'Sign in and sync with MyAnimeList',
+                  },
+                ].map((row) => (
+                  <div key={row.key} className="flex items-center gap-3.5 rounded-[14px] border border-white/[0.07] bg-white/[0.02] px-3 py-3.5 sm:px-3.5">
+                    {row.logo}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-white">
+                        {row.name}
+                        <span className={`rounded-full border px-2 py-[2px] text-[10px] font-bold ${row.connected ? 'border-emerald-400/35 bg-emerald-400/[0.14] text-emerald-300' : 'border-white/[0.12] bg-white/[0.06] text-white/45'}`}>
+                          {row.connected ? 'Connected' : 'Not connected'}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 break-words text-[12px] text-white/45">{row.meta}</p>
+                      {row.key === 'google' && showGoogleConnect && !row.connected && (
+                        <div className="mt-2.5 max-w-[280px]">
+                          <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID || "missing_client_id"}>
+                            <GoogleLogin
+                              onSuccess={handleGoogleConnect}
+                              onError={() => setAnilistNotice({ type: 'error', message: 'Google connection was unsuccessful.' })}
+                              theme="filled_black"
+                              shape="rectangular"
+                              width="100%"
+                              text="continue_with"
+                            />
+                          </GoogleOAuthProvider>
+                        </div>
+                      )}
+                    </div>
+                    {row.connected ? (
+                      <button
+                        type="button"
+                        disabled={busyProvider === row.key}
+                        onClick={() => setConfirmProvider(row.key)}
+                        className="shrink-0 rounded-full border border-[#ff2e63]/40 bg-transparent px-3.5 py-2 text-[12.5px] font-semibold text-[#ff6b8a] transition-colors hover:bg-[#ff2e63]/10 disabled:opacity-50 sm:px-4"
+                      >
+                        Disconnect
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={busyProvider === row.key}
+                        onClick={() => (row.key === 'google' ? setShowGoogleConnect((v) => !v) : handleConnect(row.key))}
+                        className="shrink-0 rounded-full border border-white/[0.16] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-50 sm:px-4"
+                      >
+                        {busyProvider === row.key ? 'Please wait…' : 'Connect'}
+                      </button>
+                    )}
                   </div>
-                  <div className="text-left">
-                    <h4 className="text-[14px] md:text-[15px] font-bold text-white leading-tight">
-                      {user?.anilist?.username ? <>Connected as <span className="text-[#8b9bff]">{user.anilist.username}</span></> : 'AniList Sync'}
-                    </h4>
-                    <p className="text-[10px] md:text-[11px] font-medium text-white/30">
-                      Mirror your progress automatically.
+                ))}
+
+                <div className="flex items-center gap-3.5 rounded-[14px] border border-white/[0.07] bg-white/[0.02] px-3 py-3.5 sm:px-3.5">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[11px] bg-[#ff2e63]/15 text-[#ff2e63]">
+                    <Mail size={18} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-white">
+                      Email
+                      <span className={`rounded-full border px-2 py-[2px] text-[10px] font-bold ${connections.email.verified ? 'border-emerald-400/35 bg-emerald-400/[0.14] text-emerald-300' : 'border-white/[0.12] bg-white/[0.06] text-white/45'}`}>
+                        {connections.email.verified ? 'Verified' : 'Not verified'}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 break-words text-[12px] text-white/45">
+                      {connections.email.address ? `${connections.email.address} · password + magic link` : 'No email on this account yet — add one to use password + magic link sign-in'}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/profile')}
+                    className="shrink-0 rounded-full border border-white/[0.16] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90 sm:px-4"
+                  >
+                    Change
+                  </button>
                 </div>
-                
-                {user?.anilist?.username ? (
-                  <button 
-                    type="button"
-                    onClick={() => setShowConfirmModal(true)}
-                     className="w-full rounded-lg border border-white/10 bg-white/[0.04] px-4 py-2 text-[10px] font-bold text-white/60 transition-colors hover:border-white/20 hover:bg-white/[0.08] hover:text-white md:w-auto"
-                  >
-                    Disconnect
-                  </button>
-                ) : (
-                  <button 
-                    type="button"
-                    onClick={async () => {
-                      try { window.location.assign(await getAnilistAuthUrl()); }
-                      catch (error) { window.alert(error.response?.data?.message || 'AniList connection is not configured.'); }
-                    }}
-                     className="w-full rounded-lg bg-cyan-400 px-6 py-2.5 text-[11px] font-bold text-[#071015] transition-all hover:bg-cyan-300 active:scale-95 md:w-auto"
-                  >
-                    Connect
-                  </button>
-                )}
+
+                <p className="pt-1 text-[11.5px] leading-relaxed text-white/35">Disconnecting never deletes your TenZora account, watchlist or progress.</p>
+              </div>
+
+              <div className="border-b border-white/[0.08] pb-4 pt-1">
+                <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">THEME</h2>
+                <p className="mt-1 text-[12px] text-white/40">Pick a theme. It applies across the whole site and is saved to your account when you save changes.</p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 border-b border-white/[0.08] pb-7 min-[480px]:grid-cols-3 lg:grid-cols-4">
+                {THEMES.map((theme) => {
+                  const selected = formData.theme === theme.id;
+                  return (
+                    <button
+                      key={theme.id}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => { setFormData({ ...formData, theme: theme.id }); applyTheme(theme.id); }}
+                      className={`overflow-hidden rounded-[14px] border bg-white/[0.02] text-left transition-all ${selected ? 'border-[#ff2e63] shadow-[0_0_0_1px_#ff2e63]' : 'border-white/10 hover:border-white/25'}`}
+                    >
+                      <span className="flex h-16 flex-col gap-1.5 p-2.5" style={{ background: theme.bg }}>
+                        <span className="h-2 w-[70%] rounded" style={{ background: theme.surface }} />
+                        <span className="h-2 w-[45%] rounded" style={{ background: theme.surface }} />
+                        <span className="mt-auto h-4 w-4 rounded-full" style={{ background: theme.accent }} />
+                      </span>
+                      <span className="flex items-center justify-between px-3 py-2.5 text-[12.5px] font-semibold text-white">
+                        {theme.name}
+                        {selected && <CheckCircle2 size={14} className="text-[#ff2e63]" />}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="border-b border-white/[0.08] pb-4 pt-1">
@@ -302,21 +456,21 @@ function SettingsForm() {
       </div>
 
       {/* Simple Confirmation Modal */}
-      {showConfirmModal && (
+      {confirmProvider && (
         <div className="tz-settings fixed inset-0 z-[999] flex items-center justify-center px-4">
           <div 
             className="absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
-            onClick={() => setShowConfirmModal(false)}
+            onClick={() => setConfirmProvider(null)}
           />
           <div className="relative bg-[#111] border border-white/15 rounded-2xl p-6 max-w-[320px] w-full shadow-2xl">
-            <h3 className="text-[16px] font-bold text-white mb-2">Disconnect AniList?</h3>
+            <h3 className="text-[16px] font-bold text-white mb-2">Disconnect {{ anilist: 'AniList', discord: 'Discord', mal: 'MyAnimeList', google: 'Google' }[confirmProvider]}?</h3>
             <p className="text-white/40 text-[12px] mb-6 leading-relaxed">
-              Your watch progress will no longer be synced to your AniList profile.
+              You will no longer be able to sign in with this account. Your TenZora account, watchlist and progress stay as they are.
             </p>
             <div className="flex gap-3">
               <button 
                 type="button"
-                onClick={() => setShowConfirmModal(false)}
+                onClick={() => setConfirmProvider(null)}
                 className="flex-1 py-2.5 rounded-lg bg-white/5 text-white/50 text-[11px] font-bold hover:bg-white/10 transition-all"
               >
                 Cancel

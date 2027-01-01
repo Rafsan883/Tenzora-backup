@@ -407,3 +407,68 @@ input::placeholder, textarea::placeholder {
 .animate-shake {
   animation: shake 0.4s cubic-bezier(.36,.07,.19,.97) both;
 }
+
+/* ============================================================
+   Themes (Settings > Theme): html[data-theme] CSS variables.
+   Dark = the landing style above, unchanged. Every other theme
+   only recolours bg/surface/text/accent — no layout changes.
+   ============================================================ */
+html[data-theme="dark"]      { --tz-bg:#050505; --tz-surface:#101013; --tz-text:#f4f4f5; --tz-muted:#a1a1aa; --tz-accent:#ff2e63; --tz-border:#26262b; }
+html[data-theme="anilist"]   { --tz-bg:#0b1622; --tz-surface:#151f2e; --tz-text:#edf1f5; --tz-muted:#9fadbd; --tz-accent:#3db4f2; --tz-border:#1f2d3d; }
+html[data-theme="catppuccin"]{ --tz-bg:#191926; --tz-surface:#242438; --tz-text:#cdd6f4; --tz-muted:#a6adc8; --tz-accent:#fab387; --tz-border:#363652; }
+html[data-theme="midnight"]  { --tz-bg:#070b1a; --tz-surface:#101736; --tz-text:#eef0ff; --tz-muted:#9aa3c7; --tz-accent:#5865f2; --tz-border:#1e2a52; }
+html[data-theme="sakura"]    { --tz-bg:#1a0f14; --tz-surface:#2a1620; --tz-text:#fdf2f5; --tz-muted:#c9a3b1; --tz-accent:#ff8fab; --tz-border:#422634; }
+html[data-theme="ocean"]     { --tz-bg:#04141d; --tz-surface:#0a2432; --tz-text:#ecfeff; --tz-muted:#93b8c4; --tz-accent:#22d3ee; --tz-border:#12394a; }
+html[data-theme="forest"]    { --tz-bg:#07130c; --tz-surface:#0f2417; --tz-text:#f0fdf4; --tz-muted:#9db8a6; --tz-accent:#4ade80; --tz-border:#1b3a28; }
+html[data-theme="sunset"]    { --tz-bg:#190d08; --tz-surface:#2c1710; --tz-text:#fff7ed; --tz-muted:#c4a48f; --tz-accent:#fb923c; --tz-border:#47281a; }
+html[data-theme="mono"]      { --tz-bg:#0a0a0a; --tz-surface:#1c1c1c; --tz-text:#fafafa; --tz-muted:#a3a3a3; --tz-accent:#ffffff; --tz-border:#2e2e2e; }
+html[data-theme="purple"]    { --tz-bg:#12081f; --tz-surface:#1f1035; --tz-text:#f5f3ff; --tz-muted:#b3a6cc; --tz-accent:#a78bfa; --tz-border:#33204f; }
+html[data-theme="rose"]      { --tz-bg:#1c0a10; --tz-surface:#2e1119; --tz-text:#fff1f2; --tz-muted:#c79aa4; --tz-accent:#fb7185; --tz-border:#471c28; }
+html[data-theme="cyber"]     { --tz-bg:#050a0a; --tz-surface:#0a1a1a; --tz-text:#ecfdf5; --tz-muted:#8fb8ad; --tz-accent:#2dd4bf; --tz-border:#123332; }
+
+html[data-theme]:not([data-theme="dark"]) {
+  --color-bg: var(--tz-bg);
+  --color-background: var(--tz-bg);
+  --color-surface: var(--tz-surface);
+  --color-surface-hover: color-mix(in srgb, var(--tz-surface) 82%, white);
+  --color-surfaceHover: color-mix(in srgb, var(--tz-surface) 82%, white);
+  --color-border: var(--tz-border);
+  --color-primary: var(--tz-accent);
+  --color-accent: var(--tz-accent);
+  --color-accent-b: var(--tz-accent);
+  --color-text-main: var(--tz-text);
+  --color-text-muted: var(--tz-muted);
+  --color-textMuted: var(--tz-muted);
+  --color-discord-400: color-mix(in srgb, var(--tz-accent) 75%, white);
+  --color-discord-500: var(--tz-accent);
+  --color-discord-600: color-mix(in srgb, var(--tz-accent) 82%, black);
+  --color-discord-700: color-mix(in srgb, var(--tz-accent) 66%, black);
+  scrollbar-color: var(--tz-border) transparent;
+}
+html[data-theme]:not([data-theme="dark"]) body {
+  background-color: var(--tz-bg);
+  color: var(--tz-text);
+  background-image:
+    linear-gradient(to bottom, transparent 0, color-mix(in srgb, var(--tz-bg) 55%, transparent) 55vh, var(--tz-bg) 95vh),
+    radial-gradient(ellipse 950px 580px at 50% -320px, color-mix(in srgb, var(--tz-accent) 22%, transparent), transparent 65%),
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+html[data-theme]:not([data-theme="dark"]) ::selection {
+  background: color-mix(in srgb, var(--tz-accent) 85%, transparent);
+}
+/* hardcoded near-black surfaces/accents follow the theme (colour only) */
+html[data-theme]:not([data-theme="dark"]) :is(
+  [class*="bg-[#151517]"], [class*="bg-[#1c1c24]"], [class*="bg-[#1a1a1a]"],
+  [class*="bg-[#16161a]"], [class*="bg-[#1A1D24]"], [class*="bg-[#1a1d24]"],
+  [class*="bg-[#12151C]"], [class*="bg-[#12151c]"], [class*="bg-[#101117]"],
+  [class*="bg-[#151515]"], [class*="bg-[#121214]"], [class*="bg-[#141414]"],
+  [class*="bg-[#121212]"], [class*="bg-[#111111]"]
+):not([class*="/"]) { background-color: var(--tz-surface); }
+html[data-theme]:not([data-theme="dark"]) :is(
+  [class*="bg-[#0a0a0a]"], [class*="bg-[#09090b]"], [class*="bg-[#0d0d0d]"],
+  [class*="bg-[#050505]"], [class*="bg-black"]
+):not([class*="/"]) { background-color: var(--tz-bg); }
+html[data-theme]:not([data-theme="dark"]) :is(
+  [class*="bg-[#ff2e63]"], [class*="bg-[#5865F2]"], [class*="bg-[#5865f2]"]
+):not([class*="/"]) { background-color: var(--tz-accent); }

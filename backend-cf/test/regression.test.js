@@ -286,7 +286,7 @@ test('AniList OAuth binds hashed expiring state to the initiating account and co
   process.env.FRONTEND_URL = 'https://anixo-wckh.onrender.com';
   t.after(() => { process.env.FRONTEND_URL = previousFrontendUrl; });
   const expiredResponse = await callback(expiredState);
-  assert.equal(expiredResponse.headers.get('location'), 'http://localhost:5173/settings?error=anilist_invalid_state');
+  assert.equal(expiredResponse.headers.get('location'), 'http://localhost:5173/home?error=anilist_invalid_state');
   assert.equal(exchanges, 1);
 });
 

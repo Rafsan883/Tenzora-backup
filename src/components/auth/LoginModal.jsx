@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { login, register, loginWithGoogle, resendVerification } from "../../services/authService";
+import { login, register, loginWithGoogle, resendVerification, loginWithProvider, requestMagicLink } from "../../services/authService";
 import { GoogleOAuthProvider, GoogleLogin } from '@react-oauth/google';
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
@@ -62,6 +62,7 @@ export default function LoginModal({ isOpen, onClose }) {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [magicEmail, setMagicEmail] = useState("");
   const [turnstileToken, setTurnstileToken] = useState('');
   const [, setChallengeAttempt] = useState(0);
 
@@ -215,6 +216,53 @@ export default function LoginModal({ isOpen, onClose }) {
       setError(err.response?.data?.message || err.message || "Something went wrong");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleProviderLogin = async (provider) => {
+    if (!turnstileToken) {
+      setError("Please complete the verification challenge first, then tap the sign-in button.");
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const url = await loginWithProvider(provider, turnstileToken);
+      if (url) {
+        window.location.href = url;
+        return;
+      }
+      setError("Sign-in could not be started. Please try again.");
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Sign-in could not be started. Please try again.");
+    } finally {
+      setIsLoading(false);
+      setTurnstileToken('');
+      setChallengeAttempt(attempt => attempt + 1);
+    }
+  };
+
+  const handleMagicLink = async () => {
+    const target = (magicEmail || email).trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      setError("Enter your email address for the sign-in link.");
+      return;
+    }
+    if (!turnstileToken) {
+      setError("Please complete the verification challenge first, then request the link.");
+      return;
+    }
+    setIsLoading(true);
+    setError("");
+    try {
+      const res = await requestMagicLink(target, turnstileToken);
+      setNotice(res.message || "If that email can sign in to TenZora, a sign-in link is on its way. Check your inbox and spam folder.");
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "The sign-in link could not be sent. Please try again.");
+    } finally {
+      setIsLoading(false);
+      setTurnstileToken('');
+      setChallengeAttempt(attempt => attempt + 1);
     }
   };
 
@@ -437,6 +485,63 @@ export default function LoginModal({ isOpen, onClose }) {
                 text={isLogin ? "signin_with" : "signup_with"}
               />
             </div>
+
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleProviderLogin('anilist')}
+              className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-md text-white text-[13px] font-semibold py-2.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <img src="https://anilist.co/img/icons/icon.svg" alt="" className="w-[18px] h-[18px]" loading="lazy" />
+              {isLogin ? "Sign in with AniList" : "Sign up with AniList"}
+            </button>
+
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleProviderLogin('discord')}
+              className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-md text-white text-[13px] font-semibold py-2.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <img src="https://cdn.simpleicons.org/discord/ffffff" alt="" className="w-[18px] h-[18px]" loading="lazy" />
+              {isLogin ? "Sign in with Discord" : "Sign up with Discord"}
+            </button>
+
+            <button
+              type="button"
+              disabled={isLoading}
+              onClick={() => handleProviderLogin('mal')}
+              className="w-full flex items-center justify-center gap-2.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-md text-white text-[13px] font-semibold py-2.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <img src="https://cdn.simpleicons.org/myanimelist/ffffff" alt="" className="w-[18px] h-[18px]" loading="lazy" />
+              {isLogin ? "Sign in with MyAnimeList" : "Sign up with MyAnimeList"}
+            </button>
+
+            <div className="relative flex py-1 items-center">
+              <div className="flex-grow border-t border-white/10"></div>
+              <span className="flex-shrink-0 mx-4 text-white/30 text-[11px] font-bold">OR EMAIL LINK</span>
+              <div className="flex-grow border-t border-white/10"></div>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="email"
+                value={magicEmail}
+                onChange={(e) => setMagicEmail(e.target.value)}
+                placeholder="Email for sign-in link"
+                autoComplete="email"
+                aria-label="Email for sign-in link"
+                className={`${inputClass(false)} flex-1 min-w-0`}
+              />
+              <button
+                type="button"
+                disabled={isLoading}
+                onClick={handleMagicLink}
+                className="shrink-0 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 backdrop-blur-md text-white text-[13px] font-semibold px-3.5 transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                Email me a link
+              </button>
+            </div>
+            <p className="text-white/30 text-[11px] leading-snug px-0.5 break-words">No password needed — we email you a one-time sign-in link (valid 15 minutes). Complete the verification above first.</p>
           </form>
 
           <div className="mt-4 text-center text-white/40 text-[13px] break-words">

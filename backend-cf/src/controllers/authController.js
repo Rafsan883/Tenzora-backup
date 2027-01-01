@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import LoginToken from '../models/LoginToken.js';
 import mongoose from 'mongoose';
 import Progress from '../models/Progress.js';
 import jwt from 'jsonwebtoken';
@@ -186,6 +187,7 @@ const publicUser = (user) => ({
   title: user.userTitle || null,
   displayName: user.displayName,
   emailVerified: user.emailVerifiedAt !== null,
+  connections: connectionStatus(user),
 });
 
 // ---- Signup validation (new signups + password changes only; existing
@@ -418,7 +420,10 @@ export const googleLogin = async (req, res) => {
     }
     const { name, picture } = payload;
     const email = payload.email.trim().toLowerCase();
-    let user = await User.findOne({ email });
+    // A Google account linked in Settings signs into that account even if
+    // its email differs; otherwise match by email as before.
+    let user = (payload.sub && await User.findOne({ 'google.id': String(payload.sub) }))
+      || await User.findOne({ email });
 
     if (!user) {
       const generatedPassword = crypto.randomBytes(16).toString('hex');
@@ -448,10 +453,12 @@ export const googleLogin = async (req, res) => {
         avatar: picture || '',
         role: 'user',
         emailVerifiedAt: new Date(),
-        lastActive: new Date()
+        lastActive: new Date(),
+        google: { id: payload.sub ? String(payload.sub) : undefined, email }
       });
     } else {
       if (user.isBot) return res.status(403).json({ success: false, message: 'This account cannot sign in.' });
+      if (payload.sub) user.google = { id: String(payload.sub), email };
       if (user.emailVerifiedAt === null) {
         // Google verified this email, so a pending password signup is now verified.
         user.emailVerifiedAt = new Date();
@@ -583,7 +590,7 @@ export const getMe = async (req, res) => {
     if (manaClaim) { user.mana = manaClaim.mana; user.manaStreakDays = manaClaim.streakDays ?? user.manaStreakDays; }
     res.json({
       success: true,
-      user: user.toJSON()
+      user: { ...user.toJSON(), connections: connectionStatus(user) }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -1001,16 +1008,604 @@ export const resetPassword = async (req, res) => {
   }
 };
 
+// ---- OAuth sign-in (AniList / Discord / MyAnimeList) + email magic link ----
+// AniList account LINKING (Settings) keeps its original flow below; this
+// section adds sign-in for all three providers plus magic links. Every
+// provider is env-gated: without its client id/secret the start endpoint
+// answers a clear not-configured error and nothing else changes. Sessions
+// are handed to the SPA in the URL fragment (#<provider>_token=<jwt>),
+// because the backend cookie is cross-site (workers.dev) and the SPA
+// session lives in localStorage; the fragment is captured and cleaned on
+// init in authStore, and fragments never reach server logs.
+export const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+export const MAGIC_LINK_TTL_MS = 15 * 60 * 1000;
+const MAGIC_RESEND_COOLDOWN_MS = 60 * 1000;
+export const OAUTH_PROVIDERS = {
+  anilist: { label: 'AniList', idField: 'anilist.id' },
+  discord: { label: 'Discord', idField: 'discord.id' },
+  mal: { label: 'MyAnimeList', idField: 'mal.id' },
+};
+
+const envFirst = (env, names) => {
+  for (const name of names) {
+    const value = env?.[name] || process.env[name];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+  }
+  return '';
+};
+
+export function getProviderConfig(provider, env = {}) {
+  if (provider === 'anilist') {
+    const clientId = envFirst(env, ['ANILIST_CLIENT_ID']);
+    const clientSecret = envFirst(env, ['ANILIST_CLIENT_SECRET']);
+    const redirectUri = envFirst(env, ['ANILIST_REDIRECT_URI']);
+    // ANILIST_OAUTH_ENABLED=false gates AniList sign-in/connect with a
+    // clear in-site message while the AniList developer app is invalid
+    // (authorize answers invalid_client); flip it back after fixing the
+    // app credentials in the dashboard.
+    const enabled = envFirst(env, ['ANILIST_OAUTH_ENABLED']).toLowerCase() !== 'false';
+    return { clientId, clientSecret, redirectUri, configured: enabled && Boolean(clientId && clientSecret && redirectUri) };
+  }
+  if (provider === 'discord') {
+    const clientId = envFirst(env, ['DISCORD_CLIENT_ID']);
+    const clientSecret = envFirst(env, ['DISCORD_CLIENT_SECRET']);
+    const redirectUri = envFirst(env, ['DISCORD_REDIRECT_URI'])
+      || 'https://tenzora-backend.rafsan3821.workers.dev/auth/discord/callback';
+    return { clientId, clientSecret, redirectUri, configured: Boolean(clientId && clientSecret) };
+  }
+  if (provider === 'mal') {
+    const clientId = envFirst(env, ['MAL_CLIENT_ID', 'MYANIMELIST_CLIENT_ID']);
+    const clientSecret = envFirst(env, ['MAL_CLIENT_SECRET', 'MYANIMELIST_CLIENT_SECRET']);
+    const redirectUri = envFirst(env, ['MAL_REDIRECT_URI', 'MYANIMELIST_REDIRECT_URI'])
+      || 'https://tenzora-backend.rafsan3821.workers.dev/auth/mal/callback';
+    return { clientId, clientSecret, redirectUri, configured: Boolean(clientId && clientSecret) };
+  }
+  return { clientId: '', clientSecret: '', redirectUri: '', configured: false };
+}
+
+export function buildAuthorizeUrl(provider, { clientId, redirectUri, state, codeChallenge }) {
+  const params = new URLSearchParams();
+  if (provider === 'anilist') {
+    params.set('client_id', clientId);
+    params.set('redirect_uri', redirectUri);
+    params.set('response_type', 'code');
+    params.set('state', state);
+    return `https://anilist.co/api/v2/oauth/authorize?${params}`;
+  }
+  if (provider === 'discord') {
+    params.set('client_id', clientId);
+    params.set('response_type', 'code');
+    params.set('redirect_uri', redirectUri);
+    params.set('scope', 'identify email');
+    params.set('state', state);
+    return `https://discord.com/oauth2/authorize?${params}`;
+  }
+  if (provider === 'mal') {
+    // MyAnimeList requires PKCE; only the "plain" method is supported.
+    params.set('response_type', 'code');
+    params.set('client_id', clientId);
+    params.set('redirect_uri', redirectUri);
+    params.set('code_challenge', codeChallenge);
+    params.set('code_challenge_method', 'plain');
+    params.set('state', state);
+    return `https://myanimelist.net/v1/oauth2/authorize?${params}`;
+  }
+  return '';
+}
+
+export const hashLoginToken = (token) => crypto.createHash('sha256').update(String(token)).digest('hex');
+
+export function sanitizeUsernameBase(rawName, fallback = 'user') {
+  const cleaned = String(rawName || '')
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, '_')
+    .replace(/^[_-]+|[_-]+$/g, '')
+    .slice(0, 24)
+    .replace(/[_-]+$/g, '');
+  if (cleaned.length >= 3) return cleaned;
+  const fb = String(fallback || 'user').toLowerCase().replace(/[^a-z0-9_-]+/g, '').slice(0, 24);
+  const joined = `${fb}${cleaned}`.slice(0, 24);
+  return joined.length >= 3 ? joined : 'tzuser';
+}
+
+export async function resolveUniqueUsername(base, usernameExists) {
+  let candidate = base;
+  let counter = 2;
+  while (await usernameExists(candidate)) {
+    candidate = `${base.slice(0, 32 - String(counter).length)}${counter}`;
+    counter += 1;
+  }
+  return candidate;
+}
+
+export const syntheticProviderEmail = (provider, providerId) =>
+  `${provider}-${providerId}@${provider}.tenzora.local`;
+
+export const isSyntheticEmail = (email) => /@(?:anilist|discord|mal)\.tenzora\.local$/i.test(String(email || ''));
+
+// Provider connection status for Settings (never includes tokens).
+export function connectionStatus(user) {
+  const email = String(user?.email || '');
+  const synthetic = isSyntheticEmail(email);
+  return {
+    google: {
+      connected: Boolean(user?.google?.id) || /@gmail\.com$/i.test(email),
+      email: user?.google?.email || (/@gmail\.com$/i.test(email) ? email : null),
+    },
+    discord: { connected: Boolean(user?.discord?.id), username: user?.discord?.username || null },
+    anilist: { connected: Boolean(user?.anilist?.id), username: user?.anilist?.username || null },
+    mal: { connected: Boolean(user?.mal?.id), username: user?.mal?.username || null },
+    email: {
+      address: synthetic ? null : email,
+      verified: !synthetic && user?.emailVerifiedAt !== null,
+      synthetic,
+    },
+  };
+}
+
+// Sign-in methods that would remain if `excluding` were disconnected.
+// A real, verified (or grandfathered) email counts once for both password
+// and magic-link sign-in; synthetic provider emails never count.
+export function countLoginMethods(user, excluding = null) {
+  const methods = [];
+  if (user?.google?.id) methods.push('google');
+  if (user?.discord?.id) methods.push('discord');
+  if (user?.anilist?.id) methods.push('anilist');
+  if (user?.mal?.id) methods.push('mal');
+  if (user?.email && !isSyntheticEmail(user.email) && user.emailVerifiedAt !== null) methods.push('email');
+  return methods.filter((method) => method !== excluding).length;
+}
+
+// Exchange the code and fetch the provider profile. Returns a normalised
+// { id, username, displayName, avatar, email, emailVerified, accessToken }.
+async function fetchProviderProfile(provider, config, code, codeVerifier) {
+  if (provider === 'anilist') {
+    const tokenResponse = await axios.post('https://anilist.co/api/v2/oauth/token', {
+      grant_type: 'authorization_code',
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+      redirect_uri: config.redirectUri,
+      code,
+    }, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, timeout: 15000 });
+    const accessToken = tokenResponse.data.access_token;
+    const userResponse = await axios.post('https://graphql.anilist.co', {
+      query: 'query { Viewer { id name avatar { large } } }',
+    }, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' }, timeout: 15000 });
+    const viewer = userResponse.data?.data?.Viewer;
+    if (!viewer?.id) throw new Error('AniList profile missing');
+    return {
+      id: viewer.id, username: viewer.name, displayName: viewer.name,
+      avatar: viewer.avatar?.large || '', email: '', emailVerified: false, accessToken,
+    };
+  }
+  if (provider === 'discord') {
+    const tokenResponse = await axios.post('https://discord.com/api/oauth2/token', new URLSearchParams({
+      grant_type: 'authorization_code',
+      code,
+      redirect_uri: config.redirectUri,
+      client_id: config.clientId,
+      client_secret: config.clientSecret,
+    }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, timeout: 15000 });
+    const accessToken = tokenResponse.data.access_token;
+    const userResponse = await axios.get('https://discord.com/api/users/@me', {
+      headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, timeout: 15000,
+    });
+    const me = userResponse.data;
+    if (!me?.id) throw new Error('Discord profile missing');
+    return {
+      id: String(me.id),
+      username: me.username,
+      displayName: me.global_name || me.username,
+      avatar: me.avatar ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=256` : '',
+      email: typeof me.email === 'string' ? me.email.trim().toLowerCase() : '',
+      emailVerified: me.verified === true,
+      accessToken,
+    };
+  }
+  // mal
+  const tokenResponse = await axios.post('https://myanimelist.net/v1/oauth2/token', new URLSearchParams({
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: config.redirectUri,
+    code_verifier: codeVerifier || '',
+  }), { headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, timeout: 15000 });
+  const accessToken = tokenResponse.data.access_token;
+  const userResponse = await axios.get('https://api.myanimelist.net/v2/users/@me', {
+    params: { fields: 'id,name,picture' },
+    headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' }, timeout: 15000,
+  });
+  const me = userResponse.data;
+  if (!me?.id) throw new Error('MyAnimeList profile missing');
+  return {
+    id: me.id, username: me.name, displayName: me.name,
+    avatar: typeof me.picture === 'string' ? me.picture : '',
+    email: '', emailVerified: false, accessToken,
+  };
+}
+
+// Find-or-create the TenZora account for a provider profile. Existing
+// provider id wins; a verified provider email links to the existing email
+// account; otherwise a new account is created (synthetic email when the
+// provider gives none). Returns null when the matched account is a bot.
+async function resolveProviderUser(provider, profile) {
+  const idField = OAUTH_PROVIDERS[provider].idField;
+  let user = await User.findOne({ [idField]: profile.id });
+  if (!user && profile.email && profile.emailVerified) {
+    user = await User.findOne({ email: profile.email });
+  }
+  if (user) {
+    if (user.isBot) return null;
+    user[provider] = { id: profile.id, username: profile.username, accessToken: profile.accessToken };
+    if (!user.avatar && profile.avatar) user.avatar = profile.avatar;
+    if (profile.email && profile.emailVerified && user.emailVerifiedAt === null) {
+      user.emailVerifiedAt = new Date();
+      user.emailVerifyTokenHash = undefined;
+      user.emailVerifyExpire = undefined;
+    }
+    user.lastActive = new Date();
+    ensureDemoLabel(user);
+    await user.save();
+    return user;
+  }
+
+  const email = (profile.email && profile.emailVerified)
+    ? profile.email
+    : syntheticProviderEmail(provider, profile.id);
+  const base = sanitizeUsernameBase(profile.username, provider);
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const username = await resolveUniqueUsername(
+      attempt === 0 ? base : `${base}${crypto.randomBytes(2).toString('hex')}`,
+      (candidate) => User.exists({ username: candidate }),
+    );
+    try {
+      return await User.create({
+        username,
+        profileId: crypto.randomBytes(4).toString('hex'),
+        email,
+        password: crypto.randomBytes(32).toString('hex'),
+        displayName: profile.displayName || username,
+        avatar: profile.avatar || '',
+        role: 'user',
+        emailVerifiedAt: new Date(),
+        lastActive: new Date(),
+        [provider]: { id: profile.id, username: profile.username, accessToken: profile.accessToken },
+      });
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+      // Lost a race: same provider account or email now exists -> sign in
+      // as that account; a username race just retries with a new suffix.
+      const raced = await User.findOne({ $or: [{ [idField]: profile.id }, { email }] });
+      if (raced) return raced.isBot ? null : raced;
+    }
+  }
+  throw new Error('Could not create account');
+}
+
+const redirectWithSession = async (req, res, user, fragmentKey) => {
+  const frontendUrl = getFrontendUrl();
+  const manaClaim = await claimDailyMana(user._id).catch(() => null);
+  if (manaClaim) user.mana = manaClaim.mana;
+  const token = generateToken(user._id, req.env, user.tokenVersion);
+  setSessionCookie(res, token);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.redirect(302, `${frontendUrl}/home#${fragmentKey}=${encodeURIComponent(token)}`);
+};
+
+// @desc    Start OAuth sign-in (public; Turnstile + rate limit on the route)
+export const startProviderLogin = (provider) => async (req, res) => {
+  try {
+    const config = getProviderConfig(provider, req.env);
+    if (!config.configured) {
+      const label = OAUTH_PROVIDERS[provider].label;
+      return res.status(provider === 'anilist' ? 500 : 503).json({
+        success: false,
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message: `${label} sign-in is not configured yet. Please use Google or email for now.`,
+      });
+    }
+    const state = crypto.randomBytes(32).toString('hex');
+    const codeVerifier = provider === 'mal' ? crypto.randomBytes(48).toString('base64url') : null;
+    await LoginToken.create({
+      kind: 'oauth_state',
+      provider,
+      tokenHash: hashLoginToken(state),
+      codeVerifier,
+      expiresAt: new Date(Date.now() + OAUTH_STATE_TTL_MS),
+    });
+    const url = buildAuthorizeUrl(provider, {
+      clientId: config.clientId,
+      redirectUri: config.redirectUri,
+      state,
+      codeChallenge: codeVerifier,
+    });
+    return res.json({ success: true, url });
+  } catch (error) {
+    console.error(`START ${provider.toUpperCase()} LOGIN ERROR:`, error.message);
+    return res.status(500).json({ success: false, message: 'Sign-in could not be started. Please try again.' });
+  }
+};
+
+// Shared OAuth sign-in callback (AniList linking is handled separately in
+// anilistCallback before this runs).
+async function handleProviderLoginCallback(req, res, provider, code, state) {
+  const frontendUrl = getFrontendUrl();
+  const fail = (suffix) => res.redirect(302, `${frontendUrl}/home?error=${provider}_${suffix}`);
+  try {
+    const config = getProviderConfig(provider, req.env);
+    if (!config.configured) return fail('not_configured');
+    const stateDoc = await LoginToken.findOneAndDelete({
+      kind: 'oauth_state',
+      provider,
+      tokenHash: hashLoginToken(state),
+      expiresAt: { $gt: new Date() },
+    });
+    if (!stateDoc) return fail('invalid_state');
+    const profile = await fetchProviderProfile(provider, config, code, stateDoc.codeVerifier);
+    if (stateDoc.userId) {
+      // Settings link flow: attach the provider to the signed-in account.
+      const settingsFail = (suffix) => res.redirect(302, `${frontendUrl}/settings?error=${provider}_${suffix}`);
+      const owner = await User.findById(stateDoc.userId);
+      if (!owner || owner.isBot) return settingsFail('link_failed');
+      const idField = OAUTH_PROVIDERS[provider].idField;
+      const linkedElsewhere = await User.findOne({ [idField]: profile.id, _id: { $ne: owner._id } });
+      if (linkedElsewhere) return settingsFail('already_linked');
+      owner[provider] = { id: profile.id, username: profile.username, accessToken: profile.accessToken };
+      if (!owner.avatar && profile.avatar) owner.avatar = profile.avatar;
+      owner.lastActive = new Date();
+      ensureDemoLabel(owner);
+      await owner.save();
+      setSessionCookie(res, generateToken(owner._id, req.env, owner.tokenVersion));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.redirect(302, `${frontendUrl}/settings?success=${provider}_connected`);
+    }
+    const user = await resolveProviderUser(provider, profile);
+    if (!user) return fail('blocked');
+    return redirectWithSession(req, res, user, `${provider}_token`);
+  } catch (error) {
+    console.error(`${provider.toUpperCase()} LOGIN CALLBACK ERROR:`, error.response?.data?.error || error.message);
+    return fail('exchange_failed');
+  }
+}
+
+export const providerLoginCallback = (provider) => async (req, res) => {
+  const { code, state } = req.query;
+  if (typeof code !== 'string' || typeof state !== 'string' || !code || !state) {
+    return res.redirect(302, `${getFrontendUrl()}/home?error=${provider}_auth_failed`);
+  }
+  return handleProviderLoginCallback(req, res, provider, code, state);
+};
+
+// @desc    Start linking a provider to the signed-in account (Settings)
+export const startProviderConnect = (provider) => async (req, res) => {
+  try {
+    const config = getProviderConfig(provider, req.env);
+    if (!config.configured) {
+      const label = OAUTH_PROVIDERS[provider].label;
+      return res.status(503).json({
+        success: false,
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message: `${label} connection is not set up yet. Please try again later.`,
+      });
+    }
+    const state = crypto.randomBytes(32).toString('hex');
+    const codeVerifier = provider === 'mal' ? crypto.randomBytes(48).toString('base64url') : null;
+    await LoginToken.create({
+      kind: 'oauth_state',
+      provider,
+      tokenHash: hashLoginToken(state),
+      codeVerifier,
+      userId: String(req.user._id || req.user.id),
+      expiresAt: new Date(Date.now() + OAUTH_STATE_TTL_MS),
+    });
+    const url = buildAuthorizeUrl(provider, {
+      clientId: config.clientId,
+      redirectUri: config.redirectUri,
+      state,
+      codeChallenge: codeVerifier,
+    });
+    return res.json({ success: true, url });
+  } catch (error) {
+    console.error(`START ${provider.toUpperCase()} CONNECT ERROR:`, error.message);
+    return res.status(500).json({ success: false, message: 'Connection could not be started. Please try again.' });
+  }
+};
+
+// @desc    Disconnect a provider (Settings). The last remaining sign-in
+// method can never be removed.
+export const disconnectProvider = (provider) => async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    if (countLoginMethods(user, provider) < 1) {
+      return res.status(409).json({
+        success: false,
+        code: 'LAST_LOGIN_METHOD',
+        message: 'This is your only sign-in method. Connect another account or add a verified email first, then disconnect.',
+      });
+    }
+    user[provider] = undefined;
+    await user.save();
+    return res.json({ success: true, message: 'Disconnected.', connections: connectionStatus(user) });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+// @desc    Link a Google account to the signed-in account (Settings)
+export const connectGoogle = async (req, res) => {
+  try {
+    const { token } = req.body || {};
+    if (!token) return res.status(400).json({ success: false, message: 'Google token is missing' });
+    const clientId = req.env?.GOOGLE_CLIENT_ID || process.env.GOOGLE_CLIENT_ID;
+    if (!clientId) return res.status(500).json({ success: false, message: 'Google Client ID not configured on server' });
+    const googleResponse = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(token)}`, { signal: AbortSignal.timeout(15000) });
+    if (!googleResponse.ok) return res.status(400).json({ success: false, message: 'Invalid Google token' });
+    const payload = await googleResponse.json();
+    const validAuds = [req.env?.VITE_GOOGLE_CLIENT_ID, req.env?.GOOGLE_CLIENT_ID, process.env.VITE_GOOGLE_CLIENT_ID, process.env.GOOGLE_CLIENT_ID].filter(Boolean);
+    if (!validAuds.includes(payload.aud)) return res.status(401).json({ success: false, message: 'Token audience mismatch' });
+    if (payload.email_verified !== true && payload.email_verified !== 'true') {
+      return res.status(401).json({ success: false, message: 'A verified Google email is required.' });
+    }
+    const user = await User.findById(req.user.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found' });
+    const linkedElsewhere = await User.findOne({ 'google.id': String(payload.sub), _id: { $ne: user._id } });
+    if (linkedElsewhere) {
+      return res.status(409).json({ success: false, code: 'ALREADY_LINKED', message: 'That Google account is already connected to another TenZora account.' });
+    }
+    user.google = { id: String(payload.sub), email: payload.email.trim().toLowerCase() };
+    await user.save();
+    return res.json({ success: true, message: 'Google connected.', connections: connectionStatus(user) });
+  } catch (error) {
+    console.error('CONNECT GOOGLE ERROR:', error.message);
+    return res.status(500).json({ success: false, message: 'Google connection failed. Please try again.' });
+  }
+};
+
+// @desc    Request an email magic sign-in link (public; Turnstile + rate
+// limit on the route). Always the same response, so it cannot be used to
+// check whether an email has an account.
+export const requestMagicLink = async (req, res) => {
+  const generic = {
+    success: true,
+    message: 'If that email can sign in to TenZora, a sign-in link is on its way. Check your inbox and spam folder — the link works for 15 minutes.',
+  };
+  try {
+    if (!envFirst(req.env, ['RESEND_API_KEY']) || !(envFirst(req.env, ['RESEND_FROM']) || envFirst(req.env, ['EMAIL_FROM']))) {
+      return res.status(503).json({ success: false, code: 'PROVIDER_NOT_CONFIGURED', message: 'Email sign-in links are not configured yet. Please use Google or your password for now.' });
+    }
+    const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return res.json(generic);
+    // One live link per email; a fresh request inside the cooldown keeps
+    // the existing link instead of sending another email.
+    const existing = await LoginToken.findOne({ kind: 'magic', email, expiresAt: { $gt: new Date() } });
+    if (existing && Date.now() - new Date(existing.createdAt).getTime() < MAGIC_RESEND_COOLDOWN_MS) {
+      return res.json(generic);
+    }
+    await LoginToken.deleteMany({ kind: 'magic', email });
+    const token = crypto.randomBytes(32).toString('hex');
+    await LoginToken.create({
+      kind: 'magic',
+      email,
+      tokenHash: hashLoginToken(token),
+      expiresAt: new Date(Date.now() + MAGIC_LINK_TTL_MS),
+    });
+    const link = `${getFrontendUrl()}/home#magic_link=${token}`;
+    try {
+      await sendEmail({
+        email,
+        subject: 'TenZora - Your sign-in link',
+        message: `Click this link within 15 minutes to sign in to TenZora:\n\n${link}\n\nIf you did not request this, ignore this email. Never share the link.`,
+        html: `<div style="font-family:sans-serif;max-width:520px;margin:auto;background:#0d0d0d;color:#fff;border-radius:16px;padding:32px"><h1 style="font-size:22px">Sign in to TenZora</h1><p style="color:#aaa">Click the button within 15 minutes to sign in. The link works once.</p><p style="text-align:center;margin:28px 0"><a href="${link}" style="background:#E50914;color:#fff;padding:13px 30px;border-radius:10px;text-decoration:none;font-weight:700">Sign in</a></p><p style="color:#666;font-size:12px">If you did not request this, ignore this email. Never share this link.</p></div>`,
+      });
+    } catch (mailError) {
+      console.error('MAGIC LINK EMAIL ERROR:', mailError.message);
+      await LoginToken.deleteMany({ kind: 'magic', email });
+    }
+    return res.json(generic);
+  } catch (error) {
+    console.error('MAGIC LINK REQUEST ERROR:', error.message);
+    return res.json(generic);
+  }
+};
+
+async function consumeMagicLink(token) {
+  if (typeof token !== 'string' || !/^[a-f0-9]{64}$/.test(token)) return null;
+  const doc = await LoginToken.findOneAndDelete({
+    kind: 'magic',
+    tokenHash: hashLoginToken(token),
+    expiresAt: { $gt: new Date() },
+  });
+  if (!doc?.email) return null;
+  let user = await User.findOne({ email: doc.email });
+  if (user) {
+    if (user.isBot) return null;
+    // The link proves inbox ownership, so a pending verification completes.
+    if (user.emailVerifiedAt === null) {
+      user.emailVerifiedAt = new Date();
+      user.emailVerifyTokenHash = undefined;
+      user.emailVerifyExpire = undefined;
+    }
+    user.lastActive = new Date();
+    ensureDemoLabel(user);
+    await user.save();
+    return user;
+  }
+  const base = sanitizeUsernameBase(doc.email.split('@')[0], 'user');
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const username = await resolveUniqueUsername(
+      attempt === 0 ? base : `${base}${crypto.randomBytes(2).toString('hex')}`,
+      (candidate) => User.exists({ username: candidate }),
+    );
+    try {
+      return await User.create({
+        username,
+        profileId: crypto.randomBytes(4).toString('hex'),
+        email: doc.email,
+        password: crypto.randomBytes(32).toString('hex'),
+        displayName: username,
+        avatar: '',
+        role: 'user',
+        emailVerifiedAt: new Date(),
+        lastActive: new Date(),
+      });
+    } catch (error) {
+      if (error?.code !== 11000) throw error;
+      const raced = await User.findOne({ email: doc.email });
+      if (raced) return raced.isBot ? null : raced;
+    }
+  }
+  return null;
+}
+
+// @desc    Verify a magic link from the SPA (token in body, so email link
+// scanners prefetching GET URLs cannot consume it)
+export const verifyMagicLink = async (req, res) => {
+  try {
+    const user = await consumeMagicLink(req.body?.token);
+    if (!user) {
+      return res.status(400).json({ success: false, code: 'MAGIC_LINK_INVALID', message: 'This sign-in link has expired or was already used. Request a new one.' });
+    }
+    const manaClaim = await claimDailyMana(user._id).catch(() => null);
+    if (manaClaim) user.mana = manaClaim.mana;
+    const token = generateToken(user._id, req.env, user.tokenVersion);
+    setSessionCookie(res, token);
+    return res.json({ success: true, message: 'Signed in with email link.', token, user: publicUser(user) });
+  } catch (error) {
+    console.error('MAGIC LINK VERIFY ERROR:', error.message);
+    return res.status(500).json({ success: false, message: 'Sign-in failed. Please try again.' });
+  }
+};
+
+// @desc    Verify a magic link opened directly (redirects with the session
+// in the fragment, same as the OAuth callbacks)
+export const verifyMagicLinkRedirect = async (req, res) => {
+  try {
+    const user = await consumeMagicLink(req.query?.token);
+    if (!user) return res.redirect(302, `${getFrontendUrl()}/home?error=magic_invalid`);
+    return redirectWithSession(req, res, user, 'magic_token');
+  } catch (error) {
+    console.error('MAGIC LINK VERIFY ERROR:', error.message);
+    return res.redirect(302, `${getFrontendUrl()}/home?error=magic_failed`);
+  }
+};
+
 // @desc    Connect AniList Account (Redirect)
 export const connectAnilist = async (req, res) => {
   try {
     const userId = req.user._id;
 
-    const clientId = process.env.ANILIST_CLIENT_ID;
-    const redirectUri = process.env.ANILIST_REDIRECT_URI;
+    const config = getProviderConfig('anilist', req.env);
+    const clientId = config.clientId;
+    const redirectUri = config.redirectUri;
 
-    if (!clientId || !redirectUri) {
-      return res.status(500).send('Server Error: AniList configuration missing in environment variables');
+    if (!config.configured) {
+      return res.status(503).json({
+        success: false,
+        code: 'PROVIDER_NOT_CONFIGURED',
+        message: 'AniList connection is not set up yet. Please try again later.',
+      });
     }
 
     const state = crypto.randomBytes(32).toString('hex');
@@ -1032,13 +1627,15 @@ export const anilistCallback = async (req, res) => {
 
   const frontendUrl = getFrontendUrl();
 
-  if (typeof code !== 'string' || typeof state !== 'string') {
-    return res.redirect(302, `${frontendUrl}/settings?error=anilist_auth_failed`);
+  if (typeof code !== 'string' || typeof state !== 'string' || !code || !state) {
+    return res.redirect(302, `${frontendUrl}/home?error=anilist_auth_failed`);
   }
 
   try {
     const linkingUser = await User.findOneAndUpdate({ anilistOAuthState: crypto.createHash('sha256').update(state).digest('hex'), anilistOAuthExpire: { $gt: new Date() } }, { $unset: { anilistOAuthState: 1, anilistOAuthExpire: 1 } }, { new: true });
-    if (!linkingUser) return res.redirect(302, `${frontendUrl}/settings?error=anilist_invalid_state`);
+    // No linking account matched: this is a sign-in attempt (its state lives
+    // in LoginToken), handled by the shared provider login callback.
+    if (!linkingUser) return handleProviderLoginCallback(req, res, 'anilist', code, state);
     const userId = linkingUser._id;
     // 1. Exchange code for token
     const tokenResponse = await axios.post('https://anilist.co/api/v2/oauth/token', {
@@ -1140,10 +1737,17 @@ export const disconnectAnilist = async (req, res) => {
     const user = await User.findById(req.user.id);
     if (!user) return res.status(404).json({ success: false, message: 'User not found' });
 
+    if (countLoginMethods(user, 'anilist') < 1) {
+      return res.status(409).json({
+        success: false,
+        code: 'LAST_LOGIN_METHOD',
+        message: 'This is your only sign-in method. Connect another account or add a verified email first, then disconnect.',
+      });
+    }
     user.anilist = undefined;
     await user.save();
 
-    res.json({ success: true, message: 'AniList disconnected successfully' });
+    res.json({ success: true, message: 'AniList disconnected successfully', connections: connectionStatus(user) });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
