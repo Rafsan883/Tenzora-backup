@@ -2,6 +2,7 @@ import User from '../models/User.js';
 import Progress from '../models/Progress.js';
 import { publicMana } from '../services/manaService.js'; // MANA_SERVER_V2
 import mongoose from 'mongoose';
+import { getSplitCollection } from '../config/db.js';
 
 // @desc    Get public user profile
 // @route   GET /api/users/:profileId
@@ -33,7 +34,7 @@ export const getPublicProfile = async (req, res) => {
       .limit(20);
 
     // Get user's recent comments from realtimecomments collection
-    const recentComments = await mongoose.connection.db.collection('realtimecomments')
+    const recentComments = await getSplitCollection('comments', 'realtimecomments')
       .find({ 'user.profileId': user.profileId, isDeleted: { $ne: true } })
       .sort({ createdAt: -1 })
       .limit(10)

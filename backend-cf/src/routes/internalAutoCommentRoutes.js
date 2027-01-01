@@ -1,5 +1,8 @@
 import express from 'express';
+import process from 'node:process';
 import mongoose from 'mongoose';
+import { getSplitCollection } from '../config/db.js';
+import { runMongoSplitChunk } from '../services/mongoSplitMigrationService.js';
 import { rateLimit } from 'express-rate-limit';
 import {
   createAutoCommentHandler,
@@ -7,6 +10,7 @@ import {
   timingSafeSecretEqual,
 } from '../services/autoCommentService.js';
 import { markDemoUsers, markAndLabelDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
+import { unmarkMainAdmin } from '../services/unmarkMainAdminService.js';
 import { renameOldAiBots } from '../../scripts/rename-old-ai-bots.js';
 import {
   demoStatsDryRun, seedDemoStats, dailyDemoStats, runDemoProfileStats, verifyDemoStats, backfillWatchlistMetadata,
@@ -73,7 +77,7 @@ export function createAutoCommentDryRunHandler(options = {}) {
       const collections = options.collections || {
         GlobalChatModel: mongoose.connection.collection('globalchats'),
         NotificationModel: mongoose.connection.collection('notifications'),
-        StateModel: mongoose.connection.collection('autocommentstates'),
+        StateModel: getSplitCollection('comments', 'autocommentstates'),
       };
       const [marking, renaming] = await Promise.all([
         mark({ confirm: false }),
@@ -108,7 +112,7 @@ export function createAutoCommentMarkLabelHandler(options = {}) {
     }
     try {
       const CommentCollection = options.CommentCollection
-        || mongoose.connection.collection('realtimecomments');
+        || getSplitCollection('comments', 'realtimecomments');
       const report = await markLabel({ confirm: true, expectedTotal, CommentCollection });
       return res.status(report.aborted ? 409 : 200).json({ success: !report.aborted, ...report });
     } catch {
@@ -128,4 +132,41 @@ router.post('/auto-comment', limiter, createAutoCommentHandler());
 router.post('/auto-comment/dry-run', limiter, createAutoCommentDryRunHandler());
 router.post('/auto-comment/mark-label', limiter, createAutoCommentMarkLabelHandler());
 router.post('/demo-profile-stats', limiter, createDemoProfileStatsHandler());
+// Secret-gated owner main-admin exemption: the owner's main admin account
+// is real, not demo. Dry-run by default; {confirm:true} applies. Only
+// role='admin' accounts can be unmarked (see unmarkMainAdminService).
+router.post('/unmark-main-admin', limiter, async (req, res) => {
+  const config = parseAutoCommentConfig(process.env);
+  const provided = req.get?.('x-auto-comment-secret') || req.headers?.['x-auto-comment-secret'];
+  if (String(config.secret || '').length < 32 || !timingSafeSecretEqual(provided, config.secret)) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  try {
+    const report = await unmarkMainAdmin(
+      { users: mongoose.connection.collection('users'), comments: getSplitCollection('comments', 'realtimecomments') },
+      { usernames: Array.isArray(req.body?.usernames) ? req.body.usernames : [], confirm: req.body?.confirm === true },
+    );
+    return res.json({ success: true, ...report });
+  } catch (error) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+// Secret-gated mongo-split migration/verify (counts only, chunked).
+router.post('/mongo-split', limiter, async (req, res) => {
+  const config = parseAutoCommentConfig(process.env);
+  const provided = req.get?.('x-auto-comment-secret') || req.headers?.['x-auto-comment-secret'];
+  if (String(config.secret || '').length < 32 || !timingSafeSecretEqual(provided, config.secret)) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  try {
+    const report = await runMongoSplitChunk({
+      target: req.body?.target, collection: req.body?.collection,
+      apply: req.body?.apply === true && req.body?.confirm === true,
+      offset: req.body?.offset, limit: req.body?.limit,
+    });
+    return res.json({ success: true, ...report });
+  } catch (error) {
+    return res.status(400).json({ success: false, message: error.message });
+  }
+});
 export default router;

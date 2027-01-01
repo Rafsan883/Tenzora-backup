@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { splitModel } from '../config/db.js';
 
 const autoCommentStateSchema = new mongoose.Schema({
   key: { type: String, required: true, unique: true, default: 'default' },
@@ -21,6 +22,5 @@ const autoCommentStateSchema = new mongoose.Schema({
   lastResult: { type: Object, default: null },
 }, { timestamps: true });
 
-const AutoCommentState = mongoose.models.AutoCommentState
-  || mongoose.model('AutoCommentState', autoCommentStateSchema);
+const AutoCommentState = splitModel('AutoCommentState', autoCommentStateSchema, 'comments');
 export default AutoCommentState;

@@ -9,6 +9,7 @@ import process from 'node:process';
 import sendEmail from '../utils/sendEmail.js';
 import { claimDailyMana } from '../services/manaService.js'; // MANA_SERVER_V2
 import bcrypt from 'bcryptjs';
+import { getSplitCollection } from '../config/db.js';
 
 // Data API Removed for Standard Mongoose Driver
 
@@ -40,6 +41,38 @@ export function ensureDemoLabel(user) {
   }
   user.displayName = `${base} (Demo)`;
   return true;
+}
+
+// Username editing (Update Account). Usernames are stored lowercase
+// (User model: unique + lowercase + trim), so normalising the input the
+// same way makes the uniqueness check case-insensitive: "Rafsan" and
+// "rafsan" are the same handle. Login is by email/Google and the JWT
+// carries only the user id, so changing the handle never affects sign-in,
+// and the old handle is freed for anyone else to claim.
+export const USERNAME_PATTERN = /^[a-z0-9_-]{3,32}$/;
+export function validateUsernameChange(raw, currentUsername = '') {
+  if (typeof raw !== 'string') {
+    return { ok: false, status: 400, code: 'USERNAME_INVALID', message: 'Username must be 3-32 characters: letters, numbers, underscore (_) or hyphen (-) only, no spaces.' };
+  }
+  const username = raw.trim().toLowerCase();
+  if (!username) {
+    return { ok: false, status: 400, code: 'USERNAME_REQUIRED', message: 'Please enter a username.' };
+  }
+  if (!USERNAME_PATTERN.test(username)) {
+    return { ok: false, status: 400, code: 'USERNAME_INVALID', message: 'Username must be 3-32 characters: letters, numbers, underscore (_) or hyphen (-) only, no spaces.' };
+  }
+  // Exact comparison: a legacy/direct-edited stored value that differs only
+  // by case still counts as changed so it gets normalised + snapshots sync.
+  return { ok: true, username, changed: username !== currentUsername };
+}
+
+export async function resolveUsernameChange(raw, currentUsername, usernameExists) {
+  const result = validateUsernameChange(raw, currentUsername);
+  if (!result.ok || !result.changed) return result;
+  if (await usernameExists(result.username)) {
+    return { ok: false, status: 409, code: 'USERNAME_TAKEN', message: 'This username is already taken. Please choose a different username.' };
+  }
+  return result;
 }
 
 // Generate JWT Token
@@ -572,10 +605,23 @@ export const updateMe = async (req, res) => {
     let appearanceChanged = false;
     const oldUsername = user.username;
     let emailVerificationUrl;
-    // Username editing is disabled for security/identity reasons
-    // if (req.body.username && req.body.username !== user.username) {
-    //   ...
-    // }
+    // Username change: validate + uniqueness-check before any other
+    // mutation (e.g. sending an email-change verification mail), so a
+    // rejected handle leaves the account untouched. Demo accounts may
+    // change username freely; the "(Demo)" suffix lives only on
+    // displayName (ensureDemoLabel below), never on the username.
+    if (req.body?.username !== undefined) {
+      const result = await resolveUsernameChange(
+        req.body.username,
+        user.username,
+        (username) => User.exists({ username, _id: { $ne: user._id } }),
+      );
+      if (!result.ok) return fieldError(res, result.status, 'username', result.code, result.message);
+      if (result.changed) {
+        user.username = result.username;
+        usernameChanged = true;
+      }
+    }
 
     if (req.body.email !== undefined && typeof req.body.email !== 'string') return res.status(400).json({ success: false, message: 'Invalid email address.' });
     if (req.body.currentPassword !== undefined && typeof req.body.currentPassword !== 'string') return res.status(400).json({ success: false, message: 'Invalid current password.' });
@@ -630,20 +676,55 @@ export const updateMe = async (req, res) => {
       user.tokenVersion = (user.tokenVersion || 0) + 1;
     }
 
-    await user.save();
+    try {
+      await user.save();
+    } catch (saveError) {
+      // Race: the handle was claimed between the check above and save.
+      if (saveError?.code === 11000 && (saveError.keyPattern?.username || /username/i.test(saveError.message || ''))) {
+        return fieldError(res, 409, 'username', 'USERNAME_TAKEN', 'This username is already taken. Please choose a different username.');
+      }
+      if (saveError?.name === 'ValidationError' && saveError.errors?.username) {
+        return fieldError(res, 400, 'username', 'USERNAME_INVALID', 'Username must be 3-32 characters: letters, numbers, underscore (_) or hyphen (-) only, no spaces.');
+      }
+      throw saveError;
+    }
 
-    // Sync denormalized data in comments collection
+    // Sync denormalized data in comments collection. Match snapshots by
+    // user id as well as the old username, so snapshots left stale by a
+    // direct database edit are healed by the next profile save too.
+    // (Community posts/comments populate author by ObjectId, so they
+    // always show the current username with no sync needed.)
     if (usernameChanged || avatarChanged || displayNameChanged || appearanceChanged) {
       try {
-        await mongoose.connection.db.collection('realtimecomments').updateMany(
-          { 'user.username': oldUsername },
-          { $set: { 'user.username': user.username, 'user.avatar': user.avatar, 'user.displayName': user.displayName, 'user.userFrame': user.userFrame, 'user.userTitle': user.userTitle } }
+        const userId = String(user._id);
+        const snapshot = { 'user.username': user.username, 'user.avatar': user.avatar, 'user.displayName': user.displayName, 'user.userFrame': user.userFrame, 'user.userTitle': user.userTitle };
+        const comments = getSplitCollection('comments', 'realtimecomments');
+        // Identified snapshots: match by user id (heals stale usernames).
+        await comments.updateMany({ 'user.id': userId }, { $set: snapshot });
+        // Legacy snapshots with no user id: match by the old username only,
+        // so a recycled handle never rewrites another account's snapshots.
+        await comments.updateMany(
+          // ($in: [null, ''] also matches a missing user.id field)
+          { 'user.username': oldUsername, 'user.id': { $in: [null, ''] } },
+          { $set: snapshot }
         );
 
-        await mongoose.connection.db.collection('realtimecomments').updateMany(
+        const replySnapshot = { 'replies.$[elem].user.username': user.username, 'replies.$[elem].user.avatar': user.avatar, 'replies.$[elem].user.displayName': user.displayName, 'replies.$[elem].user.userFrame': user.userFrame, 'replies.$[elem].user.userTitle': user.userTitle };
+        await comments.updateMany(
+          { 'replies.user.id': userId },
+          { $set: replySnapshot },
+          { arrayFilters: [{ 'elem.user.id': userId }] }
+        );
+        await comments.updateMany(
           { 'replies.user.username': oldUsername },
-          { $set: { 'replies.$[elem].user.username': user.username, 'replies.$[elem].user.avatar': user.avatar, 'replies.$[elem].user.displayName': user.displayName, 'replies.$[elem].user.userFrame': user.userFrame, 'replies.$[elem].user.userTitle': user.userTitle } },
-          { arrayFilters: [{ 'elem.user.username': oldUsername }] }
+          { $set: replySnapshot },
+          { arrayFilters: [{ 'elem.user.username': oldUsername, 'elem.user.id': { $in: [null, ''] } }] }
+        );
+
+        await getSplitCollection('comments', 'realtimecomments').updateMany(
+          { 'autoLikes.userId': userId },
+          { $set: { 'autoLikes.$[elem].username': user.username } },
+          { arrayFilters: [{ 'elem.userId': userId }] }
         );
 
         // Sync Global Live Chat messages
@@ -1017,11 +1098,11 @@ export const anilistCallback = async (req, res) => {
 
     if (oldUser && (newAvatar || updatedUser.displayName)) {
       try {
-        await mongoose.connection.db.collection('realtimecomments').updateMany(
+        await getSplitCollection('comments', 'realtimecomments').updateMany(
           { 'user.username': oldUser.username },
           { $set: { 'user.avatar': newAvatar || oldUser.avatar, 'user.displayName': updatedUser.displayName || oldUser.displayName } }
         );
-        await mongoose.connection.db.collection('realtimecomments').updateMany(
+        await getSplitCollection('comments', 'realtimecomments').updateMany(
           { 'replies.user.username': oldUser.username },
           { $set: { 'replies.$[elem].user.avatar': newAvatar || oldUser.avatar, 'replies.$[elem].user.displayName': updatedUser.displayName || oldUser.displayName } },
           { arrayFilters: [{ 'elem.user.username': oldUser.username }] }
