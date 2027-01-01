@@ -1,7 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Check } from 'lucide-react';
-import AnikotoCatalog from './AnikotoCatalog';
+import { X, Check, Search, Crown, Loader2, User } from 'lucide-react';
 import AVATAR_DATA from '../../data/avatarSections.json';
 
 const LEGACY_CATEGORY_RULES = [
@@ -28,12 +27,19 @@ const findCategoryForAvatar = (avatarUrl) => {
   return legacy ? legacy.category : categories[0];
 };
 
+const ALL_AVATARS = Object.entries(AVATAR_DATA).flatMap(([category, list]) =>
+  list.map((item) => ({ ...item, category }))
+);
+
 export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '', currentFrame = null, currentTitle = null, decorations = [], titles = [], isLoading = false, catalogError = null }) {
   const [activeTab, setActiveTab] = useState('avatars');
   const [activeCategory, setActiveCategory] = useState(() => findCategoryForAvatar(currentAvatar));
   const [selectedAvatar, setSelectedAvatar] = useState(currentAvatar);
   const [selectedDecoration, setSelectedDecoration] = useState(currentFrame);
   const [selectedTitle, setSelectedTitle] = useState(currentTitle);
+  // UI-only filter state (search + catalog category chips).
+  const [query, setQuery] = useState('');
+  const [catalogCategory, setCatalogCategory] = useState('');
   const wasOpenRef = useRef(isOpen);
 
   // Sync draft state only when the modal transitions from closed to open so
@@ -45,6 +51,8 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
       setSelectedDecoration(currentFrame);
       setSelectedTitle(currentTitle);
       setActiveCategory(findCategoryForAvatar(currentAvatar));
+      setQuery('');
+      setCatalogCategory('');
     }
     wasOpenRef.current = isOpen;
   }, [isOpen, currentAvatar, currentFrame, currentTitle]);
@@ -61,169 +69,220 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
     };
   }, [isOpen]);
 
+  const catalogItems = activeTab === 'frames' ? decorations : titles;
+  const catalogCategories = useMemo(
+    () => [...new Set(catalogItems.map((item) => item.category).filter(Boolean))].sort(),
+    [catalogItems]
+  );
+  const visibleCatalog = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return catalogItems.filter((item) =>
+      (!catalogCategory || item.category === catalogCategory) &&
+      (!q || `${item.item_name} ${item.category}`.toLowerCase().includes(q))
+    );
+  }, [catalogItems, catalogCategory, query]);
+  const visibleAvatars = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const pool = activeCategory === 'All'
+      ? ALL_AVATARS
+      : (AVATAR_DATA[activeCategory] || []).map((item) => ({ ...item, category: activeCategory }));
+    return q
+      ? pool.filter((item) => `${item.name || ''} ${item.category}`.toLowerCase().includes(q))
+      : pool;
+  }, [activeCategory, query]);
+
   if (!isOpen) return null;
 
   const categories = Object.keys(AVATAR_DATA);
-  const filteredAvatars = AVATAR_DATA[activeCategory];
+  const switchTab = (tab) => { setActiveTab(tab); setQuery(''); setCatalogCategory(''); };
+  const resultCount = activeTab === 'avatars' ? visibleAvatars.length : visibleCatalog.length;
+  const selectedLabel = activeTab === 'avatars'
+    ? (ALL_AVATARS.find((item) => item.url === selectedAvatar)?.name || 'Current avatar')
+    : activeTab === 'frames'
+      ? (selectedDecoration ? selectedDecoration.item_name : 'No frame selected')
+      : (selectedTitle ? selectedTitle.item_name : 'No title selected');
 
   return createPortal(
-    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-4 md:p-6">
-      {/* Balanced Backdrop */}
-      <div
-        className="absolute inset-0 bg-black/1 backdrop-blur-sm transition-opacity duration-500 ease-out"
-        onClick={onClose}
-      />
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 md:p-6">
+      <div className="tz-cust-backdrop" onClick={onClose} />
 
-      {/* Premium Modal Content */}
-      <div role="dialog" aria-modal="true" aria-labelledby="avatar-customization-title" className="relative flex h-[80vh] max-h-[850px] w-[92%] max-w-[500px] flex-col overflow-hidden rounded-[24px] border border-white/10 bg-[#151517] shadow-[0_32px_64px_rgba(0,0,0,0.8)] animate-in fade-in zoom-in duration-300 md:h-[90vh] md:w-full">
-
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] px-8 py-7">
+      <div role="dialog" aria-modal="true" aria-labelledby="avatar-customization-title" className="tz-cust animate-in fade-in zoom-in duration-300">
+        <div className="tz-cust-head">
           <div>
-            <h2 id="avatar-customization-title" className="text-xl font-extrabold tracking-tight text-white">
-              Profile Customization
-            </h2>
+            <h2 id="avatar-customization-title">Profile Customization</h2>
+            <p>Pick an avatar, frame and title — then save.</p>
           </div>
-          <button
-            type="button"
-            aria-label="Close customization"
-            onClick={onClose}
-             className="rounded-full bg-white/[0.05] p-2.5 text-white/40 transition-all hover:bg-white/10 hover:text-white"
-          >
-            <X size={18} />
+          <button type="button" aria-label="Close customization" onClick={onClose} className="tz-cust-close">
+            <X size={16} />
           </button>
         </div>
 
-        <div className="flex gap-2 border-b border-white/[0.08] px-8 py-3" aria-label="Customization collections">
-          {[
-            { id: 'avatars', label: 'Avatars' },
-            { id: 'frames', label: `Frames${decorations.length ? ` (${decorations.length})` : ''}` },
-            { id: 'titles', label: `Titles${titles.length ? ` (${titles.length})` : ''}` },
-          ].map(tab => (
-            <button
-              key={tab.id}
-              type="button"
-              aria-pressed={activeTab === tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`rounded-lg px-3 py-2 text-xs font-semibold transition-colors ${activeTab === tab.id ? 'bg-cyan-300/10 text-cyan-200' : 'text-white/50 hover:bg-white/5 hover:text-white'}`}
-            >
-              {tab.label}
-            </button>
-          ))}
+        <div className="tz-cust-tools">
+          <div className="tz-cust-tabs" aria-label="Customization collections">
+            {[
+              { id: 'avatars', label: 'Avatars', count: ALL_AVATARS.length },
+              { id: 'frames', label: 'Frames', count: decorations.length },
+              { id: 'titles', label: 'Titles', count: titles.length },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={activeTab === tab.id}
+                onClick={() => switchTab(tab.id)}
+                className={activeTab === tab.id ? 'on' : ''}
+              >
+                {tab.label}{tab.count ? <small>{tab.count}</small> : null}
+              </button>
+            ))}
+          </div>
+          <div className="tz-cust-search">
+            <Search size={15} aria-hidden="true" />
+            <input
+              type="search"
+              aria-label={`Search ${activeTab}`}
+              placeholder={`Search ${activeTab}…`}
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </div>
         </div>
 
-        {/* Scrollable Body Container */}
-        <div className="custom-scrollbar flex-1 space-y-8 overflow-y-auto px-8 py-6">
-
-          {activeTab === 'avatars' ? <>
-
-          {/* Categories Section */}
-          <div className="space-y-3">
-            <div className="flex flex-wrap gap-2">
+        <div className="tz-cust-chips" aria-label={`${activeTab} categories`}>
+          {activeTab === 'avatars' ? (
+            <>
+              <button type="button" className={activeCategory === 'All' ? 'on' : ''} onClick={() => setActiveCategory('All')}>
+                All<small>{ALL_AVATARS.length}</small>
+              </button>
               {categories.map((cat) => (
                 <button
                   key={cat}
                   type="button"
+                  aria-pressed={activeCategory === cat}
+                  className={activeCategory === cat ? 'on' : ''}
                   onClick={() => setActiveCategory(cat)}
-                  className={`text-[13px] font-medium transition-colors px-2 py-1 ${activeCategory === cat
-                     ? 'text-cyan-300'
-                    : 'text-white/50 hover:text-white'
-                    }`}
                 >
-                  #{cat}
+                  {cat}<small>{AVATAR_DATA[cat].length}</small>
                 </button>
               ))}
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-4">
-              {filteredAvatars.map((item, index) => (
-                <div
-                  key={item.url}
-                  onClick={() => setSelectedAvatar(item.url)}
-                  className="relative cursor-pointer group"
+            </>
+          ) : (
+            <>
+              <button type="button" className={!catalogCategory ? 'on' : ''} onClick={() => setCatalogCategory('')}>
+                All<small>{catalogItems.length}</small>
+              </button>
+              {catalogCategories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  aria-pressed={catalogCategory === cat}
+                  className={catalogCategory === cat ? 'on' : ''}
+                  onClick={() => setCatalogCategory(cat)}
                 >
-                  <div className={`relative aspect-square rounded-full overflow-hidden border-2 transition-all duration-500 ${selectedAvatar === item.url
-                     ? 'border-cyan-300 ring-4 ring-cyan-300/20 scale-105'
-                    : 'border-white/15 group-hover:border-white/20 group-hover:scale-105'
-                    }`}>
+                  {cat}
+                </button>
+              ))}
+            </>
+          )}
+          <span className="tz-cust-count">{resultCount} {activeTab}</span>
+        </div>
+
+        <div className="tz-cust-scroll">
+          {activeTab === 'avatars' ? (
+            visibleAvatars.length ? (
+              <div className="tz-cust-grid-avatars">
+                {visibleAvatars.map((item, index) => (
+                  <button
+                    key={`${item.category}-${item.url}`}
+                    type="button"
+                    aria-label={`Select avatar ${item.name || index}`}
+                    aria-pressed={selectedAvatar === item.url}
+                    onClick={() => setSelectedAvatar(item.url)}
+                    className={`tz-cust-avatar${selectedAvatar === item.url ? ' on' : ''}`}
+                  >
+                    {selectedAvatar === item.url && (
+                      <span className="tz-cust-check" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
+                    )}
                     <img
                       src={item.url}
                       alt={item.name || `Avatar ${index}`}
                       loading="lazy"
+                      decoding="async"
                       onError={(e) => {
                         e.currentTarget.onerror = null;
-                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || activeCategory)}&background=random`;
+                        e.currentTarget.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name || item.category)}&background=random`;
                       }}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                     />
-                    {selectedAvatar === item.url && (
-                      <div className="absolute inset-0 bg-discord-600/10 flex items-center justify-center animate-in fade-in duration-300">
-                         <div className="rounded-full bg-cyan-400 p-0.5 shadow-lg">
-                          <Check className="text-white" size={12} strokeWidth={5} />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  {item.name && (
-                    <p
-                      title={item.name}
-                      className="mt-1.5 text-center text-[11px] leading-tight text-white/75 line-clamp-2 break-words"
-                    >
-                      {item.name}
-                    </p>
-                  )}
-                </div>
-              ))}
+                    {item.name && <span title={item.name}>{item.name}</span>}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <p className="tz-cust-empty" role="status">No avatars match “{query}”.</p>
+            )
+          ) : isLoading ? (
+            <div role="status" className="tz-cust-empty flex items-center justify-center gap-2">
+              <Loader2 size={16} className="animate-spin" /> Loading customization catalog…
             </div>
-          </div>
-          </> : (
-            <AnikotoCatalog
-              key={activeTab}
-              items={activeTab === 'frames' ? decorations : titles}
-              kind={activeTab}
-              currentAvatar={selectedAvatar || currentAvatar}
-              isLoading={isLoading}
-              error={catalogError}
-              selectedItemId={activeTab === 'frames' ? selectedDecoration?.id : selectedTitle?.id}
-              onSelect={activeTab === 'frames' ? setSelectedDecoration : setSelectedTitle}
-            />
+          ) : catalogError ? (
+            <div role="alert" className="tz-cust-error">{catalogError} Close and reopen customization to retry.</div>
+          ) : visibleCatalog.length ? (
+            <div className={activeTab === 'frames' ? 'tz-cust-grid-frames' : 'tz-cust-grid-titles'}>
+              {visibleCatalog.map((item) => {
+                const selected = (activeTab === 'frames' ? selectedDecoration?.id : selectedTitle?.id) === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-label={`Select ${item.item_name}`}
+                    aria-pressed={selected}
+                    onClick={() => (activeTab === 'frames' ? setSelectedDecoration(item) : setSelectedTitle(item))}
+                    className={`tz-cust-card${selected ? ' on' : ''}`}
+                  >
+                    {selected && (
+                      <span className="tz-cust-check" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
+                    )}
+                    {activeTab === 'frames' ? (
+                      <div className="tz-cust-frame">
+                        <div className="face">
+                          {selectedAvatar || currentAvatar
+                            ? <img src={selectedAvatar || currentAvatar} alt="" width="66" height="66" loading="lazy" decoding="async" />
+                            : <User size={28} aria-hidden="true" />}
+                        </div>
+                        {item.animated_image_url && (
+                          <img className="ring" src={item.animated_image_url} alt="" width="88" height="88" loading="lazy" decoding="async" />
+                        )}
+                      </div>
+                    ) : item.animated_image_url ? (
+                      <img className="tz-cust-titleimg" src={item.animated_image_url} alt="" loading="lazy" decoding="async" />
+                    ) : (
+                      <span className="tz-cust-titlechip"><Crown size={13} aria-hidden="true" />{item.item_name}</span>
+                    )}
+                    <h3 title={item.item_name}>{item.item_name}</h3>
+                    <p className="cat">{item.category}</p>
+                    <p className="price">{item.price_mana.toLocaleString()} Mana</p>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="tz-cust-empty" role="status">No {activeTab} match your search.</p>
           )}
         </div>
 
-        {/* Action Footer */}
-        <div className="border-t border-white/[0.08] bg-white/[0.01] px-8 py-7">
-          {activeTab !== 'avatars' && <p className="mb-4 text-center text-xs text-white/60" role="status">
-            {activeTab === 'frames'
-              ? (selectedDecoration ? `Selected frame: ${selectedDecoration.item_name}` : 'Click a frame to select it.')
-              : (selectedTitle ? `Selected title: ${selectedTitle.item_name}` : 'Click a title to select it.')}
-          </p>}
+        <div className="tz-cust-foot">
+          <p className="tz-cust-selected" role="status">
+            Selected: <b>{selectedLabel}</b>
+          </p>
+          <button type="button" className="tz-cust-cancel" onClick={onClose}>Cancel</button>
           <button
             type="button"
+            className="tz-cust-save"
             onClick={() => onSave({ avatar: selectedAvatar, frame: selectedDecoration, title: selectedTitle })}
-            className="mx-auto block rounded-xl bg-white px-10 py-2.5 text-[11px] font-black uppercase tracking-[0.2em] text-[#111] shadow-[0_8px_24px_rgba(255,255,255,0.12)] transition-all hover:bg-white/90 active:scale-[0.98]"
           >
             Save Changes
           </button>
         </div>
       </div>
-
-      <style>{`
-        .custom-scrollbar::-webkit-scrollbar {
-          width: 4px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb {
-          background: rgba(255, 255, 255, 0.05);
-          border-radius: 10px;
-        }
-        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-          background: rgba(220, 38, 38, 0.4);
-        }
-      `}</style>
     </div>,
     document.body
   );

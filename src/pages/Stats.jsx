@@ -347,7 +347,7 @@ export default function Stats() {
               </div>
 
               {/* Two Column Section */}
-              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="tz-stats-cols grid grid-cols-1 gap-6 md:grid-cols-2">
                 {/* Library Status */}
                 <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                   <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-discord-600/10 to-transparent rounded-full blur-2xl" />
@@ -356,7 +356,7 @@ export default function Stats() {
                       <div className="w-2 h-2 bg-discord-600 rounded-full animate-pulse" />
                       Library Status
                     </h3>
-                    <div className="flex items-center gap-8">
+                    <div className="tz-stats-donut-row flex items-center gap-8">
                       <div className="relative shrink-0">
                         <SimpleDonut segments={statusSegments} size={120} />
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -364,7 +364,7 @@ export default function Stats() {
                           <span className="tz-stats-donut-label text-xs text-[#666]">Total</span>
                         </div>
                       </div>
-                      <div className="flex flex-col gap-4 flex-1">
+                      <div className="tz-stats-legend flex flex-col gap-4 flex-1">
                         {statusSegments.map((seg, i) => (
                           <div key={i} className="tz-stats-legend-row flex items-center justify-between">
                             <div className="flex items-center gap-3">
@@ -388,7 +388,7 @@ export default function Stats() {
                       Formats
                     </h3>
                     {topFormats.length > 0 ? (
-                      <div className="flex flex-col gap-5">
+                      <div className="tz-stats-bars flex flex-col gap-5">
                         {topFormats.map(([label, value], i) => (
                           <ProgressBar
                             key={i}
@@ -415,7 +415,7 @@ export default function Stats() {
                     Top Genres
                   </h3>
                   {topGenres.length > 0 ? (
-                    <div className="flex flex-col gap-5">
+                    <div className="tz-stats-bars flex flex-col gap-5">
                       {topGenres.map(([label, value], i) => (
                         <ProgressBar
                           key={i}
@@ -441,7 +441,7 @@ export default function Stats() {
                     Top Studios
                   </h3>
                   {topStudios.length > 0 ? (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="tz-stats-studios grid grid-cols-1 md:grid-cols-2 gap-4">
                       {topStudios.map(([name, data], i) => (
                         <div
                           key={i}

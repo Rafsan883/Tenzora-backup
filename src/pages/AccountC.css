@@ -233,3 +233,92 @@
 @media(prefers-reduced-motion:reduce){
   .tz-settings *,.tz-admin *{transition:none!important;animation:none!important}
 }
+
+/* ===== Compact round 2 (live audit): narrower, shorter, tighter ===== */
+/* Settings: 900 centered, section 18-20, rows 12-14, gaps 12-16 */
+.tz-settings:not([class*="fixed"]){max-width:900px;width:100%;margin-inline:auto}
+.tz-settings:not([class*="fixed"])>*+*{margin-top:14px!important}
+.tz-settings form>*+*{margin-top:14px!important}
+.tz-settings>div:first-child{padding:18px 20px!important;border-radius:18px!important}
+.tz-settings>div:first-child p[class*="uppercase"]{margin-bottom:8px!important}
+.tz-settings form>div[class*="bg-[#151517]"]{padding:18px 20px!important;border-radius:18px!important}
+.tz-settings form>div[class*="bg-[#151517]"]:last-child{padding:14px 16px!important}
+.tz-settings form>div[class*="space-y-7"]>*+*{margin-top:14px!important}
+.tz-settings h1{font-size:18px!important;font-weight:600!important}
+.tz-settings h2{font-size:16px!important;font-weight:600!important;letter-spacing:.02em!important}
+.tz-settings h3,.tz-settings h4{font-size:13.5px!important;font-weight:600!important}
+.tz-settings label,.tz-settings [class*="bg-black/10"] span{font-size:12px!important;font-weight:500!important}
+.tz-settings form p{margin-top:3px!important;line-height:1.45!important}
+/* section heads + connected row */
+.tz-settings [class*="pb-4"]{padding-bottom:12px!important}
+.tz-settings [class*="pb-7"]{padding-bottom:14px!important;gap:14px!important}
+.tz-settings [class*="rounded-xl"][class*="border-white/10"]{width:40px!important;height:40px!important;border-radius:12px!important}
+.tz-settings [class*="rounded-xl"][class*="border-white/10"] img{width:22px!important;height:22px!important}
+/* inner option panels / rows */
+.tz-settings [class*="bg-black/10"]{padding:12px 14px!important;border-radius:16px!important;gap:12px!important}
+.tz-settings [class*="bg-black/10"][class*="space-y-6"]>*+*{margin-top:12px!important}
+.tz-settings [class*="bg-black/10"] [class*="pt-5"]{padding-top:12px!important;gap:10px!important}
+.tz-settings [class*="grid-cols-8"]{gap:10px!important;margin-top:2px!important}
+.tz-settings button[class*="h-8"][class*="w-8"]{width:28px!important;height:28px!important}
+/* segmented + buttons + toggles compact */
+.tz-settings [class*="bg-black/30"]{padding:3px!important}
+.tz-settings [class*="bg-black/30"] button{padding:6px 18px!important;font-size:11.5px!important;min-height:30px}
+.tz-settings button:not([class*="h-8"]){min-height:36px;padding:8px 18px!important;font-size:12px!important}
+.tz-settings button[type="submit"]{min-height:42px;padding:10px 24px!important;font-size:13px!important}
+.tz-settings div[class*="cursor-pointer"][class*="rounded-full"]{width:36px!important;height:20px!important;flex:none}
+.tz-settings div[class*="cursor-pointer"]>div{width:14px!important;height:14px!important;top:3px!important}
+.tz-settings div[class*="cursor-pointer"][class~="bg-white"]>div{left:19px!important}
+.tz-settings div[class*="cursor-pointer"][class*="bg-white/10"]>div{left:3px!important}
+.tz-settings input:not([type="checkbox"]):not([type="radio"]),
+.tz-settings select,.tz-settings textarea{padding:8px 16px!important;min-height:38px}
+/* Danger zone = disconnect modal (no danger section in JSX): compact pink panel */
+.tz-settings[class*="fixed"]>div:last-child,.tz-settings [class*="max-w-[320px]"]{
+  padding:16px!important;max-width:320px!important;border-radius:18px!important;
+  border-color:rgba(255,46,99,.4)!important;
+  background-image:linear-gradient(160deg,rgba(255,46,99,.13),rgba(255,46,99,.03)),var(--tzc-glass)!important}
+.tz-settings[class*="fixed"] h3{font-size:15px!important;font-weight:600!important;margin-bottom:6px!important}
+.tz-settings[class*="fixed"] p{margin-bottom:14px!important;line-height:1.55!important}
+.tz-settings[class*="fixed"] button{min-height:40px;height:40px;padding:0 18px!important;border-radius:999px!important;font-size:12px!important}
+.tz-settings [class*="border-red-500"]{padding:16px!important;border-radius:16px!important;
+  border-color:rgba(255,46,99,.4)!important;background:rgba(255,46,99,.07)!important}
+
+/* Admin: 1080 centered, compact glass cards r18 pad16, tab bar 40 */
+.tz-admin>div[class*="max-w-[1200px]"]{max-width:1080px!important;padding-bottom:24px!important}
+.tz-admin>section[class*="max-w-[1200px]"]{max-width:1080px!important;
+  width:min(1080px,calc(100% - 24px))!important;margin-top:14px!important;
+  padding:18px 20px!important;border-radius:18px!important}
+.tz-admin [class*="overflow-x-auto"][class*="border-b"]{height:40px;padding:4px!important;
+  margin-bottom:16px!important;align-items:center}
+.tz-admin [class*="overflow-x-auto"] a{height:32px;padding:0 14px!important;
+  display:inline-flex;align-items:center}
+.tz-admin [class*="overflow-x-auto"] a span{font-size:12px!important;font-weight:500!important}
+.tz-admin div[class*="bg-[#0a0a0a]"][class*="rounded-2xl"]{padding:18px 20px!important;border-radius:18px!important}
+.tz-admin h1{font-size:18px!important;font-weight:600!important;margin-bottom:14px!important}
+.tz-admin h2,.tz-admin section h2{font-size:15px!important;font-weight:600!important}
+.tz-admin section h2{font-size:16px!important;margin-bottom:12px!important}
+.tz-admin [class*="space-y-4"]>*+*{margin-top:12px!important}
+.tz-admin [class*="flex-wrap"][class*="text-sm"]{gap:8px!important}
+.tz-admin [class*="flex-wrap"][class*="text-sm"]>div{padding:6px 12px}
+.tz-admin [class*="md:grid-cols-2"]{gap:12px!important}
+.tz-admin a[class*="cursor-pointer"]{padding:14px 16px!important;border-radius:18px!important;gap:12px!important}
+.tz-admin a[class*="cursor-pointer"] [class*="rounded-full"][class*="overflow-hidden"]{
+  width:40px!important;height:40px!important}
+.tz-admin a[class*="cursor-pointer"] h3{font-size:13.5px!important;font-weight:550!important}
+.tz-admin [class*="text-purple-500"],.tz-admin [class*="text-purple-500"] span{font-size:10px!important}
+.tz-admin [class*="text-purple-500"]{padding:2px 8px;border-radius:999px}
+.tz-admin a[class*="cursor-pointer"]>div:last-child{padding:3px 9px;border-radius:999px}
+.tz-admin a[class*="cursor-pointer"]>div:last-child span{font-size:10px!important;font-weight:500!important}
+.tz-admin article{padding:14px 16px!important;border-radius:18px!important;margin-bottom:10px!important}
+.tz-admin article h3{font-size:13.5px!important;font-weight:550!important}
+.tz-admin article p{font-size:12.5px!important;line-height:1.55!important}
+.tz-admin [class*="py-12"]{padding:28px 0!important}
+.tz-admin button{min-height:36px;padding:8px 18px!important;font-size:12px!important}
+.tz-admin th{padding:8px 12px}.tz-admin td{padding:9px 12px}
+@media(max-width:767px){
+  .tz-settings form>div[class*="bg-[#151517]"],.tz-settings>div:first-child{padding:16px!important}
+  .tz-admin div[class*="bg-[#0a0a0a]"][class*="rounded-2xl"],
+  .tz-admin>section[class*="max-w-[1200px]"]{padding:16px!important}
+  .tz-admin [class*="overflow-x-auto"] a{padding:0 10px!important}
+  .tz-settings h1,.tz-admin h1{font-size:17px!important}
+  .tz-settings h2{font-size:15px!important}
+}

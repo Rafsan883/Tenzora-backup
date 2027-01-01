@@ -138,3 +138,81 @@
   .tz-import-form.tz-import-form,.tz-import-export.tz-import-export{padding:18px!important}
   .tz-stats-bar-label.tz-stats-bar-label{width:78px!important}
 }
+
+/* ---------- round 2: compact landing (no sparse giant cards) ---------- */
+/* content column, centered inside the wide shell */
+.tz-notif-head.tz-notif-head,.tz-notif-actions.tz-notif-actions,.tz-notif-list.tz-notif-list{
+  width:100%;max-width:880px;margin-inline:auto!important}
+.tz-stats-head.tz-stats-head,.tz-stats-body.tz-stats-body,.tz-stats-loading.tz-stats-loading{
+  width:100%;max-width:920px;margin-inline:auto!important}
+.tz-import-head.tz-import-head,.tz-import-panel.tz-import-panel{
+  width:100%;max-width:860px;margin-inline:auto!important}
+.tz-notif-head.tz-notif-head,.tz-stats-head.tz-stats-head,.tz-import-head.tz-import-head{
+  padding:18px 22px!important;margin-bottom:0!important}
+.tz-notif-title.tz-notif-title,.tz-stats-title.tz-stats-title,.tz-import-title.tz-import-title{font-size:19px!important}
+.tz-stats-eyebrow.tz-stats-eyebrow,.tz-import-eyebrow.tz-import-eyebrow{margin-bottom:7px!important}
+
+/* notifications: compact rows + small centered empty state */
+.tz-notif-actions.tz-notif-actions{margin-bottom:0!important;padding-inline:2px}
+.tz-notif-list.tz-notif-list{padding:4px 16px!important}
+.tz-notif-item.tz-notif-item{padding:13px 10px!important;gap:12px!important}
+.tz-notif-cover.tz-notif-cover,.tz-notif-icon.tz-notif-icon{width:44px!important;height:60px!important;border-radius:9px!important}
+.tz-notif-icon svg{width:18px;height:18px;stroke-width:1.25}
+.tz-notif-empty.tz-notif-empty,.tz-stats-empty.tz-stats-empty{
+  width:100%;max-width:520px!important;min-height:auto!important;height:auto!important;
+  margin-inline:auto!important;padding:30px!important}
+.tz-notif-empty-icon.tz-notif-empty-icon{width:44px!important;height:44px!important;margin-bottom:14px!important}
+.tz-notif-empty-icon svg{width:20px;height:20px;stroke-width:1.5}
+.tz-stats-empty>svg{width:44px;height:44px;margin-bottom:14px!important;color:rgba(255,46,99,.7)!important;stroke-width:1.25}
+.tz-notif-empty-title.tz-notif-empty-title,.tz-stats-empty-title.tz-stats-empty-title{
+  font-size:16px!important;font-weight:600!important;letter-spacing:.02em!important;text-transform:none;margin-bottom:6px!important}
+.tz-notif-empty-text.tz-notif-empty-text,.tz-stats-empty-text.tz-stats-empty-text{
+  font-size:12.5px!important;line-height:1.55;margin-bottom:18px!important}
+.tz-notif-btn.tz-notif-btn,.tz-stats-btn.tz-stats-btn{
+  height:42px;padding:0 22px!important;display:inline-flex;align-items:center;justify-content:center}
+
+/* stats: compact grid, content-height panels, smaller donut */
+.tz-stats-body.tz-stats-body{gap:14px!important}
+.tz-stats-grid.tz-stats-grid{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))!important;gap:12px!important}
+.tz-stats-card.tz-stats-card{padding:16px!important;min-height:auto!important;height:auto!important}
+.tz-stats-card-icon.tz-stats-card-icon{margin-bottom:6px!important}
+.tz-stats-card-label.tz-stats-card-label{margin-bottom:4px!important}
+.tz-stats-card-value.tz-stats-card-value{font-size:24px!important;font-weight:300!important;margin-bottom:2px!important}
+.tz-stats-cols.tz-stats-cols{gap:14px!important;align-items:start}
+.tz-stats-panel.tz-stats-panel{padding:18px!important;min-height:auto!important;height:auto!important}
+.tz-stats-cols>.tz-stats-panel{align-self:start;width:100%}
+.tz-stats-panel-title.tz-stats-panel-title{margin-bottom:14px!important}
+.tz-stats-donut-row.tz-stats-donut-row{gap:20px!important}
+.tz-stats-donut.tz-stats-donut{width:144px!important;height:144px!important}
+.tz-stats-donut.tz-stats-donut svg{width:100%;height:100%}
+.tz-stats-donut-total.tz-stats-donut-total{font-size:22px!important;font-weight:300!important}
+.tz-stats-legend.tz-stats-legend{gap:2px!important}
+.tz-stats-legend-row.tz-stats-legend-row{padding:4px 0}
+.tz-stats-bars.tz-stats-bars{gap:11px!important}
+.tz-stats-studios.tz-stats-studios{gap:10px!important}
+.tz-stats-studio.tz-stats-studio{padding:10px 14px!important;border-radius:14px!important}
+.tz-stats-loading.tz-stats-loading{padding:40px 0!important}
+
+/* import: 860 column, glass rows, 40px pill controls, 42px buttons */
+.tz-import-tabs.tz-import-tabs{margin:14px 14px 0!important}
+.tz-import-tab.tz-import-tab{height:40px;padding:0!important;display:flex;align-items:center;justify-content:center}
+.tz-import-form.tz-import-form,.tz-import-export.tz-import-export{padding:18px 20px 20px!important}
+.tz-import-form>*+*,.tz-import-export>*+*{margin-top:14px!important}
+.tz-import-row.tz-import-row{padding:14px 16px!important;border-radius:18px;
+  background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.06)}
+.tz-import-notice.tz-import-notice{border-radius:18px!important;padding:14px 16px!important}
+.tz-import-seg.tz-import-seg{height:40px;padding:3px!important;align-items:stretch}
+.tz-import-seg-btn.tz-import-seg-btn{padding:0 16px!important;display:flex;align-items:center;justify-content:center}
+.tz-import-input.tz-import-input,.tz-import-file-box.tz-import-file-box{
+  height:40px;padding:0 18px!important;display:flex;align-items:center}
+.tz-import-submit.tz-import-submit{height:42px;padding:0!important}
+.tz-import-export-head.tz-import-export-head{margin-bottom:0}
+@media (max-width:640px){
+  .tz-notif-head.tz-notif-head,.tz-stats-head.tz-stats-head,.tz-import-head.tz-import-head{padding:16px 18px!important}
+  .tz-notif-empty.tz-notif-empty,.tz-stats-empty.tz-stats-empty{padding:26px 22px!important}
+  .tz-stats-panel.tz-stats-panel{padding:16px!important}
+  .tz-import-form.tz-import-form,.tz-import-export.tz-import-export{padding:16px!important}
+  .tz-import-row.tz-import-row{padding:14px!important}
+  .tz-stats-donut.tz-stats-donut{width:120px!important;height:120px!important}
+  .tz-stats-donut-row.tz-stats-donut-row{gap:14px!important}
+}
