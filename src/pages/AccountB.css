@@ -1,0 +1,140 @@
+/* AccountB — Notifications / Stats / Import-Export, landing style.
+   #050505 glass, radius 16–22, thin/small text, pink #ff2e63 + indigo,
+   white pill buttons, pill inputs/chips, thin lists/tables, thin stat numbers.
+   Style only; double-class selectors outrank the existing Tailwind utilities. */
+
+/* ---------- shared glass ---------- */
+.tz-notif-head.tz-notif-head,.tz-notif-list.tz-notif-list,.tz-notif-empty.tz-notif-empty,
+.tz-stats-head.tz-stats-head,.tz-stats-card.tz-stats-card,.tz-stats-panel.tz-stats-panel,.tz-stats-empty.tz-stats-empty,
+.tz-import-head.tz-import-head,.tz-import-panel.tz-import-panel{
+  background:linear-gradient(160deg,rgba(255,255,255,.045),rgba(255,255,255,.015))!important;
+  border:1px solid rgba(255,255,255,.07)!important;border-radius:20px!important;
+  box-shadow:0 18px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.05)!important;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tz-notif-head.tz-notif-head,.tz-stats-head.tz-stats-head,.tz-import-head.tz-import-head{padding:22px 26px!important}
+.tz-notif-title.tz-notif-title,.tz-stats-title.tz-stats-title,.tz-import-title.tz-import-title{
+  font-size:21px!important;font-weight:300!important;letter-spacing:.14em!important;color:#fff}
+.tz-notif-sub.tz-notif-sub,.tz-stats-sub.tz-stats-sub,.tz-import-sub.tz-import-sub{
+  font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.42)!important;margin-top:5px!important}
+.tz-stats-eyebrow.tz-stats-eyebrow,.tz-import-eyebrow.tz-import-eyebrow{
+  font-size:9px!important;font-weight:400!important;letter-spacing:.24em!important;color:rgba(255,255,255,.4)!important}
+.tz-stats-eyebrow span,.tz-import-eyebrow span{background:#ff2e63!important;box-shadow:0 0 10px rgba(255,46,99,.8)}
+
+/* ---------- notifications ---------- */
+.tz-notif-badge.tz-notif-badge{background:#ff2e63!important;border-radius:999px!important;
+  font-size:10px!important;font-weight:500!important;padding:3px 10px!important;box-shadow:0 4px 16px rgba(255,46,99,.45)}
+.tz-notif-actions.tz-notif-actions{gap:8px!important;margin-bottom:14px!important}
+.tz-notif-action.tz-notif-action{font-size:10px!important;font-weight:400!important;letter-spacing:.16em!important;
+  color:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.1);border-radius:999px;
+  padding:6px 14px;background:rgba(255,255,255,.03);transition:all .2s}
+.tz-notif-action.tz-notif-action:hover{color:#050505!important;background:#fff;border-color:#fff}
+.tz-notif-action-danger.tz-notif-action-danger:hover{background:#ff2e63;border-color:#ff2e63;color:#fff!important}
+.tz-notif-list.tz-notif-list{padding:2px 20px!important}
+.tz-notif-item.tz-notif-item{padding:14px 10px!important;gap:14px!important;border-bottom:1px solid rgba(255,255,255,.05)!important;border-radius:14px}
+.tz-notif-item.tz-notif-item:hover{background:rgba(255,255,255,.035)!important}
+.tz-notif-unread.tz-notif-unread{background:linear-gradient(90deg,rgba(255,46,99,.07),rgba(99,102,241,.04) 60%,transparent)!important}
+.tz-notif-cover.tz-notif-cover{height:72px!important;width:52px!important;border-radius:10px!important;border-color:rgba(255,255,255,.1)!important}
+.tz-notif-ep.tz-notif-ep{background:#ff2e63!important;border-radius:999px!important;font-size:9px!important;padding:2px 7px!important}
+.tz-notif-icon.tz-notif-icon{height:72px!important;width:52px!important;border-radius:10px!important;
+  background:rgba(255,255,255,.03)!important;border-color:rgba(255,255,255,.08)!important;color:rgba(255,255,255,.35)}
+.tz-notif-item-title.tz-notif-item-title{font-size:13px!important;font-weight:400!important;color:#fff}
+.tz-notif-msg.tz-notif-msg{font-size:11px!important;font-weight:300;color:rgba(255,255,255,.4)!important}
+.tz-notif-time.tz-notif-time{font-size:10px!important;font-weight:300;color:rgba(255,255,255,.3)!important;white-space:nowrap}
+.tz-notif-dot.tz-notif-dot{background:#ff2e63!important;box-shadow:0 0 8px rgba(255,46,99,.9)}
+.tz-notif-empty.tz-notif-empty{min-height:320px!important}
+.tz-notif-empty-icon.tz-notif-empty-icon{border-radius:999px!important;background:rgba(255,46,99,.08)!important;border-color:rgba(255,46,99,.25)!important}
+.tz-notif-empty-title.tz-notif-empty-title{font-size:15px!important;font-weight:300!important;letter-spacing:.18em!important}
+.tz-notif-empty-text.tz-notif-empty-text{font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.42)!important}
+.tz-notif-btn.tz-notif-btn{border-radius:999px!important;background:#fff!important;color:#050505!important;
+  font-size:10.5px!important;font-weight:500!important;letter-spacing:.14em!important;padding:10px 22px!important}
+.tz-notif-btn.tz-notif-btn:hover{background:#ff2e63!important;color:#fff!important}
+
+/* ---------- stats ---------- */
+.tz-stats-body.tz-stats-body{gap:16px!important}
+.tz-stats-grid.tz-stats-grid{gap:12px!important}
+.tz-stats-card.tz-stats-card{border-radius:18px!important;padding:18px!important}
+.tz-stats-card.tz-stats-card:hover{transform:translateY(-2px);border-color:rgba(255,46,99,.35)!important}
+.tz-stats-card-icon.tz-stats-card-icon{color:rgba(255,46,99,.75)!important;margin-bottom:8px!important}
+.tz-stats-card-icon svg{width:18px;height:18px;stroke-width:1.25}
+.tz-stats-card-label.tz-stats-card-label{font-size:9px!important;font-weight:400;letter-spacing:.22em!important;color:rgba(255,255,255,.38)!important}
+.tz-stats-card-value.tz-stats-card-value{font-size:27px!important;font-weight:200!important;letter-spacing:.01em;color:#fff;line-height:1.15}
+.tz-stats-card-sub.tz-stats-card-sub{font-size:10.5px!important;font-weight:300;color:rgba(255,255,255,.35)!important}
+.tz-stats-panel.tz-stats-panel{border-radius:20px!important;padding:22px!important}
+.tz-stats-panel-title.tz-stats-panel-title{font-size:12px!important;font-weight:300!important;letter-spacing:.18em!important;
+  text-transform:uppercase;color:rgba(255,255,255,.85)!important;margin-bottom:20px!important}
+.tz-stats-panel-title>div{background:#ff2e63!important}
+.tz-stats-donut.tz-stats-donut svg circle{stroke-width:11}
+.tz-stats-donut-total.tz-stats-donut-total{font-size:24px!important;font-weight:200!important}
+.tz-stats-donut-label.tz-stats-donut-label{font-size:9px!important;letter-spacing:.2em;text-transform:uppercase;color:rgba(255,255,255,.35)!important}
+.tz-stats-legend-row.tz-stats-legend-row{padding:5px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.tz-stats-legend-row:last-child{border-bottom:0}
+.tz-stats-legend-dot.tz-stats-legend-dot{width:7px!important;height:7px!important}
+.tz-stats-legend-label.tz-stats-legend-label{font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.55)!important}
+.tz-stats-legend-value.tz-stats-legend-value{font-size:12px!important;font-weight:300!important;color:#fff}
+.tz-stats-bar.tz-stats-bar{gap:12px!important}
+.tz-stats-bar-label.tz-stats-bar-label{font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.55)!important;width:104px!important}
+.tz-stats-track.tz-stats-track{height:4px!important;background:rgba(255,255,255,.07)!important;border-radius:999px!important}
+.tz-stats-fill.tz-stats-fill{border-radius:999px!important}
+.tz-stats-bar-value.tz-stats-bar-value{font-size:11.5px!important;font-weight:300!important;width:36px!important}
+.tz-stats-studio.tz-stats-studio{background:rgba(255,255,255,.025)!important;border:1px solid rgba(255,255,255,.06)!important;
+  border-radius:16px!important;padding:12px 16px!important}
+.tz-stats-studio.tz-stats-studio:hover{border-color:rgba(99,102,241,.45)!important;transform:none!important}
+.tz-stats-studio-rank.tz-stats-studio-rank{font-size:15px!important;font-weight:200!important;color:rgba(255,255,255,.35)!important;width:26px!important}
+.tz-stats-studio-cover.tz-stats-studio-cover{width:42px!important;height:42px!important;border-radius:12px!important}
+.tz-stats-studio-name.tz-stats-studio-name{font-size:12.5px!important;font-weight:300!important}
+.tz-stats-studio-count.tz-stats-studio-count{font-size:10.5px!important;font-weight:300;color:rgba(255,255,255,.38)!important}
+.tz-stats-none.tz-stats-none{font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.38)!important}
+.tz-stats-loading-text.tz-stats-loading-text{font-size:11.5px;font-weight:300;letter-spacing:.14em;color:rgba(255,255,255,.4)!important}
+.tz-stats-spinner.tz-stats-spinner{border-color:rgba(255,255,255,.12)!important;border-top-color:#ff2e63!important;width:30px!important;height:30px!important}
+.tz-stats-empty.tz-stats-empty{padding:56px 24px!important}
+.tz-stats-empty-title.tz-stats-empty-title{font-size:15px!important;font-weight:300!important;letter-spacing:.16em;text-transform:uppercase}
+.tz-stats-empty-text.tz-stats-empty-text{font-size:11.5px!important;font-weight:300;color:rgba(255,255,255,.42)!important}
+.tz-stats-btn.tz-stats-btn{background:#fff!important;color:#050505!important;border-radius:999px!important;
+  font-size:10.5px!important;font-weight:500!important;letter-spacing:.14em;text-transform:uppercase;padding:10px 22px!important;box-shadow:none!important}
+.tz-stats-btn.tz-stats-btn:hover{background:#ff2e63!important;color:#fff!important}
+
+/* ---------- import / export ---------- */
+.tz-import-panel.tz-import-panel{border-radius:22px!important}
+.tz-import-tabs.tz-import-tabs{border-radius:999px!important;background:rgba(0,0,0,.45)!important;
+  border-color:rgba(255,255,255,.08)!important;padding:4px!important;margin:18px 18px 0!important}
+.tz-import-tab.tz-import-tab{border-radius:999px!important;font-size:11px!important;font-weight:400!important;
+  letter-spacing:.14em;text-transform:uppercase;padding:9px!important;color:rgba(255,255,255,.45)!important}
+.tz-import-tab svg{width:14px;height:14px;stroke-width:1.5}
+.tz-import-tab-active.tz-import-tab-active{background:#fff!important;color:#050505!important}
+.tz-import-form.tz-import-form,.tz-import-export.tz-import-export{padding:24px!important}
+.tz-import-notice.tz-import-notice{border-radius:16px!important;background:rgba(99,102,241,.06)!important;border-color:rgba(99,102,241,.2)!important;padding:14px 18px!important}
+.tz-import-notice-list.tz-import-notice-list{font-size:11px!important;font-weight:300;color:rgba(255,255,255,.5)!important;line-height:1.7}
+.tz-import-row.tz-import-row{gap:14px!important;padding:4px 0}
+.tz-import-label.tz-import-label{font-size:12px!important;font-weight:300!important;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.85)!important}
+.tz-import-hint.tz-import-hint{font-size:10.5px!important;font-weight:300;color:rgba(255,255,255,.38)!important}
+.tz-import-seg.tz-import-seg{border-radius:999px!important;background:rgba(0,0,0,.45)!important;border-color:rgba(255,255,255,.08)!important;padding:3px!important}
+.tz-import-seg-btn.tz-import-seg-btn{border-radius:999px!important;font-size:10.5px!important;font-weight:400!important;
+  letter-spacing:.08em;padding:7px 16px!important;color:rgba(255,255,255,.45)!important;transition:all .2s}
+.tz-import-seg-btn.tz-import-seg-btn:hover{color:#fff!important}
+.tz-import-seg-active.tz-import-seg-active{background:#fff!important;color:#050505!important}
+.tz-import-input.tz-import-input{border-radius:999px!important;background:rgba(0,0,0,.5)!important;
+  border-color:rgba(255,255,255,.1)!important;padding:11px 20px!important;font-size:12.5px!important;font-weight:300}
+.tz-import-input.tz-import-input:focus{border-color:#ff2e63!important;box-shadow:0 0 0 3px rgba(255,46,99,.15)}
+.tz-import-input::placeholder{color:rgba(255,255,255,.28)!important;font-weight:300}
+.tz-import-file-box.tz-import-file-box{border-radius:999px!important;background:rgba(0,0,0,.5)!important;
+  border:1px dashed rgba(255,255,255,.18)!important;padding:11px 20px!important}
+.tz-import-file:hover .tz-import-file-box{border-color:#ff2e63!important;background:rgba(255,46,99,.05)!important}
+.tz-import-file-name.tz-import-file-name{font-size:12px!important;font-weight:300}
+.tz-import-progress.tz-import-progress{border-radius:999px!important;background:rgba(99,102,241,.1)!important;
+  border-color:rgba(99,102,241,.3)!important;color:#a5b4fc!important;font-size:11px!important;font-weight:300;padding:10px 18px!important}
+.tz-import-result.tz-import-result{border-radius:16px!important;font-size:11.5px!important;font-weight:300;padding:12px 18px!important}
+.tz-import-result-ok.tz-import-result-ok{background:rgba(34,197,94,.08)!important;border:1px solid rgba(34,197,94,.25)!important;color:#86efac!important}
+.tz-import-result-err.tz-import-result-err{background:rgba(255,46,99,.08)!important;border:1px solid rgba(255,46,99,.3)!important;color:#fda4af!important}
+.tz-import-submit.tz-import-submit{border-radius:999px!important;background:#fff!important;color:#050505!important;
+  font-size:11px!important;font-weight:500!important;letter-spacing:.16em;text-transform:uppercase;padding:13px!important}
+.tz-import-submit.tz-import-submit:hover:not(:disabled){background:#ff2e63!important;color:#fff!important}
+.tz-import-submit:disabled{opacity:.45}
+.tz-import-export-title.tz-import-export-title{font-size:14px!important;font-weight:300!important;letter-spacing:.16em;text-transform:uppercase}
+
+@media (max-width:640px){
+  .tz-notif-head.tz-notif-head,.tz-stats-head.tz-stats-head,.tz-import-head.tz-import-head{padding:18px!important}
+  .tz-notif-list.tz-notif-list{padding:2px 12px!important}
+  .tz-stats-panel.tz-stats-panel{padding:18px!important}
+  .tz-import-form.tz-import-form,.tz-import-export.tz-import-export{padding:18px!important}
+  .tz-stats-bar-label.tz-stats-bar-label{width:78px!important}
+}

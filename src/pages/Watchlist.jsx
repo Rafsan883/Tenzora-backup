@@ -6,6 +6,7 @@ import { syncAnilist } from "../services/authService";
 import { RefreshCw, Trash2, Bookmark, X, ChevronDown } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
 import "./Sectors.css";
+import "./AccountA.css";
 
 export default function Watchlist() {
   const { user, globalWatchlist, setGlobalWatchlist } = useAuth();
@@ -99,7 +100,7 @@ export default function Watchlist() {
 
   if (isLoading) {
     return (
-      <AccountShell>
+      <AccountShell contentClassName="tz-bookmark">
         <div className="flex min-h-[50vh] items-center justify-center">
           <div className="w-8 h-8 border-4 border-discord-600 border-t-transparent rounded-full animate-spin"></div>
         </div>
@@ -110,7 +111,7 @@ export default function Watchlist() {
   const filteredWatchlist = watchlist.filter(item => activeTab === "All" || item.status === activeTab);
 
   return (
-    <AccountShell>
+    <AccountShell contentClassName="tz-bookmark">
       <div className="tz-later">
         {/* Sync Error Notice */}
         {syncError && (

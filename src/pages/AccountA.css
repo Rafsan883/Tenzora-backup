@@ -1,0 +1,261 @@
+/* Account A: Profile / Continue Watching / Bookmarks — landing look
+   (testing/dpdns only). Scoped .tz-profile / .tz-continue / .tz-bookmark
+   (+ existing .tz-later inside bookmarks, strengthened, not duplicated).
+   Visual only: near-black #050505, glass panels 16-22px, thin text
+   (headings <=650, body 400), pink #ff2e63 + indigo #5865F2,
+   white pill primaries, pill chips/inputs, poster cards r14 hover lift. */
+
+:is(.tz-profile,.tz-continue,.tz-bookmark){color:#f4f4f5}
+/* near-black shell + soft pink/indigo glow behind the account area */
+div[class*="min-h-screen"]:has(>main>section:is(.tz-profile,.tz-continue,.tz-bookmark)){
+  background:
+    radial-gradient(720px 380px at 12% -60px,rgba(88,101,242,.14),transparent 65%),
+    radial-gradient(720px 380px at 88% -60px,rgba(255,46,99,.10),transparent 65%),
+    #050505!important}
+
+/* ---- thin typography (no font-black / thick uppercase) ---- */
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(h1,h2){font-weight:650!important;letter-spacing:-.02em!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) h1{font-size:26px!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) h3{font-weight:600!important;letter-spacing:-.01em!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(h4,strong){font-weight:600!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(p,label,span,div){font-weight:400}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(button,a,h1,h2,h3) span{font-weight:inherit}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is([class*="font-black"],[class*="font-extrabold"]){font-weight:650!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="font-bold"]{font-weight:600!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="font-semibold"]{font-weight:550!important}
+/* small eyebrows/labels: thin mono, not thick caps */
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(label,[class*="tracking-[0.22em]"],[class*="tracking-widest"]){
+  font-family:var(--font-mono,ui-monospace,monospace)!important;font-size:10px!important;
+  font-weight:500!important;letter-spacing:.16em!important;color:#8b8b93!important}
+
+/* ---- glass panels ---- */
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is([class*="bg-[#151517]"],[class*="bg-[#18191d]"]){
+  border-radius:20px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(11,11,14,.86)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.014))!important;
+  box-shadow:0 28px 72px rgba(0,0,0,.55),0 12px 40px rgba(88,101,242,.10),0 6px 26px rgba(255,46,99,.07)!important;
+  backdrop-filter:blur(16px)}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="rounded-2xl"]{border-radius:18px!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="rounded-xl"]{border-radius:16px!important}
+
+/* cyan accents -> pink/indigo */
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is([class*="text-cyan-300"],[class*="text-cyan-400"],[class*="text-cyan-200"]){color:#ff7aa2!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="bg-cyan-400"]{
+  background:linear-gradient(90deg,#ff2e63,#5865F2)!important;box-shadow:0 0 14px rgba(255,46,99,.45)!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) [class*="border-cyan"]{border-color:rgba(255,46,99,.35)!important}
+
+/* ---- pill inputs ---- */
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(input,textarea,select){
+  border-radius:999px!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid #333338!important;padding-left:18px!important;font-weight:400!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(input,textarea,select):focus{
+  border-color:rgba(255,46,99,.55)!important;box-shadow:0 0 0 3px rgba(255,46,99,.14)!important;outline:none!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) input:disabled{color:#a1a1aa!important}
+
+/* ---- pill buttons / chips ---- */
+:is(.tz-profile,.tz-continue,.tz-bookmark) button{border-radius:999px!important;font-weight:550!important;letter-spacing:.01em!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) button[class*="bg-white"]{
+  background:#fff!important;color:#000!important;font-weight:600!important;
+  box-shadow:0 10px 30px rgba(255,255,255,.16)!important;transition:transform .2s,box-shadow .2s}
+:is(.tz-profile,.tz-continue,.tz-bookmark) button[class*="bg-white"]:hover{transform:translateY(-1px)}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(button[class*="bg-discord"],a[class*="bg-discord"]){
+  background:linear-gradient(135deg,#5865F2,#4752c4)!important;color:#fff!important;border-radius:999px!important;
+  font-weight:600!important;box-shadow:0 12px 32px rgba(88,101,242,.35)!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(button[class*="bg-red-600"],button[class*="bg-red-500"]){
+  background:linear-gradient(135deg,#ff2e63,#d61c4e)!important;color:#fff!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) button[class*="border-red"]{
+  border-color:rgba(255,46,99,.35)!important;background:rgba(255,46,99,.08)!important;color:#ff7aa2!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) button[class*="border-red"]:hover{background:rgba(255,46,99,.16)!important;color:#fff!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(span[class*="rounded-[3px]"],span[class*="rounded-[2px]"],span[class*="rounded border"],span[class*="rounded bg-white"]){
+  border-radius:999px!important;font-weight:550!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) a[class*="bg-white"]{
+  border-radius:999px!important;font-weight:600!important;letter-spacing:.01em!important;
+  box-shadow:0 10px 30px rgba(255,255,255,.16)!important}
+:is(.tz-profile,.tz-continue,.tz-bookmark) a{transition:color .2s,background-color .2s,border-color .2s,transform .2s}
+:is(.tz-profile,.tz-continue,.tz-bookmark) :is(button,a):focus-visible{
+  outline:2px solid rgba(255,46,99,.65)!important;outline-offset:2px}
+
+/* spinner */
+.tz-bookmark [class*="animate-spin"][class*="rounded-full"]{
+  border-color:rgba(88,101,242,.35)!important;border-top-color:#ff2e63!important}
+
+/* ================= PROFILE ================= */
+/* header wave panel: deeper glass + glow, thin title */
+.tz-profile [class*="rounded-[20px]"]:first-of-type{border-radius:22px!important}
+.tz-profile h1{font-size:27px!important;font-weight:650!important}
+.tz-profile [class*="bg-white/[0.03]"][class*="blur-3xl"]{background:rgba(255,46,99,.10)!important}
+/* announcement banner */
+.tz-profile [class*="text-cyan-200"]{color:#d4d4d8!important}
+/* form: inset password panel, copy/eye pills, save bar */
+.tz-profile [class*="bg-[#111111]/40"]{
+  border-radius:18px!important;border-color:rgba(255,255,255,.09)!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.04),rgba(255,255,255,.012))!important}
+.tz-profile form button[class*="absolute"]{border-radius:999px!important}
+.tz-profile form [class*="justify-between"][class*="bg-[#111111]"]{
+  border-radius:999px!important;background:rgba(255,255,255,.045)!important;border-color:#333338!important;padding-left:18px!important}
+.tz-profile [class*="text-yellow-300"]{color:#fbbf24!important;font-weight:400!important}
+.tz-profile a[class*="text-discord"]{color:#8b9bff!important}
+/* active session */
+.tz-profile [class*="bg-red-500/10"][class*="rounded-xl"]{
+  border-radius:14px!important;background:rgba(255,46,99,.10)!important;border-color:rgba(255,46,99,.25)!important;color:#ff7aa2!important}
+/* ban banner */
+.tz-profile [class*="border-red-500/20"][class*="bg-red-500/10"]{border-radius:18px!important}
+/* avatar customization modal (rendered inside section) */
+.tz-profile [class*="fixed"] [class*="bg-[#151517]"],
+.tz-profile [class*="fixed"] [class*="bg-[#1"]{border-radius:22px!important}
+.tz-profile [class*="fixed"] img{border-radius:14px}
+.tz-profile [class*="fixed"] :is(h2,h3){font-weight:650!important}
+/* genre breakdown bars (when present in profile scope) */
+.tz-profile :is([class*="genre"],[class*="Genre"]) [class*="rounded-full"][class*="bg-white"]{background:rgba(255,255,255,.08)!important}
+.tz-profile :is([class*="genre"],[class*="Genre"]) [style*="width"]{
+  background:linear-gradient(90deg,#ff2e63,#5865F2)!important;border-radius:999px!important}
+
+/* ---- account sidebar/header (sibling of section): avatar, Mana,
+       stats, tabs — reached via :has so AccountShell stays untouched ---- */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="bg-[#151517]"]{
+  border-radius:22px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(11,11,14,.86)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.014))!important;
+  box-shadow:0 28px 72px rgba(0,0,0,.55),0 12px 40px rgba(88,101,242,.12),0 6px 26px rgba(255,46,99,.08)!important;
+  backdrop-filter:blur(16px)}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] h2{
+  font-weight:650!important;letter-spacing:-.02em!important;font-size:18px!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] :is(p,span,div){font-weight:400}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] :is([class*="font-extrabold"],[class*="font-black"]){font-weight:650!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="font-bold"]{font-weight:600!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="font-semibold"]{font-weight:550!important}
+/* avatar ring + edit/crown badges */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="rounded-full"][class*="ring-1"]{
+  box-shadow:0 0 0 2px rgba(255,46,99,.45),0 0 0 5px rgba(88,101,242,.22),0 16px 40px rgba(0,0,0,.55)!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] button[class*="rounded-lg"]{
+  border-radius:999px!important;background:rgba(20,20,24,.92)!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] span[class*="bg-cyan-500"]{
+  background:linear-gradient(135deg,#ff2e63,#5865F2)!important;color:#fff!important}
+/* verified / title chips -> pill tints */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] span[class*="border-emerald"]{
+  border-radius:999px!important;border-color:rgba(88,101,242,.4)!important;
+  background:rgba(88,101,242,.12)!important;color:#aab2ff!important;letter-spacing:.08em!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] span[class*="bg-emerald"]{background:#5865F2!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] span[class*="border-cyan"]{
+  border-color:rgba(255,46,99,.35)!important;background:rgba(255,46,99,.10)!important;color:#ff9db8!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="text-cyan"]{color:#ff7aa2!important}
+/* account tabs: pill, active white pill */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] nav a{
+  border-radius:999px!important;font-weight:500!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] nav a[class*="bg-white"]{
+  background:#fff!important;color:#000!important;font-weight:600!important;
+  box-shadow:0 10px 28px rgba(255,255,255,.16)!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] nav a:not([class*="bg-white"]):hover{
+  background:rgba(255,255,255,.06)!important;color:#fff!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] nav p{
+  font-family:var(--font-mono,ui-monospace,monospace)!important;font-size:10px!important;
+  font-weight:500!important;letter-spacing:.16em!important;color:#8b8b93!important}
+/* mobile tab scroll buttons */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui]>div>button{
+  border-radius:999px!important;background:rgba(255,255,255,.05)!important;border-color:rgba(255,255,255,.12)!important}
+/* stats + Mana */
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] strong{font-weight:600!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] [class*="bg-cyan-400"]{
+  background:linear-gradient(90deg,#ff2e63,#5865F2)!important;box-shadow:0 0 14px rgba(255,46,99,.5)!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] button[class*="text-cyan"]{color:#ff7aa2!important;font-weight:600!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] a[class*="rounded-xl"]{
+  border-radius:999px!important;font-weight:550!important;background:rgba(255,255,255,.045)!important}
+main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] a[class*="rounded-xl"]:hover{
+  background:#fff!important;color:#000!important}
+
+/* ================= CONTINUE WATCHING ================= */
+.tz-continue h2{font-size:26px!important}
+/* AniList sync: indigo pill */
+.tz-continue button[class*="border-[#8b9bff]"]{
+  border-color:rgba(88,101,242,.45)!important;background:rgba(88,101,242,.12)!important;color:#aab2ff!important}
+.tz-continue button[class*="border-[#8b9bff]"]:hover:not(:disabled){
+  background:#5865F2!important;color:#fff!important;box-shadow:0 12px 32px rgba(88,101,242,.35)!important}
+/* poster cards r14 + hover lift */
+.tz-continue [class*="aspect-[2/3]"]{border-radius:14px!important;border-color:rgba(255,255,255,.11)!important}
+.tz-continue [class*="grid"]>div{transition:transform .25s}
+.tz-continue [class*="grid"]>div:hover{transform:translateY(-3px)}
+.tz-continue [class*="aspect-[2/3]"]:hover{
+  border-color:rgba(255,46,99,.45)!important;
+  box-shadow:0 24px 54px rgba(0,0,0,.6),0 10px 32px rgba(255,46,99,.18),0 8px 26px rgba(88,101,242,.16)!important}
+.tz-continue [class*="aspect-[2/3]"] img{border-radius:14px}
+.tz-continue [class*="animate-pulse"][class*="aspect-[2/3]"]{border-radius:14px!important;background:rgba(255,255,255,.05)!important}
+/* card badges / episode chips -> glass pills */
+.tz-continue [class*="aspect-[2/3]"] span[class*="bg-black"]{
+  border-radius:999px!important;background:rgba(5,5,7,.72)!important;font-weight:550!important;backdrop-filter:blur(8px)}
+/* progress bar: pink->indigo */
+.tz-continue [class*="h-[3px]"]{height:4px!important;background:rgba(255,255,255,.18)!important;border-radius:999px}
+.tz-continue [class*="h-[3px]"]>div{
+  background:linear-gradient(90deg,#ff2e63,#5865F2)!important;border-radius:999px;
+  box-shadow:0 0 10px rgba(255,46,99,.55)}
+/* card title/meta thin */
+.tz-continue [class*="line-clamp-2"]{font-weight:550!important;font-size:12px!important}
+.tz-continue [class*="grid"] p{font-weight:400!important}
+/* remove-from-history button: glass circle, pink hover */
+.tz-continue button[class*="bg-black/70"]{
+  border-radius:999px!important;background:rgba(5,5,7,.72)!important;backdrop-filter:blur(10px)}
+.tz-continue button[class*="bg-black/70"]:hover{
+  background:rgba(255,46,99,.85)!important;color:#fff!important;border-color:rgba(255,46,99,.6)!important}
+/* empty state */
+.tz-continue [class*="max-w-3xl"]{border-radius:22px!important}
+.tz-continue [class*="max-w-3xl"] [class*="rounded-full"][class*="bg-white/5"]{
+  background:rgba(255,46,99,.08)!important;border-color:rgba(255,46,99,.22)!important}
+.tz-continue [class*="max-w-3xl"] svg{color:#ff7aa2!important}
+/* pagination pills */
+.tz-continue [class*="mt-12"] button{border-radius:999px!important;font-weight:550!important}
+.tz-continue [class*="mt-12"] button[class*="bg-white"]{background:#fff!important;color:#000!important}
+
+/* ================= BOOKMARKS (strengthen .tz-later) ================= */
+.tz-bookmark .tz-later h1{font-size:26px!important;font-weight:650!important;letter-spacing:-.02em!important}
+.tz-bookmark .tz-later h2{font-weight:600!important;letter-spacing:-.01em!important}
+.tz-bookmark .tz-later [class*="bg-[#151517]"]{border-radius:22px!important}
+/* count chip + sync/clear pills */
+.tz-bookmark .tz-later span[class*="rounded-full"]{
+  border-color:rgba(88,101,242,.4)!important;background:rgba(88,101,242,.12)!important;color:#aab2ff!important;font-weight:600!important}
+.tz-bookmark .tz-later button[class*="uppercase"]{text-transform:none!important;font-size:12px!important}
+/* status tabs: glass pill rail, active white pill */
+.tz-bookmark .tz-later [class*="overflow-x-auto"]{
+  border-radius:999px!important;padding:5px!important;border-color:rgba(255,255,255,.10)!important;
+  background:rgba(11,11,14,.86)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  box-shadow:0 20px 50px rgba(0,0,0,.45)!important;backdrop-filter:blur(14px)}
+.tz-bookmark .tz-later [class*="overflow-x-auto"] button{
+  border-radius:999px!important;font-weight:500!important;color:#a1a1aa!important}
+.tz-bookmark .tz-later [class*="overflow-x-auto"] button[class*="bg-white"]{
+  background:#fff!important;color:#000!important;font-weight:600!important;
+  box-shadow:0 8px 24px rgba(255,255,255,.16)!important}
+.tz-bookmark .tz-later [class*="overflow-x-auto"] button:not([class*="bg-white"]):hover{
+  background:rgba(255,255,255,.06)!important;color:#fff!important}
+/* category label */
+.tz-bookmark .tz-later [class*="bg-cyan-400"][class*="rounded-full"]{
+  background:linear-gradient(135deg,#ff2e63,#5865F2)!important;box-shadow:0 0 12px rgba(255,46,99,.55)!important}
+.tz-bookmark .tz-later h2[class*="text-cyan"]{color:#f4f4f5!important;font-size:15px!important}
+/* watchlist cards: glass r18, poster r14, hover lift */
+.tz-bookmark .tz-later [class*="grid"]>div[class*="rounded-lg"]{
+  border-radius:18px!important;border-color:rgba(255,255,255,.10)!important;
+  background-color:rgba(11,11,14,.86)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.05),rgba(255,255,255,.014))!important;
+  box-shadow:0 22px 54px rgba(0,0,0,.45)!important;
+  transition:transform .25s,border-color .25s,box-shadow .25s}
+.tz-bookmark .tz-later [class*="grid"]>div[class*="rounded-lg"]:hover{
+  transform:translateY(-3px);border-color:rgba(255,46,99,.35)!important;
+  box-shadow:0 28px 62px rgba(0,0,0,.6),0 10px 32px rgba(255,46,99,.16),0 8px 26px rgba(88,101,242,.14)!important}
+.tz-bookmark .tz-later [class*="grid"] img{border-radius:14px 0 0 14px}
+.tz-bookmark .tz-later [class*="grid"] h3{font-weight:600!important;font-size:15px!important}
+.tz-bookmark .tz-later [class*="grid"] span[class*="rounded bg-white"]{
+  border-radius:999px!important;background:rgba(255,255,255,.06)!important;
+  border:1px solid rgba(255,255,255,.09);font-weight:550!important;color:#d4d4d8!important}
+.tz-bookmark .tz-later [class*="grid"] span[class*="font-semibold"]{color:#ff9db8!important;font-weight:550!important}
+/* empty state + clear modal + sync error */
+.tz-bookmark .tz-later [class*="py-24"]{border-radius:22px!important}
+.tz-bookmark .tz-later [class*="py-24"] svg{color:#ff7aa2!important}
+.tz-bookmark .tz-later [class*="fixed"]>div{border-radius:22px!important}
+.tz-bookmark .tz-later [class*="border-red-500/30"]{border-radius:16px!important;font-weight:400!important}
+
+@media(max-width:767px){
+  :is(.tz-profile,.tz-continue,.tz-bookmark) h1{font-size:23px!important}
+  .tz-continue h2{font-size:23px!important}
+  .tz-bookmark .tz-later [class*="overflow-x-auto"]{border-radius:18px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  :is(.tz-profile,.tz-continue,.tz-bookmark) *,main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] *{transition:none!important}
+}

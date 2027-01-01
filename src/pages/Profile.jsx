@@ -20,6 +20,7 @@ import {
 import AvatarModal from "../components/user/AvatarModal";
 import { updateMetaTags } from "../utils/seo";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountA.css";
 import { getCurrentProfileAppearance, getProfileCustomization, getProfileCustomizationKey, PROFILE_CUSTOMIZATION_PREFIX } from "../utils/profileCustomization";
 
 const cleanTypography = (str) => {
@@ -224,7 +225,7 @@ function ProfileSettings({ customizationKey }) {
 
   return (
     <>
-      <AccountShell sidebarProps={{ onAvatarEdit: openCustomization, customization: { ...customization, avatar, frame, title } }}>
+      <AccountShell contentClassName="tz-profile" sidebarProps={{ onAvatarEdit: openCustomization, customization: { ...customization, avatar, frame, title } }}>
         {/* BAN BANNER */}
         {user?.banUntil && new Date(user.banUntil) > new Date() && (
           <div className="mb-6 flex w-full items-start gap-3 rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-red-400">

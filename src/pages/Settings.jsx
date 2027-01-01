@@ -5,6 +5,7 @@ import { updateSettings } from "../services/settingsService";
 import { getAnilistAuthUrl, disconnectAnilist, getMe } from "../services/authService";
 import { CheckCircle2 } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountC.css";
 
 const getDefaults = (settings) => ({
   titleLanguage: settings?.titleLanguage || 'EN',
@@ -135,7 +136,7 @@ function SettingsForm() {
 
   return (
     <AccountShell>
-      <div key={settingsKey} className="animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
+      <div key={settingsKey} className="tz-settings animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
         <div className="relative overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] md:px-8">
           <div className="pointer-events-none absolute inset-0 opacity-30 [background-image:radial-gradient(circle_at_78%_50%,rgba(255,255,255,.25)_0_1px,transparent_1px),linear-gradient(165deg,transparent_44%,rgba(255,255,255,.22)_45%,transparent_46%,transparent_51%,rgba(255,255,255,.16)_52%,transparent_53%)] [background-size:9px_9px,100%_100%]" />
           <div className="relative">
@@ -302,7 +303,7 @@ function SettingsForm() {
 
       {/* Simple Confirmation Modal */}
       {showConfirmModal && (
-        <div className="fixed inset-0 z-[999] flex items-center justify-center px-4">
+        <div className="tz-settings fixed inset-0 z-[999] flex items-center justify-center px-4">
           <div 
             className="absolute inset-0 bg-black/60 backdrop-blur-[2px] transition-opacity"
             onClick={() => setShowConfirmModal(false)}

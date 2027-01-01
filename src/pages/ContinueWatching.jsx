@@ -8,6 +8,7 @@ import { removeProgress, getProgress } from "../services/progressService";
 import { syncAnilist } from "../services/authService";
 import { Clock, Trash2, RefreshCw } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountA.css";
 
 export default function ContinueWatching() {
   const { t } = useTranslation();
@@ -99,7 +100,7 @@ export default function ContinueWatching() {
   }));
 
   return (
-    <AccountShell footer>
+    <AccountShell footer contentClassName="tz-continue">
         <div className="mb-6 flex flex-col justify-between gap-5 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] sm:flex-row sm:items-center">
           <div>
             <h2 className="text-[25px] font-extrabold tracking-[-0.04em] text-white">CONTINUE WATCHING</h2>

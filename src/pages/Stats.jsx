@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
 import { Clock, BarChart2 } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./AccountB.css";
 
 const ANILIST_API = "https://graphql.anilist.co";
 
@@ -10,11 +11,11 @@ const ANILIST_API = "https://graphql.anilist.co";
 const ProgressBar = ({ label, value, max, color = "#ff2e63" }) => {
   const percentage = Math.round((value / max) * 100);
   return (
-    <div className="flex items-center gap-4">
-      <span className="text-sm text-[#888] w-32 truncate">{label}</span>
-      <div className="flex-1 h-2 bg-[#1a1a1a] rounded-full overflow-hidden">
+    <div className="tz-stats-bar flex items-center gap-4">
+      <span className="tz-stats-bar-label text-sm text-[#888] w-32 truncate">{label}</span>
+      <div className="tz-stats-track flex-1 h-2 bg-[#1a1a1a] rounded-full overflow-hidden">
         <div
-          className="h-full rounded-full transition-all duration-700 relative"
+          className="tz-stats-fill h-full rounded-full transition-all duration-700 relative"
           style={{
             width: `${percentage}%`,
             background: `linear-gradient(90deg, ${color}, ${color}dd)`
@@ -23,7 +24,7 @@ const ProgressBar = ({ label, value, max, color = "#ff2e63" }) => {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shine" />
         </div>
       </div>
-      <span className="text-sm text-white font-medium w-12 text-right">{value}</span>
+      <span className="tz-stats-bar-value text-sm text-white font-medium w-12 text-right">{value}</span>
     </div>
   );
 };
@@ -44,7 +45,7 @@ const SimpleDonut = ({ segments, size = 120 }) => {
 
 
   return (
-    <div className="relative" style={{ width: size, height: size }}>
+    <div className="tz-stats-donut relative" style={{ width: size, height: size }}>
       <div className="absolute inset-0 blur-xl opacity-30" style={{ background: `radial-gradient(circle, ${segments[0]?.color || '#ff2e63'} 0%, transparent 70%)` }} />
       <svg width={size} height={size} viewBox="0 0 100 100" className="rotate-[-90deg] relative z-10">
         <circle cx="50" cy="50" r={radius} fill="none" stroke="#1a1a1a" strokeWidth="18" />
@@ -68,14 +69,14 @@ const SimpleDonut = ({ segments, size = 120 }) => {
 
 // --- Stat Card Component ---
 const StatCard = ({ label, value, sub, icon: Icon, color = "#22d3ee" }) => (
-  <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20">
+  <div className="tz-stats-card group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20">
     <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-transparent to-current opacity-10 blur-2xl" />
     <div className="absolute -top-10 -right-10 w-20 h-20 rounded-full" style={{ background: `${color}20`, filter: 'blur(40px)' }} />
     <div className="relative z-10">
-      {Icon && <div className="mb-3 text-white/30 group-hover:text-white/60 transition-colors"><Icon size={24} strokeWidth={1.5} /></div>}
-      <p className="mb-2 text-[10px] uppercase tracking-[0.18em] text-white/40">{label}</p>
-      <p className="mb-1 text-3xl font-extrabold text-white">{value}</p>
-      {sub && <p className="text-xs text-white/35">{sub}</p>}
+      {Icon && <div className="tz-stats-card-icon mb-3 text-white/30 group-hover:text-white/60 transition-colors"><Icon size={24} strokeWidth={1.5} /></div>}
+      <p className="tz-stats-card-label mb-2 text-[10px] uppercase tracking-[0.18em] text-white/40">{label}</p>
+      <p className="tz-stats-card-value mb-1 text-3xl font-extrabold text-white">{value}</p>
+      {sub && <p className="tz-stats-card-sub text-xs text-white/35">{sub}</p>}
     </div>
   </div>
 );
@@ -296,29 +297,29 @@ export default function Stats() {
     <>
       <style>{styles}</style>
       <AccountShell footer>
-        <div className="mb-6 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
-          <p className="mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Overview</p>
-          <h1 className="text-[27px] font-extrabold tracking-[-0.04em] text-white">WATCH STATISTICS</h1>
-          <p className="mt-1 text-[13px] text-white/45">Your anime journey overview, watch time, library status, and genre breakdown.</p>
+        <div className="tz-stats tz-stats-head mb-6 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
+          <p className="tz-stats-eyebrow mb-3 flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em] text-white/50"><span className="h-2 w-2 rounded-full bg-white/70" /> Account Overview</p>
+          <h1 className="tz-stats-title text-[27px] font-extrabold tracking-[-0.04em] text-white">WATCH STATISTICS</h1>
+          <p className="tz-stats-sub mt-1 text-[13px] text-white/45">Your anime journey overview, watch time, library status, and genre breakdown.</p>
         </div>
 
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-24">
-              <div className="w-10 h-10 border-2 border-[#333] border-t-discord-600 rounded-full animate-spin mb-4" />
-              <p className="text-[#666]">Crunching your data...</p>
+            <div className="tz-stats-loading flex flex-col items-center justify-center py-24">
+              <div className="tz-stats-spinner w-10 h-10 border-2 border-[#333] border-t-discord-600 rounded-full animate-spin mb-4" />
+              <p className="tz-stats-loading-text text-[#666]">Crunching your data...</p>
             </div>
           ) : totalInLibrary === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 bg-gradient-to-br from-[#111] to-[#0f0f0f] border border-white/10 rounded-3xl max-w-md mx-auto text-center">
+            <div className="tz-stats-empty flex flex-col items-center justify-center py-24 bg-gradient-to-br from-[#111] to-[#0f0f0f] border border-white/10 rounded-3xl max-w-md mx-auto text-center">
               <BarChart2 size={40} className="text-[#444] mb-4" />
-              <h3 className="text-lg font-medium text-white mb-2">No Data Yet</h3>
-              <p className="text-sm text-[#666] mb-6">Start watching and bookmarking anime to see your stats here!</p>
-              <Link to="/browse" className="px-6 py-2 bg-gradient-to-r from-discord-600 to-discord-700 text-white rounded-lg text-sm font-medium hover:from-discord-700 hover:to-discord-800 transition-all shadow-lg">Explore Anime</Link>
+              <h3 className="tz-stats-empty-title text-lg font-medium text-white mb-2">No Data Yet</h3>
+              <p className="tz-stats-empty-text text-sm text-[#666] mb-6">Start watching and bookmarking anime to see your stats here!</p>
+              <Link to="/browse" className="tz-stats-btn px-6 py-2 bg-gradient-to-r from-discord-600 to-discord-700 text-white rounded-lg text-sm font-medium hover:from-discord-700 hover:to-discord-800 transition-all shadow-lg">Explore Anime</Link>
             </div>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="tz-stats-body flex flex-col gap-6">
 
               {/* Top Stats Grid */}
-              <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+              <div className="tz-stats-grid grid grid-cols-2 gap-4 md:grid-cols-4">
                 <StatCard
                   label="Watch Time"
                   value={totalDays > 0 ? `${totalDays}d ${totalHours % 24}h` : `${totalHours}h`}
@@ -348,10 +349,10 @@ export default function Stats() {
               {/* Two Column Section */}
               <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 {/* Library Status */}
-                <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+                <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                   <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-discord-600/10 to-transparent rounded-full blur-2xl" />
                   <div className="relative z-10">
-                    <h3 className="text-base font-medium text-white mb-8 flex items-center gap-2">
+                    <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                       <div className="w-2 h-2 bg-discord-600 rounded-full animate-pulse" />
                       Library Status
                     </h3>
@@ -359,18 +360,18 @@ export default function Stats() {
                       <div className="relative shrink-0">
                         <SimpleDonut segments={statusSegments} size={120} />
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
-                          <span className="text-3xl font-bold text-white">{totalInLibrary}</span>
-                          <span className="text-xs text-[#666]">Total</span>
+                          <span className="tz-stats-donut-total text-3xl font-bold text-white">{totalInLibrary}</span>
+                          <span className="tz-stats-donut-label text-xs text-[#666]">Total</span>
                         </div>
                       </div>
                       <div className="flex flex-col gap-4 flex-1">
                         {statusSegments.map((seg, i) => (
-                          <div key={i} className="flex items-center justify-between">
+                          <div key={i} className="tz-stats-legend-row flex items-center justify-between">
                             <div className="flex items-center gap-3">
-                              <div className="w-3 h-3 rounded-full" style={{ background: seg.color }} />
-                              <span className="text-sm text-[#888]">{seg.label}</span>
+                              <div className="tz-stats-legend-dot w-3 h-3 rounded-full" style={{ background: seg.color }} />
+                              <span className="tz-stats-legend-label text-sm text-[#888]">{seg.label}</span>
                             </div>
-                            <span className="text-sm text-white font-medium">{seg.value}</span>
+                            <span className="tz-stats-legend-value text-sm text-white font-medium">{seg.value}</span>
                           </div>
                         ))}
                       </div>
@@ -379,10 +380,10 @@ export default function Stats() {
                 </div>
 
                 {/* Format Breakdown */}
-                <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+                <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                   <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-purple-600/10 to-transparent rounded-full blur-2xl" />
                   <div className="relative z-10">
-                    <h3 className="text-base font-medium text-white mb-8 flex items-center gap-2">
+                    <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                       <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse" />
                       Formats
                     </h3>
@@ -399,17 +400,17 @@ export default function Stats() {
                         ))}
                       </div>
                     ) : (
-                      <p className="text-[#666] text-sm">No format data yet</p>
+                      <p className="tz-stats-none text-[#666] text-sm">No format data yet</p>
                     )}
                   </div>
                 </div>
               </div>
 
               {/* Top Genres */}
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+              <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-yellow-600/10 to-transparent rounded-full blur-2xl" />
                 <div className="relative z-10">
-                  <h3 className="text-base font-medium text-white mb-8 flex items-center gap-2">
+                  <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                     <div className="w-2 h-2 bg-yellow-600 rounded-full animate-pulse" />
                     Top Genres
                   </h3>
@@ -426,16 +427,16 @@ export default function Stats() {
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[#666] text-sm">No genre data yet</p>
+                    <p className="tz-stats-none text-[#666] text-sm">No genre data yet</p>
                   )}
                 </div>
               </div>
 
               {/* Top Studios */}
-              <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+              <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-green-600/10 to-transparent rounded-full blur-2xl" />
                 <div className="relative z-10">
-                  <h3 className="text-base font-medium text-white mb-8 flex items-center gap-2">
+                  <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                     <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse" />
                     Top Studios
                   </h3>
@@ -444,10 +445,10 @@ export default function Stats() {
                       {topStudios.map(([name, data], i) => (
                         <div
                           key={i}
-                           className="flex cursor-pointer items-center gap-4 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 transition-all hover:scale-[1.01] hover:border-white/20"
+                           className="tz-stats-studio flex cursor-pointer items-center gap-4 rounded-xl border border-white/[0.08] bg-[#0a0a0a] p-5 transition-all hover:scale-[1.01] hover:border-white/20"
                         >
-                          <span className="text-xl font-bold text-[#666] w-10">{i + 1}</span>
-                          <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#2a2a2a] flex-shrink-0 shadow-lg">
+                          <span className="tz-stats-studio-rank text-xl font-bold text-[#666] w-10">{i + 1}</span>
+                          <div className="tz-stats-studio-cover w-14 h-14 rounded-xl overflow-hidden bg-[#2a2a2a] flex-shrink-0 shadow-lg">
                             {data.cover ? (
                               <img src={data.cover} alt={name} className="w-full h-full object-cover" />
                             ) : (
@@ -457,14 +458,14 @@ export default function Stats() {
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="text-base text-white font-medium block truncate">{name}</span>
-                            <span className="text-sm text-[#666]">{data.count} anime</span>
+                            <span className="tz-stats-studio-name text-base text-white font-medium block truncate">{name}</span>
+                            <span className="tz-stats-studio-count text-sm text-[#666]">{data.count} anime</span>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="text-[#666] text-sm">No studio data yet</p>
+                    <p className="tz-stats-none text-[#666] text-sm">No studio data yet</p>
                   )}
                 </div>
               </div>
