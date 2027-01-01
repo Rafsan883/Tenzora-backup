@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
 import { useTranslation } from "react-i18next";
 import ScrollToTop from "./components/common/ScrollToTop";
@@ -14,7 +14,7 @@ import { initSecurity } from "./utils/security";
 import { applySeoUrlPolicy } from "./utils/seoPolicy";
 import { trackPageView } from "./utils/analytics";
 // Eagerly loaded pages (critical path — must render instantly)
-import Portal from "./pages/Portal";
+import Landing from "./pages/Landing";
 import Home from "./pages/Home";
 import GlobalHoverManager from "./components/common/GlobalHoverManager";
 
@@ -125,7 +125,7 @@ function AppRoutes() {
       <ErrorBoundary FallbackComponent={ErrorFallback} resetKeys={[location.pathname]} onReset={() => { try { sessionStorage.removeItem('chunk_load_retried'); } catch { /* storage unavailable */ } }}>
         <Suspense fallback={<SuspenseLoader />}>
           <Routes>
-            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/" element={<Landing />} />
             <Route path="/home" element={<Home />} />
             <Route path="/browse" element={<Browse />} />
             <Route path="/for-you" element={<ForYou />} />
