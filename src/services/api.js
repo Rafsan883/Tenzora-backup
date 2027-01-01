@@ -812,10 +812,14 @@ function seedHomeSection(name, res) {
 }
 
 async function fetchHomeSection(name, signal) {
-  try {
-    const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 3000, signal });
-    if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length }, cached: res.data.cached };
-  } catch { /* fall through to direct fetch */ }
+  // KV stale cache is the fast path; give it room + one retry before
+  // falling through to slow browser-direct AniList (blank/failed rows).
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await axios.get(`/api/home-sections?section=${name}`, { timeout: 6000, signal });
+      if (res.data?.media?.length) return { media: cleanMediaList(res.data.media), pageInfo: res.data.pageInfo || { total: res.data.media.length }, cached: res.data.cached };
+    } catch { /* retry once, then fall through to direct fetch */ }
+  }
   return null;
 }
 
@@ -872,6 +876,14 @@ export async function getTopMovies(page = 1) {
     }
   } catch (error) {
     console.error("Failed to fetch top movies from AniList:", error);
+  }
+  // Jikan fallback like every other home row — Top Movies was the only
+  // section with none, so an AniList/KV miss showed 'Failed to load'.
+  const jikanRes = await fetchFromJikan("/top/anime", { page, type: "movie", limit: 10 });
+  if (jikanRes?.media?.length > 0) {
+    cache.set(cacheKey, jikanRes, CACHE_TTL.TRENDING);
+    seedHomeSection("top-movies", jikanRes);
+    return jikanRes;
   }
   return null;
 }

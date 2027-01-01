@@ -14,7 +14,9 @@ import { initSecurity } from "./utils/security";
 import { applySeoUrlPolicy } from "./utils/seoPolicy";
 import { trackPageView } from "./utils/analytics";
 // Eagerly loaded pages (critical path — must render instantly)
-import Landing from "./pages/Landing";
+// Landing is lazy: it embeds ~2MB of base64 trailer clips (landingClips.js)
+// that must not weigh down /home, /profile and every other route.
+const Landing = lazy(() => import("./pages/Landing"));
 import Home from "./pages/Home";
 import GlobalHoverManager from "./components/common/GlobalHoverManager";
 
