@@ -20,6 +20,7 @@ import GlobalHoverManager from "./components/common/GlobalHoverManager";
 
 // Dynamic Imports (Code Splitting)
 const Browse = lazy(() => import("./pages/Browse"));
+const ForYou = lazy(() => import("./pages/ForYou"));
 const CanonicalAnime = lazy(() => import('./pages/CanonicalAnime'));
 const CanonicalEpisode = lazy(() => import('./pages/CanonicalEpisode'));
 const CanonicalCharacter = lazy(() => import('./pages/CanonicalCharacter'));
@@ -127,6 +128,7 @@ function AppRoutes() {
             <Route path="/" element={<Navigate to="/home" replace />} />
             <Route path="/home" element={<Home />} />
             <Route path="/browse" element={<Browse />} />
+            <Route path="/for-you" element={<ForYou />} />
             <Route path="/anime/:slug/episode/:episodeNumber" element={<CanonicalEpisode />} />
             <Route path="/anime/:slug" element={<CanonicalAnime />} />
             <Route path="/stories" element={<Stories />} />

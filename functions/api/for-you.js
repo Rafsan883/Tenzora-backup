@@ -67,11 +67,14 @@ export async function onRequestPost({ request, env }) {
     if (!raw) return json({ success: true, recommendations: [] });
     const pools = JSON.parse(raw);
     let watchlist = [];
+    let limit = 16;
     try {
       const body = await request.json();
       if (Array.isArray(body?.watchlist)) watchlist = body.watchlist.slice(0, 500);
+      const n = parseInt(body?.limit, 10);
+      if (Number.isFinite(n)) limit = Math.min(96, Math.max(1, n));
     } catch { /* empty body = guest */ }
-    return json({ success: true, recommendations: rankForUser(pools, watchlist) });
+    return json({ success: true, recommendations: rankForUser(pools, watchlist, limit) });
   } catch {
     return json({ success: true, recommendations: [] });
   }
