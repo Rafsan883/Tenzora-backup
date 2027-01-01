@@ -5,6 +5,7 @@ import { getWatchlist, clearWatchlist } from "../services/watchlistService";
 import { syncAnilist } from "../services/authService";
 import { RefreshCw, Trash2, Bookmark, X, ChevronDown } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
+import "./Sectors.css";
 
 export default function Watchlist() {
   const { user, globalWatchlist, setGlobalWatchlist } = useAuth();
@@ -110,7 +111,7 @@ export default function Watchlist() {
 
   return (
     <AccountShell>
-        
+      <div className="tz-later">
         {/* Sync Error Notice */}
         {syncError && (
           <div className="mb-6 flex items-center justify-between rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-400">
@@ -250,6 +251,7 @@ export default function Watchlist() {
             </div>
           </div>
         )}
+      </div>
     </AccountShell>
   );
 }

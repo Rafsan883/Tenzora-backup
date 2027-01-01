@@ -3,6 +3,7 @@ import { io } from 'socket.io-client';
 import { useAuth } from '../hooks/useAuth';
 import { CHAT_SERVER } from '../services/api';
 import Navbar from '../components/layout/Navbar';
+import './Sectors.css';
 import { Send, LogIn, AlertCircle, Reply, X, MessageCircle, Users, Shield, Crown, Trash2, Image } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { GiphyFetch } from "@giphy/js-fetch-api";
@@ -227,7 +228,7 @@ export default function ChatRoom() {
  };
 
  return (
- <div className="h-dvh bg-gradient-to-b from-[#09090b] to-[#121212] text-white flex flex-col font-sans selection:bg-discord-500/30 overflow-hidden overscroll-y-none">
+ <div className="tz-live h-dvh bg-gradient-to-b from-[#09090b] to-[#121212] text-white flex flex-col font-sans selection:bg-discord-500/30 overflow-hidden overscroll-y-none">
  <Navbar />
  
  <main className="flex-grow pt-16 md:pt-24 pb-0 md:pb-6 px-0 md:px-8 max-w-5xl mx-auto w-full flex flex-col min-h-0">
