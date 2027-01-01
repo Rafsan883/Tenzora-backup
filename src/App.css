@@ -67,3 +67,91 @@ img[class*="rounded"]:not(.tzl *) {
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
 }
+
+/* ============================================================
+   OBVIOUS landing-style pass (testing only) — shape, not just colour:
+   square -> rounded glass, heavy uppercase -> thin sentence case,
+   square chips -> pills, flat sections -> glass panels w/ glow.
+   ============================================================ */
+/* stronger landing backdrop: grid + indigo/pink glows everywhere */
+body:not(:has(.tzl))::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 900px 520px at 50% -260px,rgba(88,101,242,.34),transparent 65%),
+    radial-gradient(ellipse 700px 460px at 88% 12%,rgba(255,46,99,.13),transparent 65%),
+    linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:auto,auto,72px 72px,72px 72px;
+  mask-image:linear-gradient(to bottom,#000 0,#000 62vh,transparent 130vh);
+}
+#root{position:relative;z-index:1}
+
+/* headings: landing thin sentence-case, no shouty uppercase */
+h1:not(.tzl *),h2:not(.tzl *){
+  text-transform:capitalize!important;font-weight:700!important;
+  letter-spacing:-.025em!important;
+}
+h3:not(.tzl *){font-weight:600!important;letter-spacing:-.01em}
+
+/* sections/panels: glass cards like landing .card/.feat */
+section[class*="border"]:not(.tzl *),
+aside[class*="border"]:not(.tzl *),
+article[class*="border"]:not(.tzl *){
+  border-radius:18px!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015))!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 24px 60px rgba(0,0,0,.45);background-color:rgba(12,12,15,.82)!important;
+}
+/* any other square bordered box -> landing radius */
+div[class*="border-white"]:not(.tzl *):not([class*="rounded-full"]){
+  border-radius:16px;
+}
+/* poster cards: rounded + lift + pink/indigo glow on hover */
+[class*="aspect-[2/3]"]:not(.tzl *){
+  border-radius:16px!important;
+  transition:transform .3s,border-color .3s,box-shadow .3s!important;
+}
+[class*="aspect-[2/3]"]:not(.tzl *):hover{
+  transform:translateY(-6px);
+  border-color:rgba(255,255,255,.32)!important;
+  box-shadow:0 24px 50px rgba(0,0,0,.55),0 12px 34px rgba(255,46,99,.18)!important;
+}
+img:not(.tzl *){border-radius:12px}
+[class*="aspect-"] img:not(.tzl *){border-radius:0}
+
+/* buttons: landing radius, white/pink primaries, hover lift */
+button:not(.tzl *),a[class*="bg-"]:not(.tzl *){
+  border-radius:12px!important;
+  transition:transform .2s,background-color .2s,border-color .2s,box-shadow .2s!important;
+}
+button:not(.tzl *):hover{transform:translateY(-1px)}
+button[class*="bg-primary"]:not(.tzl *),button[class*="bg-[#ff2e63]"]:not(.tzl *){
+  background:#ff2e63!important;color:#fff!important;border-radius:14px!important;
+  box-shadow:0 14px 42px rgba(255,46,99,.38)!important;font-weight:650!important;
+  text-transform:none!important;letter-spacing:0!important;
+}
+/* square uppercase chips/tabs -> landing pills */
+button[class~="uppercase"]:not(.tzl *),a[class~="uppercase"]:not(.tzl *){
+  border-radius:999px!important;text-transform:none!important;
+  letter-spacing:.01em!important;font-weight:550!important;
+}
+/* inputs: landing search glass */
+input:not(.tzl *):not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+select:not(.tzl *),textarea:not(.tzl *){
+  border-radius:14px!important;background:rgba(255,255,255,.04)!important;
+  border:1px solid #333338!important;
+}
+/* tables/lists rows softer */
+tr:not(.tzl *){border-color:rgba(255,255,255,.07)!important}
+/* footer glass */
+footer:not(.tzl *){background:rgba(10,10,13,.72)!important;backdrop-filter:blur(16px);
+  border-top:1px solid rgba(255,255,255,.09)!important}
+/* masked-image logo like landing header */
+.tz-logo{
+  background:linear-gradient(92deg,#8b9bff,#5865f2 45%,#ff2e63);
+  -webkit-background-clip:text;background-clip:text;color:transparent!important;
+  font-weight:850!important;
+}
+@media(prefers-reduced-motion:reduce){
+  button:not(.tzl *):hover,[class*="aspect-[2/3]"]:not(.tzl *):hover{transform:none}
+}
