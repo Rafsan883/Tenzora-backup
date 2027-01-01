@@ -43,6 +43,7 @@ const Watchlist = lazy(() => import("./pages/Watchlist"));
 const Profile = lazy(() => import("./pages/Profile"));
 const PublicProfile = lazy(() => import("./pages/PublicProfile"));
 const Settings = lazy(() => import("./pages/Settings"));
+const Themes = lazy(() => import("./pages/Themes"));
 const ContinueWatching = lazy(() => import("./pages/ContinueWatching"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const ImportExport = lazy(() => import("./pages/ImportExport"));
@@ -161,6 +162,7 @@ function AppRoutes() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/user/:profileId" element={<PublicProfile />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/themes" element={<Themes />} />
             <Route path="/watching" element={<ContinueWatching />} />
             <Route path="/notifications" element={<Notifications />} />
             <Route path="/import" element={<ImportExport />} />

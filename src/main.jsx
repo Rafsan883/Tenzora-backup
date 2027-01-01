@@ -10,6 +10,9 @@ import { LoadingProvider } from './context/LoadingContext.jsx'
 import { AuthProvider } from './store/authStore.jsx'
 
 import './i18n'
+import { applyTheme, storedTheme } from './utils/themes'
+
+applyTheme(storedTheme(), { persist: false })
 
 
 

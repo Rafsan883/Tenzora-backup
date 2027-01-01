@@ -11,6 +11,7 @@ import {
   Download,
   Settings,
   BarChart3,
+  Palette,
   ExternalLink,
   Pencil,
   Shield,
@@ -26,6 +27,7 @@ const navItems = [
   { id: "notifications", label: "Notifications", icon: Bell, path: "/notifications" },
   { id: "stats", label: "Stats", icon: BarChart3, path: "/stats" },
   { id: "import", label: "Import/Export", icon: Download, path: "/import" },
+  { id: "themes", label: "Themes", icon: Palette, path: "/themes" },
   { id: "settings", label: "Settings", icon: Settings, path: "/settings" },
 ];
 

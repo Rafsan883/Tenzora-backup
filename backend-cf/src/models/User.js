@@ -112,6 +112,26 @@ const userSchema = new mongoose.Schema({
     username: String,
     accessToken: String
   },
+  // Discord sign-in identity (snowflake id kept as String: it exceeds
+  // Number.MAX_SAFE_INTEGER).
+  discord: {
+    id: String,
+    username: String,
+    accessToken: String
+  },
+  // MyAnimeList sign-in identity.
+  mal: {
+    id: Number,
+    username: String,
+    accessToken: String
+  },
+  // Google sign-in identity (sub + email). Legacy Google accounts have no
+  // google.id yet; they are matched by their Gmail address and backfilled
+  // on their next Google sign-in.
+  google: {
+    id: String,
+    email: String
+  },
   banUntil: {
     type: Date,
     default: null
@@ -174,6 +194,8 @@ userSchema.set('toJSON', {
     delete user.emailChangeExpire;
     delete user.tokenVersion;
     if (user.anilist) delete user.anilist.accessToken;
+    if (user.discord) delete user.discord.accessToken;
+    if (user.mal) delete user.mal.accessToken;
     return user;
   }
 });

@@ -40,9 +40,47 @@ export const resetPassword = async (token, password) => {
   return data;
 };
 
+// OAuth sign-in start (AniList / Discord / MyAnimeList): returns the
+// provider authorize URL to redirect to. Throws with the server message
+// when the provider is not configured yet.
+export const loginWithProvider = async (provider, turnstileToken) => {
+  const { data } = await authApi.post(`/auth/${provider}/login`, { turnstileToken });
+  return data.url;
+};
+
+export const loginWithAnilist = (turnstileToken) => loginWithProvider('anilist', turnstileToken);
+export const loginWithDiscord = (turnstileToken) => loginWithProvider('discord', turnstileToken);
+export const loginWithMal = (turnstileToken) => loginWithProvider('mal', turnstileToken);
+
+export const requestMagicLink = async (email, turnstileToken) => {
+  const { data } = await authApi.post("/auth/magic/request", { email, turnstileToken });
+  return data;
+};
+
+export const verifyMagicLink = async (token) => {
+  const { data } = await authApi.post("/auth/magic/verify", { token });
+  return data;
+};
+
 export const getAnilistAuthUrl = async () => {
   const { data } = await authApi.post('/auth/anilist');
   return data.url;
+};
+
+// Connected accounts (Settings)
+export const connectProvider = async (provider) => {
+  const { data } = await authApi.post(`/auth/${provider}/connect`);
+  return data.url;
+};
+
+export const disconnectProvider = async (provider) => {
+  const { data } = await authApi.post(`/auth/${provider}/disconnect`);
+  return data;
+};
+
+export const connectGoogle = async (token) => {
+  const { data } = await authApi.post("/auth/google/connect", { token });
+  return data;
 };
 
 export const disconnectAnilist = async () => {

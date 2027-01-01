@@ -35,6 +35,11 @@ const settingsSchema = new mongoose.Schema({
     type: Boolean,
     default: true
   },
+  theme: {
+    type: String,
+    enum: ['dark', 'anilist', 'catppuccin', 'midnight', 'sakura', 'ocean', 'forest', 'sunset', 'mono', 'purple', 'rose', 'cyber'],
+    default: 'dark'
+  },
   themeColor: {
     type: String,
     default: '#5865F2'

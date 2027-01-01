@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { getMe } from "../services/authService";
+import { getMe, verifyMagicLink } from "../services/authService";
 import { getWatchlist } from "../services/watchlistService";
 import { getProgress } from "../services/progressService";
 import { getSettings } from "../services/settingsService";
 import { getNotifications } from "../services/notificationService";
 import { getCurrentProfileAppearance } from "../utils/profileCustomization";
+import { applyTheme } from "../utils/themes";
 
 const mergeSavedAppearance = (userData) => {
   if (!userData) return userData;
@@ -155,6 +156,12 @@ export const AuthProvider = ({ children }) => {
     }
   }, []);
 
+  // Per-user theme (Settings > Theme) wins once settings load; guests keep
+  // their localStorage choice applied in main.jsx.
+  useEffect(() => {
+    if (globalSettings?.theme) applyTheme(globalSettings.theme);
+  }, [globalSettings?.theme]);
+
   // Apply custom theme color if present
   useEffect(() => {
     if (globalSettings?.themeColor) {
@@ -206,6 +213,45 @@ export const AuthProvider = ({ children }) => {
         setLoading(false);
         return;
       }
+
+      // OAuth / magic-link sign-in lands here with the session in the URL
+      // fragment (#anilist_token=, #discord_token=, #mal_token=,
+      // #magic_token=, or #magic_link= to exchange). Capture it into
+      // localStorage and clean the fragment before anything else reads it.
+      try {
+        const hash = window.location.hash || "";
+        const sessionMatch = hash.match(/#(?:auth|anilist|discord|mal|magic)_token=([^&]+)/);
+        const magicMatch = hash.match(/#magic_link=([a-f0-9]{64})/);
+        if (sessionMatch || magicMatch) {
+          window.history.replaceState(null, "", window.location.pathname + window.location.search);
+        }
+        if (sessionMatch) {
+          localStorage.setItem("token", decodeURIComponent(sessionMatch[1]));
+          localStorage.removeItem("cached_user");
+        } else if (magicMatch) {
+          try {
+            const res = await verifyMagicLink(magicMatch[1]);
+            if (res?.token) {
+              localStorage.setItem("token", res.token);
+              localStorage.removeItem("cached_user");
+            }
+          } catch {
+            setAuthToast("That sign-in link has expired or was already used. Request a new one.");
+            setTimeout(() => setAuthToast(null), 5000);
+          }
+        }
+        const params = new URLSearchParams(window.location.search);
+        const authError = params.get("error");
+        if (authError && /^(anilist|discord|mal|magic)_/.test(authError)) {
+          params.delete("error");
+          const query = params.toString();
+          window.history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : ""));
+          setAuthToast(authError.endsWith("_not_configured")
+            ? "That sign-in option is not set up yet. Please use Google or email."
+            : "Sign-in did not finish. Please try again.");
+          setTimeout(() => setAuthToast(null), 5000);
+        }
+      } catch { /* fragment capture must never block normal init */ }
 
       const token = localStorage.getItem("token");
       if (!token) {
