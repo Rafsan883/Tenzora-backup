@@ -30,6 +30,34 @@ import SidebarListCard from "../components/home/SidebarListCard";
 import { removeProgress } from "../services/progressService";
 import LiveComments from "../components/LiveComments";
 
+
+// Render below-fold sections only when they approach the viewport.
+// Home previously mounted every row (100 history items + 16x4 rows +
+// schedule + footer = hundreds of posters) upfront, which made scrolling
+// hang for minutes. Placeholder keeps the page height stable.
+function LazySection({ minHeight = 420, children }) {
+  const ref = useRef(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    if (typeof IntersectionObserver === "undefined") { setVisible(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) { setVisible(true); io.disconnect(); } },
+      { rootMargin: "700px 0px" }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible]);
+  return (
+    <div ref={ref} style={visible ? { contentVisibility: "auto", containIntrinsicSize: `auto ${minHeight}px` } : { minHeight }}>
+      {visible ? children : (
+        <div aria-hidden="true" className="w-full animate-pulse border border-white/[0.06] bg-white/[0.02]" style={{ minHeight }} />
+      )}
+    </div>
+  );
+}
+
 function SidebarList({ title, data, isLoading, tabs, activeTab, onTabChange }) {
   const getViewAllLink = () => {
     if (activeTab === "TOP AIRING") return "/browse?sort=TRENDING_DESC";
@@ -90,6 +118,7 @@ export default function Home() {
   const { globalProgress, setGlobalProgress, user } = useAuth();
   
   const [activeSidebarTab, setActiveSidebarTab] = useState("TOP AIRING");
+  const [historyLimit, setHistoryLimit] = useState(20);
   const sidebarRef = useRef(null);
   useEffect(() => {
     const el = sidebarRef.current;
@@ -229,10 +258,11 @@ export default function Home() {
             {/* Watch History */}
             <div id="continue-watching" className="w-full">
                 {showContinueWatching ? (
+                  <>
                   <AnimeRow
                     subtitle="Your Watchlist"
                     title="Watch History"
-                    data={globalProgress?.map(p => ({
+                    data={globalProgress?.slice(0, historyLimit).map(p => ({
                       ...p,
                       id: p.animeId,
                       animeId: p.animeId,
@@ -261,6 +291,12 @@ export default function Home() {
                     }
                     emptyMessage="You haven't watched anything yet. Start exploring!"
                   />
+                  {globalProgress?.length > historyLimit && (
+                    <button type="button" onClick={() => setHistoryLimit((n) => n + 40)} className="mt-3 border border-white/[0.1] bg-white/[0.04] px-4 py-2 text-[11px] font-bold uppercase tracking-widest text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white">
+                      Show more history ({globalProgress.length - historyLimit} more)
+                    </button>
+                  )}
+                  </>
                 ) : (
                   <div className="flex items-center gap-3 py-4">
                     <p className="text-[13px] font-medium text-white/40">Your Watchlist</p>
@@ -279,20 +315,25 @@ export default function Home() {
               </div>
             
             {/* Live Comments */}
+            <LazySection minHeight={380}>
             <div className="w-full border border-white/[0.07] bg-white/[0.012] p-1 shadow-[0_18px_60px_rgba(0,0,0,0.18)] md:mt-1 md:p-2">
               <LiveComments />
             </div>
+            </LazySection>
 
+            <LazySection minHeight={160}>
             <div className="border border-white/[0.07] bg-white/[0.012] shadow-[0_18px_60px_rgba(0,0,0,0.18)]">
               <ShareBanner />
             </div>
-            <div className="border border-white/[0.07] bg-white/[0.012] shadow-[0_18px_60px_rgba(0,0,0,0.18)]">
+            <div className="mt-5 border border-white/[0.07] bg-white/[0.012] shadow-[0_18px_60px_rgba(0,0,0,0.18)] md:mt-8">
               <W2GNoticeBanner />
             </div>
+            </LazySection>
 
             {/* Main Anime Grids */}
             <div id="main-grid" className="mt-1 flex w-full flex-col gap-6 md:gap-8">
-              <ForYouRow />
+              <LazySection minHeight={460}><ForYouRow /></LazySection>
+              <LazySection minHeight={460}>
               <AnimeRow
                 title="Newest"
                 data={newReleasesData?.media || []}
@@ -302,6 +343,8 @@ export default function Home() {
                 viewAllLink="/browse"
                 cardVariant="anixo"
               />
+              </LazySection>
+              <LazySection minHeight={460}>
               <AnimeRow
                 title="Popular"
                 data={trendingData?.media || []}
@@ -311,6 +354,8 @@ export default function Home() {
                 viewAllLink="/browse?sort=TRENDING_DESC"
                 cardVariant="anixo"
               />
+              </LazySection>
+              <LazySection minHeight={460}>
               <AnimeRow
                 title="Top Rated"
                 data={popularData?.media || []}
@@ -320,6 +365,7 @@ export default function Home() {
                 viewAllLink="/browse?sort=SCORE_DESC"
                 cardVariant="anixo"
               />
+              </LazySection>
             </div>
 
           </div>
@@ -334,26 +380,30 @@ export default function Home() {
               isLoading={activeSidebarTab === "TOP AIRING" ? loadingTrending : loadingUpcoming} 
             />
 
-            <TopMovies />
+            <LazySection minHeight={520}><TopMovies /></LazySection>
           </div>
 
         </div>
 
         {/* ─── FULL-WIDTH SECTIONS (Outside the split layout) ─── */}
         <div className="mx-auto mt-12 w-full max-w-[1720px] px-3 md:px-5">
+          <LazySection minHeight={640}>
           <ThreeColumnSection
             newReleases={newReleasesData?.media || []}
             justCompleted={justCompletedData?.media || []}
             isLoading={loadingNew || loadingJustCompleted}
           />
+          </LazySection>
         </div>
 
 
+        <LazySection minHeight={700}>
         <AdNativeBanner />
         <div className="mx-auto mb-10 mt-12 w-full max-w-[1720px] px-3 md:px-5">
           <EstimatedSchedule />
         </div>
-        <Footer />
+        </LazySection>
+        <LazySection minHeight={560}><Footer /></LazySection>
       </div>
     </div>
   );

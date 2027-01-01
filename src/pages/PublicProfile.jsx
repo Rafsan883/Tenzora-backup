@@ -251,6 +251,7 @@ export default function PublicProfile() {
     sizeClassName="h-full w-full"
     fallbackText={profile.username}
     alt={profile.username}
+    showTitle={false}
     className="rounded-full"
   />
  </div>
@@ -278,6 +279,9 @@ export default function PublicProfile() {
  </h1>
  <div className="pp-meta flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium text-white/50 sm:text-[13px]">
  <span className="pp-chip">@{profile.username}</span>
+ {(profile.userTitle?.item_name || profile.userTitle?.name || (typeof profile.userTitle === 'string' ? profile.userTitle : null)) && (
+ <><span className="pp-dot">•</span><span className="pp-chip inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-0.5 text-[11px] font-bold text-cyan-200">{profile.userTitle?.item_name || profile.userTitle?.name || profile.userTitle}</span></>
+ )}
  <span className="pp-dot">•</span>
  <span className="pp-chip">Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
  </div>
@@ -286,7 +290,6 @@ export default function PublicProfile() {
  </div>
  
  <div className="pp-actions flex flex-col items-center gap-2.5 pb-1 pt-1">
- <button type="button" onClick={copyProfileUrl} aria-label="Copy profile URL" className="pp-copy-icon flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-white/70 transition-colors hover:bg-white/[0.1]">⧉</button>
  <button type="button" onClick={copyProfileUrl} className="pp-copy rounded-lg border border-white/10 bg-white/[0.06] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-white/[0.12]">⧉&nbsp; Copy profile URL</button>
  </div>
  {/* MANA_SERVER_V2: Mana rank ladder (approved preview) */}

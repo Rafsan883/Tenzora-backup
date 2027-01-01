@@ -120,6 +120,9 @@ export const AuthProvider = ({ children }) => {
   });
   const [globalNotifications, setGlobalNotifications] = useState([]);
   const [loading, setLoading] = useState(true);
+  // True once getMe() has settled; before that `user` may be a stale
+  // localStorage copy (e.g. an old "(Demo)" display name).
+  const [authReady, setAuthReady] = useState(false);
   const [authToast, setAuthToast] = useState(null);
   const skipNextGuestSyncRef = useRef(false);
   const prevUserRef = useRef(user);
@@ -207,6 +210,7 @@ export const AuthProvider = ({ children }) => {
       const token = localStorage.getItem("token");
       if (!token) {
         setUser(null);
+        setAuthReady(true);
         setLoading(false);
         return;
       }
@@ -226,6 +230,7 @@ export const AuthProvider = ({ children }) => {
         lastFetchedProgressUidRef.current = null;
         setUser(null);
         setGlobalProgress(readStoredArray("guest_watch_history") ?? []);
+        setAuthReady(true);
         setLoading(false);
       };
 
@@ -235,6 +240,7 @@ export const AuthProvider = ({ children }) => {
         if (res.success) {
           resolvedUser = mergeSavedAppearance(res.user);
           setUser(resolvedUser);
+          setAuthReady(true);
           // Cache user data for instant restore on next visit
           localStorage.setItem("cached_user", JSON.stringify(resolvedUser));
         } else {
@@ -253,6 +259,7 @@ export const AuthProvider = ({ children }) => {
         } else {
           // Network error / timeout / cold start — keep user logged in with cached data
           console.warn("Auth check failed (network/timeout), keeping cached session.", error.message);
+          setAuthReady(true);
         }
       }
 
@@ -406,7 +413,7 @@ export const AuthProvider = ({ children }) => {
   const isAuthenticated = LOCAL_AUTH_BYPASS || Boolean(user);
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, loginAuth, logoutAuth, updateUser, loading, globalWatchlist, setGlobalWatchlist, globalProgress, setGlobalProgress, globalSettings, setGlobalSettings, globalNotifications, setGlobalNotifications, fetchNotifications, authToast, triggerAuthToast }}>
+    <AuthContext.Provider value={{ user, authReady, isAuthenticated, loginAuth, logoutAuth, updateUser, loading, globalWatchlist, setGlobalWatchlist, globalProgress, setGlobalProgress, globalSettings, setGlobalSettings, globalNotifications, setGlobalNotifications, fetchNotifications, authToast, triggerAuthToast }}>
       {children}
     </AuthContext.Provider>
   );

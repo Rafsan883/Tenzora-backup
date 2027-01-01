@@ -40,7 +40,7 @@ const getMana = (user) => {
 };
 
 export default function AccountSidebar({ onAvatarEdit, customization }) {
-  const { user } = useAuth();
+  const { user, authReady } = useAuth();
   const location = useLocation();
   const tabsScrollRef = useRef(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -76,7 +76,10 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
     return str.normalize("NFKD");
   };
 
-  const displayName = cleanTypography(user.displayName || user.username || "User");
+  const rawDisplayName = cleanTypography(user.displayName || user.username || "User");
+  // Never flash a stale cached "(Demo)" name before the server user loads.
+  const namePending = !authReady && /\(Demo\)\s*$/.test(rawDisplayName);
+  const displayName = namePending ? "" : rawDisplayName;
   const profileId = cleanTypography(user.profileId || user.username || "profile");
   const avatar = customization?.avatar ?? user.avatar;
   const frame = customization?.frame;
@@ -114,7 +117,7 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
       </div>
       <div className={compact ? "min-w-0" : "mt-4 text-center"}>
         <div className="flex items-center gap-2">
-          <h2 className="truncate text-[17px] font-extrabold tracking-[-0.03em] text-white font-sans">{displayName}</h2>
+          <h2 className="truncate text-[17px] font-extrabold tracking-[-0.03em] text-white font-sans">{namePending ? <span aria-label="Loading name" className="inline-block h-4 w-24 animate-pulse rounded bg-white/10 align-middle" /> : displayName}</h2>
           <span className="text-cyan-300">✦</span>
           <span className="flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-400">
             <span className="h-1 w-1 rounded-full bg-emerald-400" /> Verified
@@ -132,7 +135,7 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   );
 
   const renderMenu = (mobile = false) => (
-    <nav className={mobile ? "flex min-w-max gap-1" : "mt-7 space-y-1"} aria-label="Account navigation">
+    <nav className={mobile ? "flex flex-wrap gap-1" : "mt-7 space-y-1"} aria-label="Account navigation">
       {!mobile && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/30">Menu</p>}
       {navItems.concat(user.role === "admin" ? [{ id: "admin", label: "Admin", icon: Shield, path: "/admin" }] : []).map((item) => {
         const Icon = item.icon;
@@ -157,11 +160,11 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   return (
     <div data-profile-ui="anixo-exact-v3" className="w-full xl:-mt-12">
       {manaOpen && <ManaModal mana={user.mana ?? user.totalMana ?? 0} onClose={() => setManaOpen(false)} />}
-      <div className="-mt-12 mb-1.5 flex items-center justify-end gap-2 xl:hidden">
+      <div className="-mt-12 mb-1.5 hidden items-center justify-end gap-2">
         <button type="button" onClick={() => scrollTabs("left")} disabled={!canScrollLeft} aria-label="Scroll account tabs left" className={`flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-200 ${canScrollLeft ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-cyan-400" : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-white/40 opacity-50"}`}><ChevronLeft size={16} /></button>
         <button type="button" onClick={() => scrollTabs("right")} disabled={!canScrollRight} aria-label="Scroll account tabs right" className={`flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-200 ${canScrollRight ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-cyan-400" : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-white/40 opacity-50"}`}><ChevronRight size={16} /></button>
       </div>
-      <div ref={tabsScrollRef} className="-mx-4 overflow-x-auto px-4 pb-1 scrollbar-hide lg:mx-0 lg:px-0">{renderMenu(true)}</div>
+      <div ref={tabsScrollRef} className="pb-1">{renderMenu(true)}</div>
       <div className="mx-auto mt-3 w-full max-w-[1418px] rounded-[20px] border border-white/[0.08] bg-[#151517] px-5 py-6 shadow-[0_20px_60px_rgba(0,0,0,.18)]">
         {renderProfileIdentity()}
         <div className="mt-6 border-t border-white/[0.08] pt-4">

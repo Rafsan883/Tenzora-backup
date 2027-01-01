@@ -6,7 +6,7 @@ import DecoratedAvatar from "./DecoratedAvatar";
 import { getCurrentProfileAppearance } from "../../utils/profileCustomization";
 
 export default function AvatarDropdown() {
-  const { user, logoutAuth } = useAuth();
+  const { user, authReady, logoutAuth } = useAuth();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef(null);
 
@@ -39,7 +39,7 @@ export default function AvatarDropdown() {
           <div className="flex items-center gap-3 border-b border-white/[0.08] bg-white/[0.03] px-3.5 py-3">
             <div className="shrink-0 overflow-visible"><DecoratedAvatar {...appearance} size="sm" fallbackText={user.username} alt="Avatar" showTitle={false} /></div>
             <div className="min-w-0">
-            <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-white">{user.displayName || user.username}</p>
+            <p className="truncate text-[13px] font-semibold tracking-[-0.01em] text-white">{(!authReady && /\(Demo\)\s*$/.test(user.displayName || '')) ? <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-white/10 align-middle" aria-label="Loading name" /> : (user.displayName || user.username)}</p>
             {appearance.title && <p className="mt-1 max-w-full truncate text-[10px] font-medium text-cyan-200">{appearance.title.item_name || appearance.title.name || appearance.title}</p>}
             {user.role === 'admin' ? (
               <p className="text-[10px] text-purple-400 font-semibold flex items-center gap-1 uppercase tracking-widest mt-1">

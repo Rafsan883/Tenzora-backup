@@ -98,13 +98,13 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
   const visibleCatalog = useMemo(() => {
     const q = query.trim().toLowerCase();
     return catalogItems.filter((item) =>
-      (!catalogCategory || item.category === catalogCategory) &&
+      (q || !catalogCategory || item.category === catalogCategory) &&
       (!q || `${item.item_name} ${item.category}`.toLowerCase().includes(q))
     );
   }, [catalogItems, catalogCategory, query]);
   const visibleAvatars = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const pool = activeCategory === 'All'
+    const pool = (q || activeCategory === 'All')
       ? ALL_AVATARS
       : (AVATAR_DATA[activeCategory] || []).map((item) => ({ ...item, category: activeCategory }));
     return q

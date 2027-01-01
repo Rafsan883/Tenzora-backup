@@ -37,13 +37,13 @@ export default function Profile() {
 
 function ProfileSettings({ customizationKey }) {
   const { t } = useTranslation();
-  const { user, triggerAuthToast, updateUser, logoutAuth } = useAuth();
+  const { user, authReady, triggerAuthToast, updateUser, logoutAuth } = useAuth();
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     username: cleanTypography(user?.username || ""),
     email: user?.email || "",
-    displayName: cleanTypography(user?.displayName || user?.username || ""),
+    displayName: cleanTypography(/\(Demo\)\s*$/.test(user?.displayName || "") && !authReady ? (user?.username || "") : (user?.displayName || user?.username || "")),
     currentPassword: "",
     password: "",
     confirmPassword: ""
@@ -74,6 +74,13 @@ function ProfileSettings({ customizationKey }) {
       image: avatar || "https://tenzora.pages.dev/default-meta.jpg"
     });
   }, [t, avatar]);
+
+  useEffect(() => {
+    if (authReady && user) {
+      setFormData((f) => ({ ...f, displayName: cleanTypography(user.displayName || user.username || "") }));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authReady]);
 
   useEffect(() => {
     if (!user) {
