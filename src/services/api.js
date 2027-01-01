@@ -842,7 +842,23 @@ function seedHomeSection(name, res) {
   axios.post(`/api/home-sections?section=${name}`, { media: res.media, pageInfo: res.pageInfo }, { timeout: 8000 }).catch(() => {});
 }
 
+// One batched KV request serves every home row (was 9 separate calls).
+let homeBatchPromise = null;
+function fetchHomeBatch() {
+  if (!homeBatchPromise) {
+    homeBatchPromise = axios.get('/api/home-sections?sections=trending,popular,new,completed,upcoming,top-movies,most-viewed-day,most-viewed-week,most-viewed-month', { timeout: 6000 })
+      .then(res => res.data?.sections || null)
+      .catch(() => null);
+    // Allow a later retry if the batch failed entirely.
+    homeBatchPromise.then(sections => { if (!sections) homeBatchPromise = null; });
+  }
+  return homeBatchPromise;
+}
+
 async function fetchHomeSection(name, signal) {
+  const batch = await fetchHomeBatch();
+  const hit = batch?.[name];
+  if (hit?.media?.length) return { media: cleanMediaList(hit.media), pageInfo: hit.pageInfo || { total: hit.media.length }, cached: hit.cached };
   // KV stale cache is the fast path; give it room + one retry before
   // falling through to slow browser-direct AniList (blank/failed rows).
   for (let attempt = 0; attempt < 2; attempt++) {
