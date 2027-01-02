@@ -71,6 +71,7 @@ export const getPublicProfile = async (req, res) => {
         avatar: user.avatar,
         userFrame: user.userFrame,
         userTitle: user.userTitle,
+        profileBanner: user.profileBanner || null,
         role: user.role,
         createdAt: user.createdAt,
         ...publicMana(user), // MANA_SERVER_V2
