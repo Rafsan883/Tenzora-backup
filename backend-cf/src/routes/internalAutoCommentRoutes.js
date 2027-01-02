@@ -12,6 +12,7 @@ import {
 import { markDemoUsers, markAndLabelDemoUsers } from '../../scripts/mark-auto-comment-demo-users.js';
 import { unmarkMainAdmin } from '../services/unmarkMainAdminService.js';
 import { renameOldAiBots } from '../../scripts/rename-old-ai-bots.js';
+import sendEmail from '../utils/sendEmail.js';
 import {
   demoStatsDryRun, seedDemoStats, dailyDemoStats, runDemoProfileStats, verifyDemoStats, backfillWatchlistMetadata,
 } from '../services/demoProfileStatsService.js';
@@ -167,6 +168,31 @@ router.post('/mongo-split', limiter, async (req, res) => {
     return res.json({ success: true, ...report });
   } catch (error) {
     return res.status(400).json({ success: false, message: error.message });
+  }
+});
+// Secret-gated email delivery test: sends one real test email through the
+// same sendEmail path as signup verification / magic link and reports the
+// provider or the exact failure. Added 2027-01-02 after the sender-domain
+// outage, so delivery can be proven without a Turnstile signup.
+router.post('/email-test', limiter, async (req, res) => {
+  const config = parseAutoCommentConfig(process.env);
+  const provided = req.get?.('x-auto-comment-secret') || req.headers?.['x-auto-comment-secret'];
+  if (String(config.secret || '').length < 32 || !timingSafeSecretEqual(provided, config.secret)) {
+    return res.status(401).json({ success: false, message: 'Unauthorized' });
+  }
+  const to = typeof req.body?.to === 'string' ? req.body.to.trim().toLowerCase() : '';
+  if (!/^[^\s@]+@gmail\.com$/.test(to)) {
+    return res.status(400).json({ success: false, message: 'to must be a gmail.com address' });
+  }
+  try {
+    const result = await sendEmail({
+      email: to,
+      subject: 'TenZora - Email delivery test',
+      message: 'TenZora email delivery works. Signup verification and magic sign-in links use this same path.',
+    });
+    return res.json({ success: true, provider: result?.provider || 'resend', id: result?.id || null });
+  } catch (error) {
+    return res.status(503).json({ success: false, code: error.code || 'EMAIL_SEND_FAILED', message: error.message });
   }
 });
 export default router;

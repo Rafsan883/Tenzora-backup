@@ -145,8 +145,14 @@ export class BackendCore extends DurableObject {
   }
 }
 
+// Instance name bumped 2027-01-02: the warm 'backend-core' Durable Object
+// kept serving the pre-email-fix script version after deploy (logs showed
+// old version id minutes later, verification/magic emails still failing),
+// and the */5 cron keeps it warm so it may never evict. A fresh instance
+// name guarantees new code; DO storage only held the idle alarm, all data
+// is in MongoDB/D1/KV. Bump again if a deploy ever sticks like this.
 const backend = (env) =>
-  env.BACKEND.get(env.BACKEND.idFromName('backend-core'), {
+  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v2'), {
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
