@@ -545,3 +545,15 @@ main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] a
   .tz-banner-grid{grid-template-columns:1fr}
   .tz-banner-search{max-width:none}
 }
+
+/* Very small phones (320-380px, e.g. Galaxy J7 Prime class): tab counts
+   squeezed/clipped and Save Changes wrapped to two lines. */
+@media(max-width:380px){
+  .tz-cust-tabs button{font-size:11.5px;padding:0 4px;gap:3px}
+  .tz-cust-tabs button small{display:none}
+  .tz-cust-foot{gap:8px;padding:12px 14px}
+  .tz-cust-selected{display:none}
+  .tz-cust-cancel{padding:0 14px;white-space:nowrap}
+  .tz-cust-save{flex:1;padding:0 14px;white-space:nowrap}
+  .tz-cust-scroll{padding-inline:14px}
+}
