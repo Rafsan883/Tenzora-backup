@@ -1087,9 +1087,15 @@ export function getProviderConfig(provider, env = {}) {
 export function buildAuthorizeUrl(provider, { clientId, redirectUri, state, codeChallenge }) {
   const params = new URLSearchParams();
   if (provider === 'anilist') {
+    // Implicit grant on purpose: AniList manually blocks Cloudflare
+    // Workers egress IPs (403 "You have been manually blocked"), so a
+    // server-side code exchange from this Worker can never succeed.
+    // The token returns in the redirect fragment and the browser
+    // (residential IP) talks to AniList directly; see anilistCallback
+    // bridge + completeAnilist below.
     params.set('client_id', clientId);
     params.set('redirect_uri', redirectUri);
-    params.set('response_type', 'code');
+    params.set('response_type', 'token');
     params.set('state', state);
     return `https://anilist.co/api/v2/oauth/authorize?${params}`;
   }
@@ -1341,7 +1347,7 @@ export const startProviderLogin = (provider) => async (req, res) => {
       state,
       codeChallenge: codeVerifier,
     });
-    return res.json({ success: true, url });
+    return res.json({ success: true, url, state });
   } catch (error) {
     console.error(`START ${provider.toUpperCase()} LOGIN ERROR:`, error.message);
     return res.status(500).json({ success: false, message: 'Sign-in could not be started. Please try again.' });
@@ -1636,8 +1642,8 @@ export const connectAnilist = async (req, res) => {
 
     const state = crypto.randomBytes(32).toString('hex');
     await User.updateOne({ _id: userId }, { $set: { anilistOAuthState: crypto.createHash('sha256').update(state).digest('hex'), anilistOAuthExpire: new Date(Date.now() + 10 * 60 * 1000) } });
-    const authUrl = `https://anilist.co/api/v2/oauth/authorize?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&state=${state}`;
-    res.json({ success: true, url: authUrl });
+    const authUrl = buildAuthorizeUrl('anilist', { clientId, redirectUri, state });
+    res.json({ success: true, url: authUrl, state });
   } catch (error) {
     console.error("CONNECT ANILIST ERROR:", error);
     res.status(500).send('Authentication failed');
@@ -1653,7 +1659,26 @@ export const anilistCallback = async (req, res) => {
 
   const frontendUrl = getFrontendUrl();
 
-  if (typeof code !== 'string' || typeof state !== 'string' || !code || !state) {
+  if (typeof code !== 'string' || !code) {
+    // Implicit-grant return: the access token is in the URL fragment,
+    // which never reaches this server. Serve a tiny bridge page that
+    // forwards the fragment to the SPA, where the browser fetches the
+    // AniList Viewer profile and completes via /auth/anilist/complete*.
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'");
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    return res.send(`<!doctype html><title>Connecting AniList…</title><body style="background:#050505;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0"><p>Connecting AniList…</p><script>
+      var h = new URLSearchParams(location.hash.replace(/^#/, ''));
+      var token = h.get('access_token');
+      var st = h.get('state') || new URLSearchParams(location.search).get('state') || '';
+      if (token) {
+        location.replace(${JSON.stringify(frontendUrl)} + '/home#anilist_access_token=' + encodeURIComponent(token) + (st ? '&anilist_state=' + encodeURIComponent(st) : ''));
+      } else {
+        location.replace(${JSON.stringify(frontendUrl)} + '/settings?error=anilist_auth_failed');
+      }
+    </script></body>`);
+  }
+  if (typeof state !== 'string' || !state) {
     return res.redirect(302, `${frontendUrl}/home?error=anilist_auth_failed`);
   }
 
@@ -1757,6 +1782,82 @@ export const anilistCallback = async (req, res) => {
   }
 };
 
+
+// AniList implicit-grant completion. The browser fetched the Viewer
+// profile itself (AniList blocks this Worker's egress IP), so the
+// profile arrives with the token. The JWT payload is sanity-checked
+// (expiry, subject == viewer id when present); the single-use state
+// ties the return to the account that started the flow.
+export function validateAnilistBrowserProfile(body = {}) {
+  const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
+  const viewer = body.viewer || {};
+  const id = Number(viewer.id);
+  const username = typeof viewer.name === 'string' ? viewer.name.trim().slice(0, 64) : '';
+  const avatarRaw = viewer.avatar?.large;
+  const avatar = typeof avatarRaw === 'string' && /^https:\/\//.test(avatarRaw) ? avatarRaw.slice(0, 500) : '';
+  if (!accessToken || accessToken.length < 20 || accessToken.length > 4000) return null;
+  if (!Number.isInteger(id) || id <= 0 || !username) return null;
+  const parts = accessToken.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
+    if (payload.exp && Number(payload.exp) * 1000 < Date.now()) return null;
+    const sub = Number(payload.sub);
+    if (Number.isInteger(sub) && sub > 0 && sub !== id) return null;
+  } catch { return null; }
+  return { id, username, displayName: username, avatar, email: '', emailVerified: false, accessToken };
+}
+
+// @desc    Complete AniList linking from the browser implicit flow
+export const completeAnilist = async (req, res) => {
+  try {
+    const profile = validateAnilistBrowserProfile(req.body);
+    const state = typeof req.body?.state === 'string' ? req.body.state : '';
+    if (!profile || !state) return res.status(400).json({ success: false, message: 'AniList connection could not be completed. Please try again.' });
+    const user = await User.findOneAndUpdate(
+      { _id: req.user._id, anilistOAuthState: hashLoginToken(state), anilistOAuthExpire: { $gt: new Date() } },
+      { $unset: { anilistOAuthState: 1, anilistOAuthExpire: 1 } },
+      { new: true },
+    );
+    if (!user) return res.status(400).json({ success: false, message: 'AniList connection expired. Please try again.' });
+    const linkedElsewhere = await User.findOne({ 'anilist.id': profile.id, _id: { $ne: user._id } });
+    if (linkedElsewhere) return res.status(409).json({ success: false, code: 'ALREADY_LINKED', message: 'That AniList account is already connected to another TenZora account.' });
+    user.anilist = { id: profile.id, username: profile.username, accessToken: profile.accessToken };
+    if (profile.avatar) user.avatar = profile.avatar;
+    user.lastActive = new Date();
+    await user.save();
+    return res.json({ success: true, message: 'AniList connected successfully.', connections: connectionStatus(user) });
+  } catch (error) {
+    console.error('COMPLETE ANILIST ERROR:', error.message);
+    return res.status(500).json({ success: false, message: 'AniList connection could not be completed. Please try again.' });
+  }
+};
+
+// @desc    Complete AniList sign-in from the browser implicit flow
+export const completeAnilistLogin = async (req, res) => {
+  try {
+    const profile = validateAnilistBrowserProfile(req.body);
+    const state = typeof req.body?.state === 'string' ? req.body.state : '';
+    if (!profile || !state) return res.status(400).json({ success: false, message: 'AniList sign-in could not be completed. Please try again.' });
+    const stateDoc = await LoginToken.findOneAndDelete({
+      kind: 'oauth_state', provider: 'anilist',
+      tokenHash: hashLoginToken(state), expiresAt: { $gt: new Date() },
+    });
+    if (!stateDoc || stateDoc.userId) return res.status(400).json({ success: false, message: 'AniList sign-in expired. Please try again.' });
+    const user = await resolveProviderUser('anilist', profile);
+    if (!user) return res.status(403).json({ success: false, message: 'This account cannot sign in.' });
+    const manaClaim = await claimDailyMana(user._id).catch(() => null);
+    if (manaClaim) user.mana = manaClaim.mana;
+    const token = generateToken(user._id, req.env, user.tokenVersion);
+    setSessionCookie(res, token);
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ success: true, token, user: publicUser(user) });
+  } catch (error) {
+    console.error('COMPLETE ANILIST LOGIN ERROR:', error.message);
+    return res.status(500).json({ success: false, message: 'AniList sign-in could not be completed. Please try again.' });
+  }
+};
+
 // @desc    Disconnect AniList Account
 export const disconnectAnilist = async (req, res) => {
   try {
@@ -1778,6 +1879,95 @@ export const disconnectAnilist = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+
+// Shared AniList library import (server fetch or browser-fetched lists).
+// AniList blocks this Worker's egress IP, so the browser path
+// (POST /auth/anilist/sync-import) is the one that works in production.
+async function importAnilistLists(user, lists) {
+  let syncedProgressCount = 0;
+  let syncedWatchlistCount = 0;
+
+  // Status Mapping Helper
+  const mapStatus = (anilistStatus) => {
+    switch (anilistStatus) {
+      case 'CURRENT': return 'Watching';
+      case 'PLANNING': return 'Planning';
+      case 'COMPLETED': return 'Completed';
+      case 'DROPPED': return 'Dropped';
+      case 'PAUSED': return 'On-Hold';
+      case 'REPEATING': return 'Watching';
+      default: return 'Planning';
+    }
+  };
+
+  // 2. Process each entry
+  for (const list of lists.slice(0, 20)) {
+    for (const entry of (Array.isArray(list?.entries) ? list.entries.slice(0, 5000) : [])) {
+      const media = entry?.media || {};
+      if (!Number.isInteger(Number(media.id)) || Number(media.id) <= 0) continue;
+      const anilistStatus = String(entry.status || '');
+      const progress = Math.max(0, Math.min(100000, Number(entry.progress) || 0));
+      const score = Math.max(0, Math.min(10, Number(entry.score) || 0));
+      const animeId = String(media.id);
+      const title = String(media.title?.english || media.title?.romaji || media.title?.native || 'Unknown').slice(0, 300);
+      const coverRaw = media.coverImage?.extraLarge || media.coverImage?.large || '';
+      const coverImage = /^https:\/\//.test(coverRaw) ? coverRaw.slice(0, 500) : '';
+      const localStatus = mapStatus(anilistStatus);
+
+      try {
+        // A. If CURRENT/REWATCHING, sync to Progress (Continue Watching)
+        if (anilistStatus === 'CURRENT' || anilistStatus === 'REPEATING') {
+          await Progress.findOneAndUpdate(
+            { user: user._id, animeId },
+            {
+              episode: progress || 1,
+              currentTime: 0,
+              duration: 0,
+              title,
+              coverImage,
+              'autoComment.created': false,
+              updatedAt: Date.now()
+            },
+            { upsert: true, new: true, setDefaultsOnInsert: true }
+          );
+          syncedProgressCount++;
+        }
+
+        // B. Sync to User Watchlist (Bookmarks)
+        const existingIdx = user.watchlist.findIndex(w => w.animeId === animeId);
+        const watchlistItem = {
+          animeId,
+          title,
+          coverImage,
+          status: localStatus,
+          progress: progress || 0,
+          score: score || 0,
+          addedAt: Date.now()
+        };
+
+        if (existingIdx > -1) {
+          const existing = user.watchlist[existingIdx];
+          existing.status = localStatus;
+          existing.progress = progress || 0;
+          existing.score = score || 0;
+          existing.coverImage = coverImage;
+          existing.title = title;
+        } else {
+          user.watchlist.push(watchlistItem);
+        }
+        syncedWatchlistCount++;
+
+      } catch (err) {
+        console.error(`[Sync] Error processing anime ${animeId}:`, err.message);
+      }
+    }
+  }
+
+  await user.save();
+
+  return { watchlistCount: syncedWatchlistCount, progressCount: syncedProgressCount };
+}
 
 // @desc    Sync AniList Library (Import Watching list)
 export const syncAnilistLibrary = async (req, res) => {
@@ -1830,95 +2020,36 @@ export const syncAnilistLibrary = async (req, res) => {
       return res.json({ success: true, message: 'No library found on AniList.', count: 0 });
     }
 
-    const lists = response.data.data.MediaListCollection.lists;
-    let syncedProgressCount = 0;
-    let syncedWatchlistCount = 0;
-
-    // Status Mapping Helper
-    const mapStatus = (anilistStatus) => {
-      switch (anilistStatus) {
-        case 'CURRENT': return 'Watching';
-        case 'PLANNING': return 'Planning';
-        case 'COMPLETED': return 'Completed';
-        case 'DROPPED': return 'Dropped';
-        case 'PAUSED': return 'On-Hold';
-        case 'REPEATING': return 'Watching';
-        default: return 'Planning';
-      }
-    };
-
-    // 2. Process each entry
-    for (const list of lists) {
-      for (const entry of list.entries) {
-        const { media, progress, score, status: anilistStatus } = entry;
-        const animeId = String(media.id);
-        const title = media.title.english || media.title.romaji || media.title.native;
-        const coverImage = media.coverImage.extraLarge || media.coverImage.large;
-        const localStatus = mapStatus(anilistStatus);
-
-        try {
-          // A. If CURRENT/REWATCHING, sync to Progress (Continue Watching)
-          if (anilistStatus === 'CURRENT' || anilistStatus === 'REPEATING') {
-            await Progress.findOneAndUpdate(
-              { user: user._id, animeId },
-              {
-                episode: progress || 1,
-                currentTime: 0,
-                duration: 0,
-                title,
-                coverImage,
-                'autoComment.created': false,
-                updatedAt: Date.now()
-              },
-              { upsert: true, new: true, setDefaultsOnInsert: true }
-            );
-            syncedProgressCount++;
-          }
-
-          // B. Sync to User Watchlist (Bookmarks)
-          const existingIdx = user.watchlist.findIndex(w => w.animeId === animeId);
-          const watchlistItem = {
-            animeId,
-            title,
-            coverImage,
-            status: localStatus,
-            progress: progress || 0,
-            score: score || 0,
-            addedAt: Date.now()
-          };
-
-          if (existingIdx > -1) {
-            const existing = user.watchlist[existingIdx];
-            existing.status = localStatus;
-            existing.progress = progress || 0;
-            existing.score = score || 0;
-            existing.coverImage = coverImage;
-            existing.title = title;
-          } else {
-            user.watchlist.push(watchlistItem);
-          }
-          syncedWatchlistCount++;
-
-        } catch (err) {
-          console.error(`[Sync] Error processing anime ${animeId}:`, err.message);
-        }
-      }
-    }
-
-    await user.save();
-
-    res.json({
+    const counts = await importAnilistLists(user, response.data.data.MediaListCollection.lists || []);
+    return res.json({
       success: true,
-      message: `Sync Complete! Imported ${syncedWatchlistCount} items into your Watchlist and ${syncedProgressCount} into Continue Watching.`,
-      watchlistCount: syncedWatchlistCount,
-      progressCount: syncedProgressCount
+      message: `Sync Complete! Imported ${counts.watchlistCount} items into your Watchlist and ${counts.progressCount} into Continue Watching.`,
+      ...counts,
     });
-
   } catch (error) {
     console.error("SYNC ANILIST ERROR:", error.response?.data || error.message);
     res.status(500).json({
       success: false,
       message: error.response?.data?.errors?.[0]?.message || 'Failed to sync with AniList'
     });
+  }
+};
+
+// @desc    Import AniList lists fetched by the browser (implicit flow)
+export const syncAnilistImport = async (req, res) => {
+  try {
+    const user = await User.findById(req.user.id);
+    if (!user?.anilist?.id) return res.status(400).json({ success: false, message: 'AniList account not connected' });
+    const lists = req.body?.lists;
+    if (!Array.isArray(lists)) return res.status(400).json({ success: false, message: 'No AniList library received.' });
+    const counts = await importAnilistLists(user, lists);
+    return res.json({
+      success: true,
+      message: `Sync Complete! Imported ${counts.watchlistCount} items into your Watchlist and ${counts.progressCount} into Continue Watching.`,
+      ...counts,
+    });
+  } catch (error) {
+    console.error('SYNC ANILIST IMPORT ERROR:', error.message);
+    return res.status(500).json({ success: false, message: 'Failed to sync with AniList' });
   }
 };

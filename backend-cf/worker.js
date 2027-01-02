@@ -26,7 +26,7 @@ export class BackendCore extends DurableObject {
       // Auto-comment vars must reflect dashboard changes on the next cron
       // run even in a warm Durable Object isolate, so always refresh them.
       // Other vars keep first-boot semantics.
-      if (key.startsWith('AUTO_COMMENT') || key.startsWith('OLD_AI_') || key === 'BACKEND_IDLE_DISCONNECT_MS') process.env[key] = value;
+      if (key.startsWith('AUTO_COMMENT') || key.startsWith('OLD_AI_') || key.startsWith('ANILIST_') || key === 'BACKEND_IDLE_DISCONNECT_MS') process.env[key] = value;
       else process.env[key] ??= value;
     }
     process.env.CF_WORKER = 'true';
@@ -154,7 +154,7 @@ export class BackendCore extends DurableObject {
 // to v6 2027-01-02 when ANILIST_OAUTH_ENABLED flipped to true: the warm
 // v5 instance kept serving the old env (anilist_not_configured).
 const backend = (env) =>
-  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v6'), {
+  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v7'), {
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
