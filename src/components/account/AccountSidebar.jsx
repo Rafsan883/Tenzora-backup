@@ -177,7 +177,7 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   );
 
   return (
-    <div data-profile-ui="anixo-exact-v3" className="w-full xl:-mt-12">
+    <div data-profile-ui="anixo-exact-v3" className="w-full">
       {manaOpen && <ManaModal mana={user.mana ?? user.totalMana ?? 0} onClose={() => setManaOpen(false)} />}
       <div className="-mt-12 mb-1.5 hidden items-center justify-end gap-2">
         <button type="button" onClick={() => scrollTabs("left")} disabled={!canScrollLeft} aria-label="Scroll account tabs left" className={`flex h-8 w-8 shrink-0 items-center justify-center border transition-all duration-200 ${canScrollLeft ? "cursor-pointer border-white/20 bg-white/[0.05] text-white hover:border-cyan-400" : "cursor-not-allowed border-white/[0.08] bg-white/[0.02] text-white/40 opacity-50"}`}><ChevronLeft size={16} /></button>
