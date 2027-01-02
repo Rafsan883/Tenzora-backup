@@ -12,6 +12,7 @@ import { claimDailyMana } from '../services/manaService.js'; // MANA_SERVER_V2
 import bcrypt from 'bcryptjs';
 import { getSplitCollection } from '../config/db.js';
 import { validateProfileBanner, validateAvatar } from '../utils/profileBanner.js';
+import { relayAnilistExchange, relayAnilistGraphql } from '../utils/anilistRelay.js';
 
 // Data API Removed for Standard Mongoose Driver
 
@@ -1087,15 +1088,12 @@ export function getProviderConfig(provider, env = {}) {
 export function buildAuthorizeUrl(provider, { clientId, redirectUri, state, codeChallenge }) {
   const params = new URLSearchParams();
   if (provider === 'anilist') {
-    // Implicit grant on purpose: AniList manually blocks Cloudflare
-    // Workers egress IPs (403 "You have been manually blocked"), so a
-    // server-side code exchange from this Worker can never succeed.
-    // The token returns in the redirect fragment and the browser
-    // (residential IP) talks to AniList directly; see anilistCallback
-    // bridge + completeAnilist below.
+    // Authorization-code grant. AniList rejects implicit for this client
+    // (unsupported_grant_type) and blocks this Worker's egress IP, so the
+    // code exchange itself runs through the Render relay (anilistRelay).
     params.set('client_id', clientId);
     params.set('redirect_uri', redirectUri);
-    params.set('response_type', 'token');
+    params.set('response_type', 'code');
     params.set('state', state);
     return `https://anilist.co/api/v2/oauth/authorize?${params}`;
   }
@@ -1185,21 +1183,12 @@ export function countLoginMethods(user, excluding = null) {
 
 // Exchange the code and fetch the provider profile. Returns a normalised
 // { id, username, displayName, avatar, email, emailVerified, accessToken }.
-async function fetchProviderProfile(provider, config, code, codeVerifier) {
+async function fetchProviderProfile(provider, config, code, codeVerifier, env) {
   if (provider === 'anilist') {
-    const tokenResponse = await axios.post('https://anilist.co/api/v2/oauth/token', {
-      grant_type: 'authorization_code',
-      client_id: config.clientId,
-      client_secret: config.clientSecret,
-      redirect_uri: config.redirectUri,
-      code,
-    }, { headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, timeout: 15000 });
-    const accessToken = tokenResponse.data.access_token;
-    const userResponse = await axios.post('https://graphql.anilist.co', {
-      query: 'query { Viewer { id name avatar { large } } }',
-    }, { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json', 'Content-Type': 'application/json' }, timeout: 15000 });
-    const viewer = userResponse.data?.data?.Viewer;
-    if (!viewer?.id) throw new Error('AniList profile missing');
+    const { accessToken, viewer } = await relayAnilistExchange(env, {
+      clientId: config.clientId, clientSecret: config.clientSecret,
+      redirectUri: config.redirectUri, code,
+    });
     return {
       id: viewer.id, username: viewer.name, displayName: viewer.name,
       avatar: viewer.avatar?.large || '', email: '', emailVerified: false, accessToken,
@@ -1347,7 +1336,7 @@ export const startProviderLogin = (provider) => async (req, res) => {
       state,
       codeChallenge: codeVerifier,
     });
-    return res.json({ success: true, url, state });
+    return res.json({ success: true, url });
   } catch (error) {
     console.error(`START ${provider.toUpperCase()} LOGIN ERROR:`, error.message);
     return res.status(500).json({ success: false, message: 'Sign-in could not be started. Please try again.' });
@@ -1369,7 +1358,7 @@ async function handleProviderLoginCallback(req, res, provider, code, state) {
       expiresAt: { $gt: new Date() },
     });
     if (!stateDoc) return fail('invalid_state');
-    const profile = await fetchProviderProfile(provider, config, code, stateDoc.codeVerifier);
+    const profile = await fetchProviderProfile(provider, config, code, stateDoc.codeVerifier, req.env);
     if (stateDoc.userId) {
       // Settings link flow: attach the provider to the signed-in account.
       const settingsFail = (suffix) => res.redirect(302, `${frontendUrl}/settings?error=${provider}_${suffix}`);
@@ -1643,7 +1632,7 @@ export const connectAnilist = async (req, res) => {
     const state = crypto.randomBytes(32).toString('hex');
     await User.updateOne({ _id: userId }, { $set: { anilistOAuthState: crypto.createHash('sha256').update(state).digest('hex'), anilistOAuthExpire: new Date(Date.now() + 10 * 60 * 1000) } });
     const authUrl = buildAuthorizeUrl('anilist', { clientId, redirectUri, state });
-    res.json({ success: true, url: authUrl, state });
+    res.json({ success: true, url: authUrl });
   } catch (error) {
     console.error("CONNECT ANILIST ERROR:", error);
     res.status(500).send('Authentication failed');
@@ -1659,26 +1648,7 @@ export const anilistCallback = async (req, res) => {
 
   const frontendUrl = getFrontendUrl();
 
-  if (typeof code !== 'string' || !code) {
-    // Implicit-grant return: the access token is in the URL fragment,
-    // which never reaches this server. Serve a tiny bridge page that
-    // forwards the fragment to the SPA, where the browser fetches the
-    // AniList Viewer profile and completes via /auth/anilist/complete*.
-    res.setHeader('Cache-Control', 'no-store');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'");
-    res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    return res.send(`<!doctype html><title>Connecting AniList…</title><body style="background:#050505;color:#fff;font-family:sans-serif;display:grid;place-items:center;height:100vh;margin:0"><p>Connecting AniList…</p><script>
-      var h = new URLSearchParams(location.hash.replace(/^#/, ''));
-      var token = h.get('access_token');
-      var st = h.get('state') || new URLSearchParams(location.search).get('state') || '';
-      if (token) {
-        location.replace(${JSON.stringify(frontendUrl)} + '/home#anilist_access_token=' + encodeURIComponent(token) + (st ? '&anilist_state=' + encodeURIComponent(st) : ''));
-      } else {
-        location.replace(${JSON.stringify(frontendUrl)} + '/settings?error=anilist_auth_failed');
-      }
-    </script></body>`);
-  }
-  if (typeof state !== 'string' || !state) {
+  if (typeof code !== 'string' || !code || typeof state !== 'string' || !state) {
     return res.redirect(302, `${frontendUrl}/home?error=anilist_auth_failed`);
   }
 
@@ -1688,45 +1658,11 @@ export const anilistCallback = async (req, res) => {
     // in LoginToken), handled by the shared provider login callback.
     if (!linkingUser) return handleProviderLoginCallback(req, res, 'anilist', code, state);
     const userId = linkingUser._id;
-    // 1. Exchange code for token
-    const tokenResponse = await axios.post('https://anilist.co/api/v2/oauth/token', {
-      grant_type: 'authorization_code',
-      client_id: clientId,
-      client_secret: clientSecret,
-      redirect_uri: redirectUri,
-      code: code,
-    }, {
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
+    // 1+2. Exchange code + Viewer via the Render relay (AniList blocks
+    // this Worker's egress IP; implicit grant is rejected for this client)
+    const { accessToken: access_token, viewer: anilistUser } = await relayAnilistExchange(req.env, {
+      clientId, clientSecret, redirectUri, code,
     });
-
-
-    const { access_token } = tokenResponse.data;
-
-    // 2. Get AniList user info
-    const userResponse = await axios.post('https://graphql.anilist.co', {
-      query: `
-        query {
-          Viewer {
-            id
-            name
-            avatar {
-              large
-            }
-          }
-        }
-      `
-    }, {
-      headers: {
-        Authorization: `Bearer ${access_token}`,
-        Accept: 'application/json',
-        'Content-Type': 'application/json',
-      }
-    });
-
-    const anilistUser = userResponse.data.data.Viewer;
 
     // 3. Get old user to sync comments if avatar changes
     const oldUser = await User.findById(userId);
@@ -1783,81 +1719,6 @@ export const anilistCallback = async (req, res) => {
 };
 
 
-// AniList implicit-grant completion. The browser fetched the Viewer
-// profile itself (AniList blocks this Worker's egress IP), so the
-// profile arrives with the token. The JWT payload is sanity-checked
-// (expiry, subject == viewer id when present); the single-use state
-// ties the return to the account that started the flow.
-export function validateAnilistBrowserProfile(body = {}) {
-  const accessToken = typeof body.accessToken === 'string' ? body.accessToken.trim() : '';
-  const viewer = body.viewer || {};
-  const id = Number(viewer.id);
-  const username = typeof viewer.name === 'string' ? viewer.name.trim().slice(0, 64) : '';
-  const avatarRaw = viewer.avatar?.large;
-  const avatar = typeof avatarRaw === 'string' && /^https:\/\//.test(avatarRaw) ? avatarRaw.slice(0, 500) : '';
-  if (!accessToken || accessToken.length < 20 || accessToken.length > 4000) return null;
-  if (!Number.isInteger(id) || id <= 0 || !username) return null;
-  const parts = accessToken.split('.');
-  if (parts.length !== 3) return null;
-  try {
-    const payload = JSON.parse(Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-    if (payload.exp && Number(payload.exp) * 1000 < Date.now()) return null;
-    const sub = Number(payload.sub);
-    if (Number.isInteger(sub) && sub > 0 && sub !== id) return null;
-  } catch { return null; }
-  return { id, username, displayName: username, avatar, email: '', emailVerified: false, accessToken };
-}
-
-// @desc    Complete AniList linking from the browser implicit flow
-export const completeAnilist = async (req, res) => {
-  try {
-    const profile = validateAnilistBrowserProfile(req.body);
-    const state = typeof req.body?.state === 'string' ? req.body.state : '';
-    if (!profile || !state) return res.status(400).json({ success: false, message: 'AniList connection could not be completed. Please try again.' });
-    const user = await User.findOneAndUpdate(
-      { _id: req.user._id, anilistOAuthState: hashLoginToken(state), anilistOAuthExpire: { $gt: new Date() } },
-      { $unset: { anilistOAuthState: 1, anilistOAuthExpire: 1 } },
-      { new: true },
-    );
-    if (!user) return res.status(400).json({ success: false, message: 'AniList connection expired. Please try again.' });
-    const linkedElsewhere = await User.findOne({ 'anilist.id': profile.id, _id: { $ne: user._id } });
-    if (linkedElsewhere) return res.status(409).json({ success: false, code: 'ALREADY_LINKED', message: 'That AniList account is already connected to another TenZora account.' });
-    user.anilist = { id: profile.id, username: profile.username, accessToken: profile.accessToken };
-    if (profile.avatar) user.avatar = profile.avatar;
-    user.lastActive = new Date();
-    await user.save();
-    return res.json({ success: true, message: 'AniList connected successfully.', connections: connectionStatus(user) });
-  } catch (error) {
-    console.error('COMPLETE ANILIST ERROR:', error.message);
-    return res.status(500).json({ success: false, message: 'AniList connection could not be completed. Please try again.' });
-  }
-};
-
-// @desc    Complete AniList sign-in from the browser implicit flow
-export const completeAnilistLogin = async (req, res) => {
-  try {
-    const profile = validateAnilistBrowserProfile(req.body);
-    const state = typeof req.body?.state === 'string' ? req.body.state : '';
-    if (!profile || !state) return res.status(400).json({ success: false, message: 'AniList sign-in could not be completed. Please try again.' });
-    const stateDoc = await LoginToken.findOneAndDelete({
-      kind: 'oauth_state', provider: 'anilist',
-      tokenHash: hashLoginToken(state), expiresAt: { $gt: new Date() },
-    });
-    if (!stateDoc || stateDoc.userId) return res.status(400).json({ success: false, message: 'AniList sign-in expired. Please try again.' });
-    const user = await resolveProviderUser('anilist', profile);
-    if (!user) return res.status(403).json({ success: false, message: 'This account cannot sign in.' });
-    const manaClaim = await claimDailyMana(user._id).catch(() => null);
-    if (manaClaim) user.mana = manaClaim.mana;
-    const token = generateToken(user._id, req.env, user.tokenVersion);
-    setSessionCookie(res, token);
-    res.setHeader('Cache-Control', 'no-store');
-    return res.json({ success: true, token, user: publicUser(user) });
-  } catch (error) {
-    console.error('COMPLETE ANILIST LOGIN ERROR:', error.message);
-    return res.status(500).json({ success: false, message: 'AniList sign-in could not be completed. Please try again.' });
-  }
-};
-
 // @desc    Disconnect AniList Account
 export const disconnectAnilist = async (req, res) => {
   try {
@@ -1881,9 +1742,7 @@ export const disconnectAnilist = async (req, res) => {
 };
 
 
-// Shared AniList library import (server fetch or browser-fetched lists).
-// AniList blocks this Worker's egress IP, so the browser path
-// (POST /auth/anilist/sync-import) is the one that works in production.
+// Shared AniList library import (relay fetch or browser-fetched lists).
 async function importAnilistLists(user, lists) {
   let syncedProgressCount = 0;
   let syncedWatchlistCount = 0;
@@ -1977,8 +1836,9 @@ export const syncAnilistLibrary = async (req, res) => {
       return res.status(400).json({ success: false, message: 'AniList account not connected' });
     }
 
-    // 1. Fetch ALL lists from AniList
-    const response = await axios.post('https://graphql.anilist.co', {
+    // 1. Fetch ALL lists from AniList via the Render relay
+    const response = { data: await relayAnilistGraphql(req.env, {
+      accessToken: user.anilist.accessToken,
       query: `
         query ($userId: Int) {
           MediaListCollection (userId: $userId, type: ANIME) {
@@ -2005,16 +1865,8 @@ export const syncAnilistLibrary = async (req, res) => {
           }
         }
       `,
-      variables: {
-        userId: parseInt(user.anilist.id)
-      }
-    }, {
-      headers: {
-        Authorization: `Bearer ${user.anilist.accessToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      }
-    });
+      variables: { userId: parseInt(user.anilist.id) },
+    }) };
 
     if (!response.data?.data?.MediaListCollection) {
       return res.json({ success: true, message: 'No library found on AniList.', count: 0 });
@@ -2035,7 +1887,7 @@ export const syncAnilistLibrary = async (req, res) => {
   }
 };
 
-// @desc    Import AniList lists fetched by the browser (implicit flow)
+// @desc    Import AniList lists fetched by the browser
 export const syncAnilistImport = async (req, res) => {
   try {
     const user = await User.findById(req.user.id);

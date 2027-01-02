@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { signRelayPayload, getAnilistRelayConfig } from '../src/utils/anilistRelay.js';
 import {
   getProviderConfig,
   buildAuthorizeUrl,
@@ -12,7 +13,6 @@ import {
   connectionStatus,
   countLoginMethods,
   isSyntheticEmail,
-  validateAnilistBrowserProfile,
 } from '../src/controllers/authController.js';
 
 test('providers are env-gated: no credentials means not configured', () => {
@@ -48,7 +48,7 @@ test('authorize URLs carry state, scopes and MAL plain PKCE', () => {
     clientId: '1', redirectUri: 'https://example.test/auth/anilist/callback', state: 'st',
   }));
   assert.equal(anilist.origin + anilist.pathname, 'https://anilist.co/api/v2/oauth/authorize');
-  assert.equal(anilist.searchParams.get('response_type'), 'token'); // implicit: AniList blocks Worker egress
+  assert.equal(anilist.searchParams.get('response_type'), 'code'); // code grant; exchange via Render relay
   assert.equal(anilist.searchParams.get('state'), 'st');
 
   const discord = new URL(buildAuthorizeUrl('discord', {
@@ -151,22 +151,12 @@ test('last login method counting: synthetic email never counts', () => {
 });
 
 
-test('browser AniList profile validation checks JWT expiry/subject', () => {
-  const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-  const jwt = (payload) => `${b64({ alg: 'RS256' })}.${b64(payload)}.signaturepart`;
-  const good = validateAnilistBrowserProfile({
-    accessToken: jwt({ sub: 42, exp: Math.floor(Date.now() / 1000) + 3600 }),
-    viewer: { id: 42, name: 'Rafsan', avatar: { large: 'https://example.test/a.png' } },
-  });
-  assert.equal(good.id, 42);
-  assert.equal(good.username, 'Rafsan');
-  assert.equal(validateAnilistBrowserProfile({
-    accessToken: jwt({ sub: 99, exp: Math.floor(Date.now() / 1000) + 3600 }),
-    viewer: { id: 42, name: 'Rafsan' },
-  }), null);
-  assert.equal(validateAnilistBrowserProfile({
-    accessToken: jwt({ sub: 42, exp: 1 }),
-    viewer: { id: 42, name: 'Rafsan' },
-  }), null);
-  assert.equal(validateAnilistBrowserProfile({ accessToken: 'nope', viewer: { id: 42, name: 'x' } }), null);
+
+test('anilist relay signing is deterministic and config defaults to Render', () => {
+  const payload = { code: 'abc', ts: 123 };
+  assert.equal(signRelayPayload('secret', payload), signRelayPayload('secret', { code: 'abc', ts: 123 }));
+  assert.notEqual(signRelayPayload('secret', payload), signRelayPayload('other', payload));
+  const cfg = getAnilistRelayConfig({ JWT_SECRET: 'jwt' });
+  assert.match(cfg.url, /onrender\.com$/);
+  assert.equal(cfg.secret, 'jwt');
 });
