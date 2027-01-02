@@ -11,7 +11,7 @@ import sendEmail from '../utils/sendEmail.js';
 import { claimDailyMana } from '../services/manaService.js'; // MANA_SERVER_V2
 import bcrypt from 'bcryptjs';
 import { getSplitCollection } from '../config/db.js';
-import { validateProfileBanner } from '../utils/profileBanner.js';
+import { validateProfileBanner, validateAvatar } from '../utils/profileBanner.js';
 
 // Data API Removed for Standard Mongoose Driver
 
@@ -654,10 +654,13 @@ export const updateMe = async (req, res) => {
     }
     // Demo label cannot be removed by a profile edit.
     if (ensureDemoLabel(user)) displayNameChanged = true;
-    if (req.body.avatar !== undefined && typeof req.body.avatar !== 'string') return res.status(400).json({ success: false, message: 'Invalid avatar.' });
-    if (req.body.avatar !== undefined && req.body.avatar !== user.avatar) {
-      user.avatar = req.body.avatar;
-      avatarChanged = true;
+    if (req.body.avatar !== undefined) {
+      const result = validateAvatar(req.body.avatar);
+      if (!result.ok) return res.status(400).json({ success: false, message: result.message });
+      if (result.avatar !== user.avatar) {
+        user.avatar = result.avatar;
+        avatarChanged = true;
+      }
     }
     if (req.body.userFrame !== undefined || req.body.frame !== undefined) {
       user.userFrame = req.body.userFrame || req.body.frame || null;
