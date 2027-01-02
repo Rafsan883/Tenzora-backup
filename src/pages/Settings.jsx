@@ -16,6 +16,7 @@ const getDefaults = (settings) => ({
   bookmarksPerPage: settings?.bookmarksPerPage || 20,
   autoPlay: settings?.autoPlay ?? true,
   autoNext: settings?.autoNext ?? true,
+  alwaysDub: settings?.videoLanguage === 'Dub',
   themeColor: settings?.themeColor || '#5865F2',
   theme: settings?.theme || storedTheme()
 });
@@ -374,6 +375,23 @@ function SettingsForm() {
                     className={`tz-toggle relative h-5 w-10 shrink-0 cursor-pointer rounded-full transition-all duration-300 ${formData.autoNext ? 'bg-white' : 'bg-white/10'}`}
                   >
                     <span className={`tz-toggle-knob absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.autoNext ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between gap-4 group">
+                  <span className="min-w-0">
+                    <span id="tz-always-dub-label" className="block text-[13px] font-medium text-white/60 group-hover:text-white transition-colors">Always Dub</span>
+                    <span className="mt-0.5 block text-[11px] leading-relaxed text-white/35">On: dub plays automatically for every anime. Off: sub plays by default.</span>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.alwaysDub}
+                    aria-labelledby="tz-always-dub-label"
+                    onClick={() => setFormData({...formData, alwaysDub: !formData.alwaysDub, videoLanguage: !formData.alwaysDub ? 'Dub' : 'Any'})}
+                    className={`tz-toggle relative h-5 w-10 shrink-0 cursor-pointer rounded-full transition-all duration-300 ${formData.alwaysDub ? 'bg-white' : 'bg-white/10'}`}
+                  >
+                    <span className={`tz-toggle-knob absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.alwaysDub ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
                   </button>
                 </div>
 
