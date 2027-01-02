@@ -1,6 +1,6 @@
 import express from 'express';
 const router = express.Router();
-import { register, login, googleLogin, getMe, updateMe, forgotPassword, resetPassword, connectAnilist, anilistCallback, disconnectAnilist, syncAnilistLibrary, confirmEmailChange, verifyEmail, resendVerification, startProviderLogin, providerLoginCallback, requestMagicLink, verifyMagicLink, verifyMagicLinkRedirect, startProviderConnect, disconnectProvider, connectGoogle } from '../controllers/authController.js';
+import { register, login, googleLogin, getMe, updateMe, forgotPassword, resetPassword, connectAnilist, anilistCallback, disconnectAnilist, syncAnilistLibrary, completeAnilist, completeAnilistLogin, syncAnilistImport, confirmEmailChange, verifyEmail, resendVerification, startProviderLogin, providerLoginCallback, requestMagicLink, verifyMagicLink, verifyMagicLinkRedirect, startProviderConnect, disconnectProvider, connectGoogle } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstile } from '../middleware/turnstileMiddleware.js';
@@ -48,5 +48,8 @@ router.post('/anilist', protect, connectAnilist);
 router.get('/anilist/callback', anilistCallback);
 router.post('/anilist/disconnect', protect, disconnectAnilist);
 router.post('/anilist/sync', protect, syncAnilistLibrary);
+router.post('/anilist/complete', protect, completeAnilist);
+router.post('/anilist/complete-login', completeAnilistLogin);
+router.post('/anilist/sync-import', protect, syncAnilistImport);
 
 export default router;
