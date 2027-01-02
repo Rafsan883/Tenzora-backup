@@ -150,10 +150,10 @@ export class BackendCore extends DurableObject {
 // old version id minutes later, verification/magic emails still failing),
 // and the */5 cron keeps it warm so it may never evict. A fresh instance
 // name guarantees new code; DO storage only held the idle alarm, all data
-// is in MongoDB/D1/KV. Bumped to v4 2027-01-02 for the hide-watching toggle deploy so the
-// warm v3 instance cannot serve pre-toggle code.
+// is in MongoDB/D1/KV. Bumped to v5 2027-01-02 for the avatar-upload validation deploy so the
+// warm v4 instance cannot serve pre-validation code.
 const backend = (env) =>
-  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v4'), {
+  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v5'), {
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
