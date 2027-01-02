@@ -29,10 +29,24 @@ const guard = (req, res) => {
   return false;
 };
 
+// AniList authorization codes are long encrypted strings (well over 512
+// chars); a 512 cap rejected every real code as "Missing exchange fields".
+export function isValidExchangeBody(body) {
+  const { clientId, clientSecret, redirectUri, code } = body || {};
+  return Boolean(clientId && clientSecret && redirectUri
+    && typeof code === 'string' && code && code.length <= 8192);
+}
+
 export const relayAnilistExchange = async (req, res) => {
   if (!guard(req, res)) return;
   const { clientId, clientSecret, redirectUri, code } = req.body || {};
-  if (!clientId || !clientSecret || !redirectUri || typeof code !== 'string' || !code || code.length > 512) {
+  if (!isValidExchangeBody(req.body)) {
+    console.error('ANILIST RELAY EXCHANGE REJECTED:', {
+      hasClientId: Boolean(clientId),
+      hasClientSecret: Boolean(clientSecret),
+      hasRedirectUri: Boolean(redirectUri),
+      codeLength: typeof code === 'string' ? code.length : null,
+    });
     return res.status(400).json({ success: false, message: 'Missing exchange fields' });
   }
   try {
