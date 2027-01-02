@@ -259,7 +259,16 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
   const categories = Object.keys(AVATAR_DATA);
   const switchTab = (tab) => { setActiveTab(tab); setQuery(''); setCatalogCategory(''); };
   const bannerOptions = bannerSource === 'yours' ? ownBanners : catalogBanners;
-  const resultCount = activeTab === 'avatars' ? visibleAvatars.length : activeTab === 'banner' ? bannerOptions.length : visibleCatalog.length;
+  // Search works the same on every banner source: "Your titles" filters
+  // locally as you type (same box as Popular & trending), and the top
+  // customization search filters whichever banner list is showing.
+  const bannerTerms = [query, bannerSource === 'yours' ? bannerSearch : '']
+    .map((value) => value.trim().toLowerCase()).filter(Boolean);
+  const visibleBannerOptions = bannerTerms.length
+    ? bannerOptions.filter((option) =>
+        bannerTerms.every((term) => (option.title || '').toLowerCase().includes(term)))
+    : bannerOptions;
+  const resultCount = activeTab === 'avatars' ? visibleAvatars.length : activeTab === 'banner' ? visibleBannerOptions.length : visibleCatalog.length;
   const selectedLabel = activeTab === 'avatars'
     ? (ALL_AVATARS.find((item) => item.url === selectedAvatar)?.name || (selectedAvatar?.startsWith('data:') ? 'Your uploaded avatar' : selectedAvatar ? 'Custom avatar' : 'Current avatar'))
     : activeTab === 'frames'
@@ -324,7 +333,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               ].map((src) => (
                 <button key={src.id} type="button" aria-pressed={bannerSource === src.id}
                   className={bannerSource === src.id ? 'on' : ''}
-                  onClick={() => { setBannerSource(src.id); setBannerError(''); }}>
+                  onClick={() => { setBannerSource(src.id); setBannerError(''); setBannerSearch(''); setQuery(''); }}>
                   {src.label}
                 </button>
               ))}
@@ -334,13 +343,16 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               onClick={() => setSelectedBanner(null)}>
               <Sparkles size={14} aria-hidden="true" /> Choose automatically
             </button>
-            {bannerSource === 'catalog' && (
+            {bannerSource !== 'custom' && (
               <div className="tz-banner-search">
                 <Search size={15} aria-hidden="true" />
-                <input type="search" aria-label="Search banners" placeholder="Search any anime banner…"
+                <input type="search" aria-label="Search banners"
+                  placeholder={bannerSource === 'yours' ? 'Search your saved or watched titles…' : 'Search any anime banner…'}
                   value={bannerSearch} onChange={(e) => setBannerSearch(e.target.value)}
-                  onKeyDown={(e) => { if (e.key === 'Enter') runBannerSearch(); }} />
-                <button type="button" onClick={runBannerSearch}>Search</button>
+                  onKeyDown={(e) => { if (e.key === 'Enter' && bannerSource === 'catalog') runBannerSearch(); }} />
+                {bannerSource === 'catalog'
+                  ? <button type="button" onClick={runBannerSearch}>Search</button>
+                  : bannerSearch && <button type="button" onClick={() => setBannerSearch('')}>Clear</button>}
               </div>
             )}
             {bannerSource === 'custom' && (
@@ -447,10 +459,10 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               <div role="status" className="tz-cust-empty flex items-center justify-center gap-2">
                 <Loader2 size={16} className="animate-spin" /> Loading banners…
               </div>
-            ) : bannerOptions.length ? (
+            ) : visibleBannerOptions.length ? (
               <>
                 <div className="tz-banner-grid">
-                  {bannerOptions.map((option) => {
+                  {visibleBannerOptions.map((option) => {
                     const selected = selectedBanner?.image === option.image;
                     return (
                       <button key={`${option.animeId}-${option.image}`} type="button"
@@ -473,7 +485,9 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
             ) : (
               <p className="tz-cust-empty" role="status">
                 {bannerSource === 'yours'
-                  ? 'No saved or watched titles yet — try Popular & trending, or upload your own.'
+                  ? (bannerOptions.length
+                      ? `No saved or watched titles match “${bannerSearch.trim() || query.trim()}”.`
+                      : 'No saved or watched titles yet — try Popular & trending, or upload your own.')
                   : 'No banners found. Try another search.'}
               </p>
             )
