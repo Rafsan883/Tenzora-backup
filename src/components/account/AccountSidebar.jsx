@@ -4,6 +4,7 @@ import DecoratedAvatar from "../user/DecoratedAvatar";
 import { useState, useRef, useEffect, useCallback } from "react"; // MANA_SERVER_V2
 import { ManaModal, manaRankOf } from "../mana/ManaSection.jsx"; // MANA_SERVER_V2
 import { updateMe } from "../../services/authService";
+import "./AccountNav.css";
 import {
   User,
   Clock3,
@@ -154,7 +155,7 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   );
 
   const renderMenu = (mobile = false) => (
-    <nav className={mobile ? "flex flex-wrap gap-1" : "mt-7 space-y-1"} aria-label="Account navigation">
+    <nav className={mobile ? "tz-account-nav" : "tz-account-nav mt-7"} aria-label="Account navigation">
       {!mobile && <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/30">Menu</p>}
       {navItems.concat(user.role === "admin" ? [{ id: "admin", label: "Admin", icon: Shield, path: "/admin" }] : []).map((item) => {
         const Icon = item.icon;
@@ -163,6 +164,7 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
           <Link
             key={item.id}
             to={item.path}
+            aria-current={active ? "page" : undefined}
             className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 text-[13px] font-semibold transition-all duration-300 ${mobile ? "whitespace-nowrap" : "w-full"} ${active
               ? "bg-white text-[#111] shadow-[0_8px_20px_rgba(255,255,255,.08)]"
               : "text-white/45 hover:bg-white/[0.045] hover:text-white"

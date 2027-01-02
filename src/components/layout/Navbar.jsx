@@ -126,8 +126,8 @@ export default function Navbar() {
         <nav className={`flex items-center justify-between border border-white/10 rounded-full px-2 py-2 sm:px-3 sm:py-2.5 shadow-2xl transition-colors duration-300 ${isScrolled ? "bg-black/60 backdrop-blur-xl" : "bg-black/45 backdrop-blur-md"}`}>
           
           {/* LOGO */}
-          <div className="flex-shrink-0 mr-1 sm:mr-4 pl-1 sm:pl-2">
-            <Link to="/home" className="flex items-center gap-1">
+          <div className="flex-shrink-0 mr-1 sm:mr-2 xl:mr-4 pl-1 sm:pl-2">
+            <Link to="/home" aria-label="TenZora home" className="flex items-center gap-1">
               <span className="tz-logo text-lg max-[400px]:text-[15px] sm:text-xl tracking-tight uppercase">Tenzora</span>
             </Link>
           </div>
@@ -135,32 +135,32 @@ export default function Navbar() {
           {/* COMPACT MOBILE STRIP (Hidden on sm and above) */}
           <div className="flex sm:hidden items-center gap-1.5 sm:gap-3 px-1 sm:px-2 flex-1 justify-end">
             <Link to="/home" className="max-[400px]:hidden text-textMuted hover:text-white text-[10px] font-semibold transition-colors">Home</Link>
-            <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="flex items-center gap-1 text-textMuted hover:text-discord-400 transition-colors h-7 px-1">
+            <button aria-label="Open AI chat" onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="flex items-center gap-1 text-textMuted hover:text-discord-400 transition-colors h-7 px-1">
               <MessageSquare className="w-3.5 h-3.5" />
               <span className="text-[10px] font-semibold max-[400px]:hidden">AI</span>
             </button>
-            <button onClick={toggleLanguage} className="flex items-center bg-black/35 backdrop-blur-md rounded-full p-0.5 border border-white/10 cursor-pointer shrink-0">
+            <button aria-label="Switch title language between English and Japanese" onClick={toggleLanguage} className="flex items-center bg-black/35 backdrop-blur-md rounded-full p-0.5 border border-white/10 cursor-pointer shrink-0">
               <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${language === 'EN' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>EN</span>
               <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${language === 'JP' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>JP</span>
             </button>
           </div>
 
           {/* SCROLLABLE LINKS (Tenzora Hybrid Menu) */}
-          <div className="hidden sm:flex flex-1 min-w-0 overflow-x-auto scrollbar-hide items-center gap-3 px-2 lg:gap-4 xl:gap-5 xl:px-4">
-             <Link to="/home" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Home</Link>
-             <Link to="/browse" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Browse</Link>
-             <Link to="/browse?sort=POPULARITY_DESC" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Popular</Link>
-             <Link to="/browse?format=MOVIE" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Movies</Link>
-             <button onClick={handleRandom} className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Random</button>
-             <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="text-textMuted hover:text-discord-400 text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">AI Chat</button>
-             <Link to="/chat" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Live Chat</Link>
-             <Link to="/community" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Community</Link>
-              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="text-textMuted hover:text-primary text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Hentai</Link>}
-             <Link to="/watchlist" className="text-textMuted hover:text-white text-[12px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Watch Later</Link>
+          <div className="hidden sm:flex flex-1 min-w-0 overflow-x-auto scrollbar-hide lg:overflow-hidden items-center gap-2.5 px-1 lg:gap-2.5 xl:gap-5 xl:px-4 [&>*]:shrink-0">
+             <Link to="/home" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Home</Link>
+             <Link to="/browse" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Browse</Link>
+             <Link to="/browse?sort=POPULARITY_DESC" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Popular</Link>
+             <Link to="/browse?format=MOVIE" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Movies</Link>
+             <button onClick={handleRandom} className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">Random</button>
+             <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="text-textMuted hover:text-discord-400 text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap cursor-pointer">AI Chat</button>
+             <Link to="/chat" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Live Chat</Link>
+             <Link to="/community" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Community</Link>
+              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="text-textMuted hover:text-primary text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Hentai</Link>}
+             <Link to="/watchlist" className="text-textMuted hover:text-white text-[11px] lg:text-[11.5px] xl:text-[13px] font-semibold transition-colors whitespace-nowrap">Watch Later</Link>
           </div>
 
           {/* RIGHT SIDE ICONS */}
-          <div className="flex-shrink-0 flex items-center gap-1 sm:gap-2 ml-1 sm:ml-4 relative" ref={searchContainerRef}>
+          <div className="flex-shrink-0 flex items-center gap-1 sm:gap-1.5 xl:gap-2 ml-1 sm:ml-2 xl:ml-4 relative" ref={searchContainerRef}>
              
              {/* Search Icon / Bar */}
              {isSearchOpen ? (
@@ -174,13 +174,14 @@ export default function Navbar() {
                    onKeyDown={handleSearchKeyDown}
                    className="bg-transparent outline-none text-sm text-white w-full placeholder:text-textMuted font-senpai"
                    placeholder="Search..."
+                   aria-label="Search anime"
                  />
-                 <button type="button" onClick={() => setIsSearchOpen(false)} className="text-textMuted hover:text-white shrink-0">
+                 <button type="button" aria-label="Close search" onClick={() => setIsSearchOpen(false)} className="text-textMuted hover:text-white shrink-0">
                    <X size={14} />
                  </button>
                </form>
              ) : (
-               <button onClick={() => setIsSearchOpen(true)} className="w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 flex items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer shrink-0">
+               <button aria-label="Open search" onClick={() => setIsSearchOpen(true)} className="w-7 h-7 sm:w-9 sm:h-9 xl:w-10 xl:h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 flex items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer shrink-0">
                   <Search className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                </button>
              )}
@@ -230,21 +231,22 @@ export default function Navbar() {
              )}
 
              {/* Shuffle Icon */}
-             <button onClick={handleRandom} className="hidden md:flex w-10 h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer">
+             <button aria-label="Open a random anime" title="Random anime" onClick={handleRandom} className="hidden md:flex w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer">
                 <Shuffle size={16} />
              </button>
 
              {/* EN | JP Toggle */}
-             <button onClick={toggleLanguage} className="hidden sm:flex items-center bg-black/35 backdrop-blur-md rounded-full p-1 border border-white/10 cursor-pointer">
-                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full transition-colors ${language === 'EN' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>EN</span>
-                <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full transition-colors ${language === 'JP' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>JP</span>
+             <button aria-label="Switch title language between English and Japanese" onClick={toggleLanguage} className="hidden sm:flex items-center bg-black/35 backdrop-blur-md rounded-full p-1 border border-white/10 cursor-pointer">
+                <span className={`text-[10px] font-bold px-2 py-1 xl:px-2.5 rounded-full transition-colors ${language === 'EN' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>EN</span>
+                <span className={`text-[10px] font-bold px-2 py-1 xl:px-2.5 rounded-full transition-colors ${language === 'JP' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>JP</span>
              </button>
 
              {/* Notifications */}
              <div className="relative shrink-0">
                 <button
+                  aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
                   onClick={() => { if(!isNotifOpen) fetchNotifications(); setIsNotifOpen(!isNotifOpen); }}
-                  className={`w-7 h-7 sm:w-10 sm:h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${isNotifOpen ? 'bg-surfaceHover border-white/10 text-white' : 'bg-black/35 backdrop-blur-md border-white/10 text-textMuted hover:text-white hover:bg-black/50'}`}
+                  className={`w-7 h-7 sm:w-9 sm:h-9 xl:w-10 xl:h-10 rounded-full border flex items-center justify-center transition-colors cursor-pointer ${isNotifOpen ? 'bg-surfaceHover border-white/10 text-white' : 'bg-black/35 backdrop-blur-md border-white/10 text-textMuted hover:text-white hover:bg-black/50'}`}
                 >
                   <Bell className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                   {unreadCount > 0 && (
@@ -258,11 +260,11 @@ export default function Navbar() {
              {user ? (
                <AvatarDropdown />
              ) : (
-               <button onClick={() => setShowLoginModal(true)} className="flex items-center shrink-0 px-2 py-1 sm:px-5 sm:py-2 bg-white hover:bg-zinc-200 text-black text-[10px] sm:text-[13px] font-semibold rounded-xl transition-colors backdrop-blur-sm">Login</button>
+               <button onClick={() => setShowLoginModal(true)} className="flex items-center shrink-0 px-2 py-1 sm:px-4 xl:px-5 sm:py-2 bg-white hover:bg-zinc-200 text-black text-[10px] sm:text-[13px] font-semibold rounded-xl transition-colors backdrop-blur-sm">Login</button>
              )}
 
              {/* Hamburger */}
-             <button onClick={() => { setSidebarTab("menu"); setShowSidebar(true); }} className="w-7 h-7 sm:w-10 sm:h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 flex items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer shrink-0">
+             <button aria-label="Open menu" onClick={() => { setSidebarTab("menu"); setShowSidebar(true); }} className="w-7 h-7 sm:w-9 sm:h-9 xl:w-10 xl:h-10 rounded-full bg-black/35 backdrop-blur-md hover:bg-black/50 border border-white/10 flex items-center justify-center text-textMuted hover:text-white transition-colors cursor-pointer shrink-0">
                 <Menu className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
              </button>
           </div>

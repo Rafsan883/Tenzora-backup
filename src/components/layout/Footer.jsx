@@ -89,7 +89,7 @@ export default function Footer() {
           </div>
         </div>
       )}
-      <footer className="tz-foot relative bg-[#0b0d12] pt-10 md:pt-20 pb-8 md:pb-10 overflow-hidden border-t border-white/15">
+      <footer className="tz-foot relative bg-[#0b0d12] pt-10 md:pt-20 pb-[max(2rem,env(safe-area-inset-bottom))] md:pb-10 overflow-hidden border-t border-white/15">
         {/* Top Gradient Line - Truly Full Width */}
         <div className="absolute top-0 left-0 w-full h-px bg-gradient-to-r from-transparent via-discord-600/50 to-transparent" />
 
@@ -107,7 +107,7 @@ export default function Footer() {
             <h2 className="text-[12px] md:text-[16px] font-medium text-white/80 mb-2 md:mb-4 tracking-wide">
               TenZora – Watch Free Anime Online in HD
             </h2>
-            <p className="text-[11px] md:text-[13px] text-white/50 leading-[1.7] md:leading-[1.8] max-w-[900px] font-normal">
+            <p className="text-[11px] md:text-[13px] text-white/60 leading-[1.7] md:leading-[1.8] max-w-[900px] font-normal">
               TenZora is a free anime streaming site where you can watch subbed and dubbed anime online in high definition.
               Enjoy the latest episodes of popular anime series like One Piece, Demon Slayer, Jujutsu Kaisen, Attack on Titan,
               My Hero Academia, Naruto Shippuden, Dragon Ball Super, and thousands more — all without ads or interruptions.
@@ -137,10 +137,10 @@ export default function Footer() {
 
               <div className="flex gap-3 md:gap-4 md:pt-2">
                 <a href="https://discord.com/users/@seiji0x" target="_blank" rel="noopener noreferrer" aria-label="Join TenZora Discord">
-                  <MessageSquare className="text-white/20 hover:text-[#5865F2] transition cursor-pointer" size={18} />
+                  <MessageSquare className="text-white/45 hover:text-[#5865F2] transition cursor-pointer" size={18} />
                 </a>
                 <a href="https://reddit.com" target="_blank" rel="noopener noreferrer" aria-label="TenZora on Reddit">
-                  <Heart className="text-white/20 hover:text-discord-600 transition cursor-pointer" size={18} />
+                  <Heart className="text-white/45 hover:text-discord-600 transition cursor-pointer" size={18} />
                 </a>
               </div>
             </div>
@@ -219,7 +219,7 @@ export default function Footer() {
                   <Link
                     key={genre}
                     to={`/browse?genre=${genre}`}
-                    className="text-[10px] font-bold text-white/40 bg-white/[0.03] border border-white/15 px-2.5 md:px-3 py-1 md:py-1.5 rounded-[3px] hover:text-white hover:bg-white/[0.06] hover:border-white/10 transition-all whitespace-nowrap shrink-0 md:shrink"
+                    className="text-[10px] font-medium text-white/55 bg-transparent border border-white/10 px-2.5 md:px-3 py-1 md:py-1.5 rounded-[3px] hover:text-white hover:bg-white/[0.06] hover:border-white/20 transition-all whitespace-nowrap shrink-0 md:shrink"
                   >
                     {genre}
                   </Link>
@@ -230,13 +230,13 @@ export default function Footer() {
 
           {/* Bottom Bar */}
           <div className="pt-6 md:pt-8 border-t border-white/15 flex flex-col md:flex-row items-center justify-between gap-4 md:gap-6">
-            <div className="flex items-center gap-2 md:gap-4 text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-white/40">
+            <div className="flex items-center gap-2 md:gap-4 text-[9px] md:text-[10px] font-bold uppercase tracking-widest text-white/55">
               <span>&copy; {currentYear} TenZora</span>
               <div className="w-1 h-1 bg-white/10 rounded-full hidden sm:block" />
               <span className="flex items-center gap-1 hidden sm:flex">
                 Made with <Heart size={10} className="text-discord-600" fill="currentColor" /> by the community
               </span>
-              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="ml-2 text-white/10 hover:text-discord-600 transition-colors">18+</Link>}
+              {import.meta.env.VITE_ENABLE_NSFW === 'true' && <Link to="/nsfw" className="ml-2 text-white/35 hover:text-discord-600 transition-colors">18+</Link>}
             </div>
 
             {/* Online Users & Timer */}
@@ -245,7 +245,7 @@ export default function Footer() {
               <OnlineUsers />
             </div>
 
-            <p className="text-[10px] md:text-[12px] text-white/40 text-center md:text-right max-w-lg italic select-none animate-[breath_4s_ease-in-out_infinite]">
+            <p className="text-[10px] md:text-[12px] text-white/60 text-center md:text-right max-w-lg italic select-none animate-[breath_4s_ease-in-out_infinite]">
               Disclaimer: TenZora does not store any files on its server. All contents are provided by non-affiliated third parties.
             </p>
             <style>{`

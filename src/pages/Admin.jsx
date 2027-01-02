@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { User, Clock, Heart, Bell, Download, Settings, BarChart2, Users, Crown } from 'lucide-react';
-import Navbar from '../components/layout/Navbar';
-import Footer from '../components/layout/Footer';
+import { Users, Crown, Check, Trash2, ExternalLink } from 'lucide-react';
+import AccountShell from '../components/account/AccountShell';
 import OnlineUsers from '../components/common/OnlineUsers';
 import { io } from 'socket.io-client';
 import { createOnlineSocket } from '../services/onlineSocket';
@@ -13,7 +12,6 @@ import './AccountC.css';
 export default function Admin() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const location = useLocation();
   
   const [onlineStats, setOnlineStats] = useState({ total: 0, registered: 0, guests: 0, users: [] });
   const [tickets, setTickets] = useState([]);
@@ -25,16 +23,21 @@ export default function Admin() {
     return () => controller.abort();
   }, [user]);
 
-  const navItems = [
-    { id: "profile", label: "Profile", icon: User, path: "/profile" },
-    { id: "watching", label: "Continue Watching", icon: Clock, path: "/watching" },
-    { id: "bookmarks", label: "Bookmarks", icon: Heart, path: "/watchlist" },
-    { id: "notifications", label: "Notifications", icon: Bell, path: "/notifications" },
-    { id: "stats", label: "Stats", icon: BarChart2, path: "/stats" },
-    { id: "import", label: "Import/Export", icon: Download, path: "/import" },
-    { id: "admin", label: "Admin", icon: Users, path: "/admin" },
-    { id: "settings", label: "Settings", icon: Settings, path: "/settings" }
-  ];
+
+
+  const setTicketStatus = async (id, status) => {
+    try {
+      await backendApi.patch(`/support/tickets/${id}`, { status });
+      setTickets(prev => prev.map(t => t._id === id ? { ...t, status } : t));
+    } catch { setTicketError('Could not update this request.'); }
+  };
+  const deleteTicket = async (id) => {
+    if (!window.confirm('Delete this request permanently?')) return;
+    try {
+      await backendApi.delete(`/support/tickets/${id}`);
+      setTickets(prev => prev.filter(t => t._id !== id));
+    } catch { setTicketError('Could not delete this request.'); }
+  };
 
   // Connect to online server to get detailed user list
   useEffect(() => {
@@ -96,36 +99,7 @@ export default function Admin() {
   }
 
   return (
-    <div className="tz-admin min-h-screen bg-[#050609] font-sans text-white flex flex-col">
-      <Navbar />
-
-      <div className="w-full pt-[80px] px-3 md:px-8 pb-12 max-w-[1200px] mx-auto flex-1">
-        
-        {/* Navigation Tabs */}
-        <div className="flex overflow-x-auto sm:overflow-visible justify-center gap-1.5 sm:gap-2 md:gap-3 mb-8 w-full max-w-4xl mx-auto border-b border-white/10 px-1 sm:px-0 pb-2 sm:pb-0">
-          {navItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-            
-            return (
-              <Link
-                key={item.id}
-                to={item.path}
-                className={`flex items-center justify-center gap-2 px-2.5 sm:px-3 md:px-4 py-2 sm:py-2 rounded-lg transition-all duration-300 border-b-2 border-transparent shrink-0 ${
-                  isActive 
-                    ? "bg-white/[0.06] text-white border-discord-400" 
-                    : "text-white/40 hover:text-white hover:bg-white/[0.03]"
-                }`}
-              >
-                <Icon size={18} strokeWidth={isActive ? 2.5 : 2} className="shrink-0 w-[18px] h-[18px] md:w-4 md:h-4" />
-                <span className="hidden md:block text-[12px] font-medium tracking-tight whitespace-nowrap">
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </div>
-
+    <AccountShell footer contentClassName="tz-admin">
         {/* Admin Panel */}
         <div className="rounded-2xl border border-white/10 bg-[#0a0a0a]/90 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.2)] backdrop-blur-md md:p-8">
           <h1 className="mb-6 flex items-center gap-2 text-xl font-medium md:text-2xl">
@@ -204,20 +178,25 @@ export default function Admin() {
             )}
           </div>
         </div>
-      </div>
-
-      <section className="mx-auto mt-6 w-full max-w-[1200px] rounded-2xl border border-white/10 bg-[#0a0a0a]/90 px-4 py-6 shadow-[0_20px_60px_rgba(0,0,0,0.2)] backdrop-blur-md">
+      <section className="mx-auto mt-6 w-full rounded-2xl border border-white/10 bg-[#0a0a0a]/90 px-4 py-6 shadow-[0_20px_60px_rgba(0,0,0,0.2)] backdrop-blur-md">
         <h2 className="mb-4 text-xl font-medium">Contact messages and episode reports</h2>
         {ticketError && <p role="alert" className="text-red-400">{ticketError}</p>}
         {!tickets.length && !ticketError && <p className="text-white/50">No support requests yet.</p>}
         {tickets.map(ticket => <article key={ticket._id} className="mb-3 rounded-lg border border-white/10 bg-white/[0.02] p-4 backdrop-blur-md">
-          <h3 className="font-medium">{ticket.subject || `Episode report: ${ticket.animeId}, episode ${ticket.episode}`}</h3>
+          <h3 className="font-medium">{ticket.subject || `Episode report — anime #${ticket.animeId}, episode ${ticket.episode}`}</h3>
           <p className="text-sm text-white/50">{ticket.name} {ticket.email} · {new Date(ticket.createdAt).toLocaleString()}</p>
           <p className="text-sm">{ticket.issues?.join(', ')}</p>
           <p className="whitespace-pre-wrap">{ticket.message}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className={`rounded-full border px-2.5 py-1 text-[11px] font-semibold ${ticket.status === 'resolved' ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300' : 'border-amber-500/40 bg-amber-500/10 text-amber-300'}`}>{ticket.status === 'resolved' ? 'Resolved' : 'Open'}</span>
+            {ticket.animeId && <Link to={`/watch/${ticket.animeId}${ticket.episode ? `?ep=${ticket.episode}` : ''}`} className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/75 hover:bg-white hover:text-black">Open anime <ExternalLink size={12} /></Link>}
+            {ticket.status !== 'resolved'
+              ? <button type="button" onClick={() => setTicketStatus(ticket._id, 'resolved')} className="inline-flex items-center gap-1 rounded-full bg-white px-3 py-1.5 text-[11px] font-semibold text-black hover:bg-emerald-300"><Check size={12} /> Mark resolved</button>
+              : <button type="button" onClick={() => setTicketStatus(ticket._id, 'open')} className="rounded-full border border-white/15 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/75 hover:bg-white hover:text-black">Reopen</button>}
+            <button type="button" onClick={() => deleteTicket(ticket._id)} className="inline-flex items-center gap-1 rounded-full border border-red-500/40 bg-red-500/10 px-3 py-1.5 text-[11px] font-semibold text-red-300 hover:bg-red-500 hover:text-white"><Trash2 size={12} /> Delete</button>
+          </div>
         </article>)}
       </section>
-      <Footer />
-    </div>
+    </AccountShell>
   );
 }

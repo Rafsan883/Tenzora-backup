@@ -97,21 +97,25 @@ export default function Notifications() {
           </div>
           {unreadCount > 0 && <span className="tz-notif-badge rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">{unreadCount}</span>}
         </div>
-        <div className="tz-notif-actions mb-6 flex items-center gap-4 px-1">
-            <button 
-              onClick={handleReadAll} 
-              className="tz-notif-action text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-white"
+        {enrichedNotifications.length > 0 && (
+        <div className="tz-notif-actions flex items-center gap-4 px-1 py-3.5">
+            <button
+              onClick={handleReadAll}
+              disabled={unreadCount === 0}
+              title={unreadCount === 0 ? "No unread notifications" : "Mark all as read"}
+              className="tz-notif-action text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
-              Mark all read
+              Mark all read{unreadCount > 0 ? ` (${unreadCount})` : ""}
             </button>
-            <button 
-              onClick={handleClear} 
+            <button
+              onClick={handleClear}
               className="tz-notif-action tz-notif-action-danger text-[12px] font-bold uppercase tracking-wider text-white/40 transition-colors hover:text-red-400"
               title="Clear all notifications"
             >
               Clear all
             </button>
         </div>
+        )}
 
         {/* Notification List */}
         {enrichedNotifications.length > 0 ? (
@@ -180,7 +184,7 @@ export default function Notifications() {
             })}
           </div>
         ) : (
-           <div className="tz-notif-empty flex min-h-[390px] flex-col items-center justify-center rounded-[20px] border border-white/[0.08] bg-[#151517] px-6 py-20 text-center">
+           <div className="tz-notif-empty mt-4 flex flex-col items-center justify-center rounded-[20px] border border-white/[0.08] bg-[#151517] px-6 py-12 text-center">
              <div className="tz-notif-empty-icon mb-5 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.035]">
                <Bell size={28} className="text-white/55" />
              </div>

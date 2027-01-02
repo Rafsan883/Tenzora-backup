@@ -69,6 +69,8 @@ function SettingsForm() {
   const settingsKey = globalSettings?.updatedAt || globalSettings?._id || 'default';
 
   const [formData, setFormData] = useState(() => getDefaults(globalSettings));
+  const [baseline, setBaseline] = useState(() => getDefaults(globalSettings));
+  const isDirty = Object.keys(formData).some((key) => formData[key] !== baseline[key]);
 
   const [isSaving, setIsSaving] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
@@ -110,6 +112,7 @@ function SettingsForm() {
       const res = await updateSettings(formData);
       if (!res.success) throw new Error(res.message || 'Settings could not be saved.');
       setGlobalSettings(res.settings);
+      setBaseline(formData);
       localStorage.setItem('cached_settings', JSON.stringify(res.settings));
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -204,6 +207,24 @@ function SettingsForm() {
                 </div>
               )}
 
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-[14px] border border-white/[0.08] bg-black/20 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-[12.5px] font-semibold text-white">Profile editing lives on your Profile page</p>
+                  <p className="mt-0.5 text-[11.5px] leading-relaxed text-white/40">
+                    Display name, username, bio, avatar and banner are edited there. This page only covers connected
+                    accounts and display/playback preferences — saving here never changes your profile.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/profile')}
+                  aria-label="Go to your Profile page to edit your profile"
+                  className="shrink-0 rounded-full border border-white/[0.16] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90 sm:px-4"
+                >
+                  Edit profile →
+                </button>
+              </div>
+
               <div className="border-b border-white/[0.08] pb-4">
                 <h2 className="text-[16px] font-extrabold uppercase tracking-wide text-white">CONNECTED ACCOUNTS</h2>
                 <p className="mt-1 text-[12px] text-white/40">Connect your accounts to sign in faster and sync your library. You can disconnect anytime, as long as one sign-in method stays.</p>
@@ -264,6 +285,7 @@ function SettingsForm() {
                     {row.connected ? (
                       <button
                         type="button"
+                        aria-label={`Disconnect ${row.name}`}
                         disabled={busyProvider === row.key}
                         onClick={() => setConfirmProvider(row.key)}
                         className="shrink-0 rounded-full border border-[#ff2e63]/40 bg-transparent px-3.5 py-2 text-[12.5px] font-semibold text-[#ff6b8a] transition-colors hover:bg-[#ff2e63]/10 disabled:opacity-50 sm:px-4"
@@ -273,6 +295,7 @@ function SettingsForm() {
                     ) : (
                       <button
                         type="button"
+                        aria-label={`Connect ${row.name}`}
                         disabled={busyProvider === row.key}
                         onClick={() => (row.key === 'google' ? setShowGoogleConnect((v) => !v) : handleConnect(row.key))}
                         className="shrink-0 rounded-full border border-white/[0.16] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90 disabled:opacity-50 sm:px-4"
@@ -300,6 +323,7 @@ function SettingsForm() {
                   </div>
                   <button
                     type="button"
+                    aria-label="Change email on your Profile page"
                     onClick={() => navigate('/profile')}
                     className="shrink-0 rounded-full border border-white/[0.16] bg-white px-3.5 py-2 text-[12.5px] font-semibold text-black transition-colors hover:bg-white/90 sm:px-4"
                   >
@@ -326,6 +350,8 @@ function SettingsForm() {
                     <button
                       key={lang}
                       type="button"
+                      aria-pressed={formData.titleLanguage === lang}
+                      aria-label={`Title language: ${lang === 'EN' ? 'English' : 'Japanese'}`}
                       onClick={() => setFormData({...formData, titleLanguage: lang})}
                        className={`min-w-0 flex-1 truncate rounded-lg px-4 py-2 text-[11px] font-bold transition-all sm:px-6 md:flex-none ${formData.titleLanguage === lang ? 'bg-white text-[#111] shadow-lg' : 'text-white/40 hover:text-white'}`}
                     >
@@ -338,23 +364,31 @@ function SettingsForm() {
               {/* 3. Player Options - Simplified List */}
               <div className="space-y-6 rounded-2xl border border-white/[0.07] bg-black/10 p-5 pt-5">
                 <div className="flex items-center justify-between group">
-                  <span className="text-[13px] font-medium text-white/60 group-hover:text-white transition-colors">Auto-play next episode</span>
-                     <div
+                  <span id="tz-auto-next-label" className="text-[13px] font-medium text-white/60 group-hover:text-white transition-colors">Auto-play next episode</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.autoNext}
+                    aria-labelledby="tz-auto-next-label"
                     onClick={() => setFormData({...formData, autoNext: !formData.autoNext})}
-                       className={`relative h-5 w-10 cursor-pointer rounded-full transition-all duration-300 ${formData.autoNext ? 'bg-white' : 'bg-white/10'}`}
+                    className={`tz-toggle relative h-5 w-10 shrink-0 cursor-pointer rounded-full transition-all duration-300 ${formData.autoNext ? 'bg-white' : 'bg-white/10'}`}
                   >
-                     <div className={`absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.autoNext ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
-                  </div>
+                    <span className={`tz-toggle-knob absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.autoNext ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
+                  </button>
                 </div>
 
                 <div className="flex items-center justify-between group">
-                  <span className="text-[13px] font-medium text-white/60 group-hover:text-white transition-colors">Auto-start video</span>
-                  <div 
+                  <span id="tz-auto-play-label" className="text-[13px] font-medium text-white/60 group-hover:text-white transition-colors">Auto-start video</span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={formData.autoPlay}
+                    aria-labelledby="tz-auto-play-label"
                     onClick={() => setFormData({...formData, autoPlay: !formData.autoPlay})}
-                       className={`relative h-5 w-10 cursor-pointer rounded-full transition-all duration-300 ${formData.autoPlay ? 'bg-white' : 'bg-white/10'}`}
+                    className={`tz-toggle relative h-5 w-10 shrink-0 cursor-pointer rounded-full transition-all duration-300 ${formData.autoPlay ? 'bg-white' : 'bg-white/10'}`}
                   >
-                     <div className={`absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.autoPlay ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
-                  </div>
+                    <span className={`tz-toggle-knob absolute top-1 h-3 w-3 rounded-full transition-all duration-300 ${formData.autoPlay ? 'left-6 bg-[#111]' : 'left-1 bg-white/60'}`} />
+                  </button>
                 </div>
 
                </div>
@@ -363,9 +397,9 @@ function SettingsForm() {
 
             {/* Submit Button */}
             <div className="rounded-[16px] border border-white/[0.08] bg-[#151517] p-3 shadow-[0_20px_60px_rgba(0,0,0,.12)]">
-              <button 
+              <button
                 type="submit"
-                disabled={isSaving}
+                disabled={isSaving || !isDirty}
                  className="flex w-full items-center justify-center gap-2 rounded-full bg-white py-2.5 text-[13px] font-semibold text-[#111] transition-all hover:bg-white/90 active:scale-[0.98] disabled:opacity-50"
               >
                 {isSaving ? (
@@ -376,7 +410,7 @@ function SettingsForm() {
                     <span>Settings Saved Successfully</span>
                   </>
                 ) : (
-                  <span>Save Changes</span>
+                  <span>{isDirty ? 'Save Changes' : 'No changes to save'}</span>
                 )}
               </button>
             </div>

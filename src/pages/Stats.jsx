@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../hooks/useAuth";
-import { Clock, BarChart2 } from "lucide-react";
+import { Clock, BarChart2, CheckCircle2, Star, PlayCircle } from "lucide-react";
 import AccountShell from "../components/account/AccountShell";
 import "./AccountB.css";
 
@@ -12,7 +12,7 @@ const ProgressBar = ({ label, value, max, color = "#ff2e63" }) => {
   const percentage = Math.round((value / max) * 100);
   return (
     <div className="tz-stats-bar flex items-center gap-4">
-      <span className="tz-stats-bar-label text-sm text-[#888] w-32 truncate">{label}</span>
+      <span title={label} className="tz-stats-bar-label text-sm text-[#888] w-32 shrink-0 truncate">{label}</span>
       <div className="tz-stats-track flex-1 h-2 bg-[#1a1a1a] rounded-full overflow-hidden">
         <div
           className="tz-stats-fill h-full rounded-full transition-all duration-700 relative"
@@ -24,7 +24,7 @@ const ProgressBar = ({ label, value, max, color = "#ff2e63" }) => {
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent animate-shine" />
         </div>
       </div>
-      <span className="tz-stats-bar-value text-sm text-white font-medium w-12 text-right">{value}</span>
+      <span className="tz-stats-bar-value text-sm text-white font-medium w-16 shrink-0 text-right">{value} <span className="text-white/30">· {percentage}%</span></span>
     </div>
   );
 };
@@ -69,7 +69,7 @@ const SimpleDonut = ({ segments, size = 120 }) => {
 
 // --- Stat Card Component ---
 const StatCard = ({ label, value, sub, icon: Icon, color = "#22d3ee" }) => (
-  <div className="tz-stats-card group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20">
+  <div className="tz-stats-card group relative h-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-6 transition-all duration-300 hover:-translate-y-0.5 hover:border-white/20">
     <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-br from-transparent to-current opacity-10 blur-2xl" />
     <div className="absolute -top-10 -right-10 w-20 h-20 rounded-full" style={{ background: `${color}20`, filter: 'blur(40px)' }} />
     <div className="relative z-10">
@@ -114,9 +114,43 @@ export default function Stats() {
 
   // Fetch data
   useEffect(() => {
+    const fetchLocalDetails = async () => {
+      const allIds = [...new Set([
+        ...(globalWatchlist || []).map(w => w.animeId),
+        ...(globalProgress || []).map(p => p.animeId)
+      ])].filter(Boolean).map(Number).filter(n => !isNaN(n));
+      if (allIds.length === 0) return;
+      const query = `
+        query ($idIn: [Int]) {
+          Page(page: 1, perPage: 50) {
+            media(idIn: $idIn, type: ANIME) {
+              id genres episodes duration format
+              coverImage { large }
+              studios(isMain: true) { nodes { id name } }
+            }
+          }
+        }
+      `;
+      const map = {};
+      // Sequential batches: parallel bursts trip AniList rate limits and
+      // used to leave Formats/Genres/Studios empty for large libraries.
+      for (let i = 0; i < allIds.length; i += 50) {
+        try {
+          const res = await fetch(ANILIST_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ query, variables: { idIn: allIds.slice(i, i + 50) } })
+          });
+          if (!res.ok) continue;
+          const json = await res.json();
+          (json.data?.Page?.media || []).forEach(m => { map[String(m.id)] = m; });
+        } catch { /* keep whatever batches succeeded */ }
+      }
+      if (Object.keys(map).length > 0) setAnimeDetails(map);
+    };
+
     const run = async () => {
       try {
-        // If AniList connected
         if (user?.anilist?.accessToken && user?.anilist?.username) {
           const query = `
             query ($userName: String) {
@@ -144,46 +178,18 @@ export default function Stats() {
             },
             body: JSON.stringify({ query, variables: { userName: user.anilist.username } })
           });
-          const json = await res.json();
-          const lists = json.data?.MediaListCollection?.lists || [];
+          const json = res.ok ? await res.json() : null;
+          const lists = json?.data?.MediaListCollection?.lists || [];
           const allEntries = lists.flatMap(l => l.entries || []);
-          setAnilistStats(allEntries);
-        } else {
-          // No AniList - fetch metadata for local IDs
-          const allIds = [...new Set([
-            ...(globalWatchlist || []).map(w => w.animeId),
-            ...(globalProgress || []).map(p => p.animeId)
-          ])].filter(Boolean).map(Number).filter(n => !isNaN(n));
-
-          if (allIds.length > 0) {
-            const fetchBatch = async (ids) => {
-              const query = `
-              query ($idIn: [Int]) {
-                Page(page: 1, perPage: 50) {
-                  media(idIn: $idIn, type: ANIME) {
-                    id genres episodes duration format
-                    coverImage { large }
-                    studios(isMain: true) { nodes { id name } }
-                  }
-                }
-              }
-            `;
-              const res = await fetch(ANILIST_API, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ query, variables: { idIn: ids } })
-              });
-              const json = await res.json();
-              return json.data?.Page?.media || [];
-            };
-
-            const chunks = [];
-            for (let i = 0; i < allIds.length; i += 50) chunks.push(allIds.slice(i, i + 50));
-            const results = (await Promise.all(chunks.map(fetchBatch))).flat();
-            const map = {};
-            results.forEach(m => { map[String(m.id)] = m; });
-            setAnimeDetails(map);
+          if (allEntries.length > 0) {
+            setAnilistStats(allEntries);
+          } else {
+            // Connected but AniList returned nothing (expired token / empty
+            // list): fall back to the local library instead of blank stats.
+            await fetchLocalDetails();
           }
+        } else {
+          await fetchLocalDetails();
         }
       } catch (e) {
         console.error("Stats fetch error:", e);
@@ -195,7 +201,7 @@ export default function Stats() {
   }, [user, globalWatchlist, globalProgress]);
 
   // --- Compute Stats ---
-  const isAnilistConnected = !!(user?.anilist?.accessToken && user?.anilist?.username);
+  const isAnilistConnected = !!(user?.anilist?.accessToken && user?.anilist?.username) && (anilistStats?.length || 0) > 0;
   const watchlist = globalWatchlist || [];
   const progress = globalProgress || [];
   const alEntries = anilistStats || [];
@@ -244,8 +250,17 @@ export default function Stats() {
   if (isAnilistConnected) {
     alEntries.forEach(e => e.media?.genres?.forEach(g => genreCount[g] = (genreCount[g] || 0) + 1));
   } else {
-    const allTrackedIds = [...new Set([...watchlist.map(w => w.animeId), ...progress.map(p => p.animeId)])];
-    allTrackedIds.forEach(id => animeDetails[String(id)]?.genres?.forEach(g => genreCount[g] = (genreCount[g] || 0) + 1));
+    const seen = new Set();
+    watchlist.forEach(w => {
+      seen.add(String(w.animeId));
+      const genres = (w.genres && w.genres.length > 0) ? w.genres : animeDetails[String(w.animeId)]?.genres;
+      genres?.forEach(g => genreCount[g] = (genreCount[g] || 0) + 1);
+    });
+    progress.forEach(pr => {
+      if (seen.has(String(pr.animeId))) return;
+      seen.add(String(pr.animeId));
+      animeDetails[String(pr.animeId)]?.genres?.forEach(g => genreCount[g] = (genreCount[g] || 0) + 1);
+    });
   }
   const topGenres = Object.entries(genreCount).sort((a, b) => b[1] - a[1]).slice(0, 8);
   const maxGenreValue = topGenres[0]?.[1] || 1;
@@ -288,7 +303,10 @@ export default function Stats() {
       if (fmt) formatCount[fmt] = (formatCount[fmt] || 0) + 1;
     });
   }
-  const topFormats = Object.entries(formatCount).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const FORMAT_LABELS = { TV: "TV", TV_SHORT: "TV Short", MOVIE: "Movie", SPECIAL: "Special", OVA: "OVA", ONA: "ONA", MUSIC: "Music" };
+  const formatCovered = Object.values(formatCount).reduce((a, b) => a + b, 0);
+  const topFormats = Object.entries(formatCount).sort((a, b) => b[1] - a[1]).slice(0, 6)
+    .map(([label, value]) => [FORMAT_LABELS[label] || label.replace(/_/g, " "), value]);
   const maxFormatValue = topFormats[0]?.[1] || 1;
 
   if (!user) return null;
@@ -331,17 +349,23 @@ export default function Stats() {
                   label="Completed"
                   value={completedCount}
                   sub={`${totalInLibrary} total`}
+                  icon={CheckCircle2}
                   color="#22c55e"
                 />
                 <StatCard
                   label="Average Score"
                   value={avgScore}
                   sub={`${scoredEntries.length} rated`}
+                  icon={Star}
                   color="#f59e0b"
                 />
                 <StatCard
                   label="Episodes Watched"
-                  value={progress.reduce((s, p) => s + p.episode, 0).toLocaleString()}
+                  value={isAnilistConnected
+                    ? alEntries.reduce((s, e) => s + (e.progress || 0), 0).toLocaleString()
+                    : progress.reduce((s, p) => s + p.episode, 0).toLocaleString()}
+                  sub={`${totalInLibrary} titles in library`}
+                  icon={PlayCircle}
                   color="#3b82f6"
                 />
               </div>
@@ -349,14 +373,14 @@ export default function Stats() {
               {/* Two Column Section */}
               <div className="tz-stats-cols grid grid-cols-1 gap-6 md:grid-cols-2">
                 {/* Library Status */}
-                <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+                <div className="tz-stats-panel relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                   <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-discord-600/10 to-transparent rounded-full blur-2xl" />
-                  <div className="relative z-10">
+                  <div className="relative z-10 flex flex-1 flex-col">
                     <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                       <div className="w-2 h-2 bg-discord-600 rounded-full animate-pulse" />
                       Library Status
                     </h3>
-                    <div className="tz-stats-donut-row flex items-center gap-8">
+                    <div className="tz-stats-donut-row flex flex-1 items-center gap-8">
                       <div className="relative shrink-0">
                         <SimpleDonut segments={statusSegments} size={120} />
                         <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -380,15 +404,15 @@ export default function Stats() {
                 </div>
 
                 {/* Format Breakdown */}
-                <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+                <div className="tz-stats-panel relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                   <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-purple-600/10 to-transparent rounded-full blur-2xl" />
-                  <div className="relative z-10">
+                  <div className="relative z-10 flex flex-1 flex-col">
                     <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                       <div className="w-2 h-2 bg-purple-600 rounded-full animate-pulse" />
                       Formats
                     </h3>
                     {topFormats.length > 0 ? (
-                      <div className="tz-stats-bars flex flex-col gap-5">
+                      <div className="tz-stats-bars flex flex-1 flex-col justify-between gap-5">
                         {topFormats.map(([label, value], i) => (
                           <ProgressBar
                             key={i}
@@ -400,22 +424,26 @@ export default function Stats() {
                         ))}
                       </div>
                     ) : (
-                      <p className="tz-stats-none text-[#666] text-sm">No format data yet</p>
+                      <p className="tz-stats-none text-[#666] text-sm">Format (TV, Movie, OVA…) isn’t saved with your bookmarks — it loads from AniList metadata, which didn’t return data for these titles. Your library count above is still exact.</p>
+                    )}
+                    {topFormats.length > 0 && formatCovered < totalInLibrary && (
+                      <p className="tz-stats-none mt-4 text-[#666] text-sm">Based on {formatCovered} of {totalInLibrary} titles with format data from AniList.</p>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Top Genres */}
-              <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+              {/* Top Genres + Top Studios */}
+              <div className="tz-stats-cols grid grid-cols-1 gap-6 md:grid-cols-2">
+              <div className="tz-stats-panel relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-yellow-600/10 to-transparent rounded-full blur-2xl" />
-                <div className="relative z-10">
+                <div className="relative z-10 flex flex-1 flex-col">
                   <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                     <div className="w-2 h-2 bg-yellow-600 rounded-full animate-pulse" />
                     Top Genres
                   </h3>
                   {topGenres.length > 0 ? (
-                    <div className="tz-stats-bars flex flex-col gap-5">
+                    <div className="tz-stats-bars flex flex-1 flex-col justify-between gap-5">
                       {topGenres.map(([label, value], i) => (
                         <ProgressBar
                           key={i}
@@ -427,21 +455,21 @@ export default function Stats() {
                       ))}
                     </div>
                   ) : (
-                    <p className="tz-stats-none text-[#666] text-sm">No genre data yet</p>
+                    <p className="tz-stats-none text-[#666] text-sm">No genres are saved on these bookmarks yet, and AniList metadata didn’t return any. Re-adding a title saves its genres, and they’ll show up here.</p>
                   )}
                 </div>
               </div>
 
               {/* Top Studios */}
-              <div className="tz-stats-panel relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
+              <div className="tz-stats-panel relative flex h-full flex-col overflow-hidden rounded-2xl border border-white/[0.08] bg-[#151517] p-7">
                 <div className="absolute top-0 right-0 w-40 h-40 bg-gradient-to-br from-green-600/10 to-transparent rounded-full blur-2xl" />
-                <div className="relative z-10">
+                <div className="relative z-10 flex flex-1 flex-col">
                   <h3 className="tz-stats-panel-title text-base font-medium text-white mb-8 flex items-center gap-2">
                     <div className="w-2 h-2 bg-green-600 rounded-full animate-pulse" />
                     Top Studios
                   </h3>
                   {topStudios.length > 0 ? (
-                    <div className="tz-stats-studios grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="tz-stats-studios grid flex-1 grid-cols-1 content-between gap-4">
                       {topStudios.map(([name, data], i) => (
                         <div
                           key={i}
@@ -458,16 +486,17 @@ export default function Stats() {
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <span className="tz-stats-studio-name text-base text-white font-medium block truncate">{name}</span>
+                            <span title={name} className="tz-stats-studio-name text-base text-white font-medium block truncate">{name}</span>
                             <span className="tz-stats-studio-count text-sm text-[#666]">{data.count} anime</span>
                           </div>
                         </div>
                       ))}
                     </div>
                   ) : (
-                    <p className="tz-stats-none text-[#666] text-sm">No studio data yet</p>
+                    <p className="tz-stats-none text-[#666] text-sm">Studio isn’t saved with your bookmarks — it loads from AniList metadata, which didn’t return data for these titles.</p>
                   )}
                 </div>
+              </div>
               </div>
 
             </div>

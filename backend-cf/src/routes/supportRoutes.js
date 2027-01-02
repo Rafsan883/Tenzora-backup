@@ -8,6 +8,7 @@ const Ticket = mongoose.models.SupportTicket || mongoose.model('SupportTicket', 
   name: { type: String, maxlength: 100 }, email: { type: String, maxlength: 254 },
   subject: { type: String, maxlength: 200 }, message: { type: String, maxlength: 5000 },
   animeId: String, episode: Number, server: Number, issues: [String],
+  status: { type: String, enum: ['open', 'resolved'], default: 'open' },
 }, { timestamps: true }));
 const router = express.Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: true, legacyHeaders: false });
@@ -30,5 +31,22 @@ router.post('/reports', limiter, async (req, res) => {
 router.get('/support/tickets', protect, adminOnly, async (_req, res) => {
   try { res.json({ success: true, tickets: await Ticket.find().sort({ createdAt: -1 }).limit(100) }); }
   catch { res.status(500).json({ success: false, message: 'Could not load tickets.' }); }
+});
+router.patch('/support/tickets/:id', protect, adminOnly, async (req, res) => {
+  const { status } = req.body || {};
+  if (!['open', 'resolved'].includes(status) || !mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid status.' });
+  try {
+    const ticket = await Ticket.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found.' });
+    res.json({ success: true, ticket });
+  } catch { res.status(500).json({ success: false, message: 'Could not update ticket.' }); }
+});
+router.delete('/support/tickets/:id', protect, adminOnly, async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid ticket.' });
+  try {
+    const ticket = await Ticket.findByIdAndDelete(req.params.id);
+    if (!ticket) return res.status(404).json({ success: false, message: 'Ticket not found.' });
+    res.json({ success: true });
+  } catch { res.status(500).json({ success: false, message: 'Could not delete ticket.' }); }
 });
 export default router;

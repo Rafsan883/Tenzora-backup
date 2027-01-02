@@ -122,6 +122,16 @@ function AppRoutes() {
   useEffect(() => {
     applySeoUrlPolicy();
     trackPageView(location.pathname);
+    const titles = {
+      '/home': 'Home', '/browse': 'Browse', '/profile': 'Profile',
+      '/watching': 'Continue Watching', '/watchlist': 'Bookmarks',
+      '/notifications': 'Notifications', '/stats': 'Stats',
+      '/import': 'Import / Export', '/themes': 'Themes',
+      '/settings': 'Settings', '/admin': 'Admin', '/schedule': 'Schedule',
+      '/community': 'Community', '/chat': 'Live Chat',
+    };
+    const label = titles[location.pathname];
+    if (label) document.title = `${label} - TenZora`;
   }, [location.pathname, location.search]);
 
   return (

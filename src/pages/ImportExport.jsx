@@ -157,6 +157,16 @@ function parseTextFile(text) {
   return items;
 }
 
+const EXPORT_FORMATS = {
+  TEXT: "Plain-text list grouped by status — easy to read and share, and can be re-imported here.",
+  JSON: "Full backup with IDs, status, progress and scores — best for restoring on TenZora.",
+  "MAL XML": "MyAnimeList-compatible XML — use this to move your list into MyAnimeList.",
+};
+
+const formatFileSize = (bytes) => bytes < 1024 * 1024
+  ? `${Math.max(1, Math.round(bytes / 1024))} KB`
+  : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
 export default function ImportExport() {
   const { user, globalWatchlist, setGlobalWatchlist } = useAuth();
   const navigate = useNavigate();
@@ -164,7 +174,7 @@ export default function ImportExport() {
   const [activeTab, setActiveTab] = useState("import");
 
   // Import state
-  const [importFrom, setImportFrom] = useState("MAL");
+  const [importFrom, setImportFrom] = useState("AL");
   const [username, setUsername] = useState("");
   const [importFile, setImportFile] = useState(null);
   const [importMode, setImportMode] = useState("Merge");
@@ -363,6 +373,9 @@ export default function ImportExport() {
     } finally { setIsExporting(false); }
   };
 
+  const canImport = importFrom === "AL" ? username.trim().length > 0 : Boolean(importFile);
+  const watchlistCount = globalWatchlist?.length || 0;
+
   return (
     <AccountShell footer>
         <div className="tz-import tz-import-head mb-6 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)]">
@@ -402,7 +415,9 @@ export default function ImportExport() {
               {/* Notice */}
               <div className="tz-import-notice rounded-xl border border-white/[0.08] bg-black/20 p-4">
                 <ul className="tz-import-notice-list space-y-1 text-xs text-white/45">
-                  <li>• Your lists must be public</li>
+                  {importFrom === "AL" && <li>• Enter your AniList username — your AniList list must be public</li>}
+                  {importFrom === "MAL" && <li>• Upload the .xml file from your MyAnimeList export (unzip it first if it ends in .gz)</li>}
+                  {importFrom === "File" && <li>• Upload a TenZora backup file (.json or .txt)</li>}
                   <li>• Only matching titles will sync</li>
                   <li>• May take up to a minute</li>
                 </ul>
@@ -419,7 +434,8 @@ export default function ImportExport() {
                     <button
                       key={p}
                       type="button"
-                      onClick={() => setImportFrom(p)}
+                      aria-pressed={importFrom === p}
+                      onClick={() => { setImportFrom(p); setImportFile(null); setImportResult(null); }}
                         className={`tz-import-seg-btn ${importFrom === p ? 'tz-import-seg-active' : ''} flex-1 rounded-md px-6 py-2 text-xs font-bold transition-all md:flex-none ${
                          importFrom === p ? 'bg-white text-[#111]' : 'text-white/40 hover:text-white'
                       }`}
@@ -433,12 +449,14 @@ export default function ImportExport() {
               {/* Username Input */}
               {importFrom === "AL" && (
                 <div className="space-y-3">
-                  <h3 className="tz-import-label text-sm font-medium text-white">Username</h3>
+                  <label htmlFor="tz-import-username" className="tz-import-label block text-sm font-medium text-white">AniList Username</label>
                   <input
+                    id="tz-import-username"
                     type="text"
+                    autoComplete="off"
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
-                    placeholder="AniList Username"
+                    placeholder="e.g. your AniList username"
                     className="tz-import-input w-full rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 text-sm text-white outline-none transition-all placeholder:text-white/25 focus:border-white/30"
                   />
                 </div>
@@ -447,20 +465,42 @@ export default function ImportExport() {
               {/* File Upload */}
               {importFrom !== "AL" && (
                 <div className="space-y-3">
-                  <h3 className="tz-import-label text-sm font-medium text-white">Select File</h3>
+                  <h3 className="tz-import-label text-sm font-medium text-white">{importFrom === "MAL" ? "MyAnimeList Export File" : "Backup File"}</h3>
                   <label className="tz-import-file flex items-center cursor-pointer group">
                     <div className="tz-import-file-box flex flex-1 items-center justify-between rounded-lg border border-white/10 bg-[#0a0a0a] px-4 py-3 transition-all group-hover:bg-white/[0.04]">
                        <span className={`tz-import-file-name text-sm ${importFile ? 'text-white' : 'text-white/35'}`}>
-                        {importFile ? importFile.name : "Choose file..."}
+                        {importFile ? `${importFile.name} (${formatFileSize(importFile.size)})` : "Choose file..."}
                       </span>
                       <Upload size={16} className="text-white/35" />
                     </div>
                     <input
                       type="file"
-                      onChange={(e) => setImportFile(e.target.files?.[0] || null)}
+                      accept={importFrom === "MAL" ? ".xml,application/xml,text/xml" : ".json,.txt,application/json,text/plain"}
+                      aria-label={importFrom === "MAL" ? "Choose MyAnimeList XML export file" : "Choose JSON or text backup file"}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        const ok = !file || (importFrom === "MAL"
+                          ? /\.xml$/i.test(file.name)
+                          : /\.(json|txt)$/i.test(file.name));
+                        if (!ok) {
+                          setImportFile(null);
+                          setImportResult({ success: false, message: importFrom === "MAL"
+                            ? "❌ That is not an .xml file. Choose your MyAnimeList XML export (unzip it first if it ends in .gz)."
+                            : "❌ That file type is not supported. Choose a .json or .txt backup file." });
+                          e.target.value = "";
+                          return;
+                        }
+                        setImportResult(null);
+                        setImportFile(file);
+                      }}
                       className="hidden"
                     />
                   </label>
+                  <p className="tz-import-hint text-xs text-[#666]">
+                    {importFrom === "MAL"
+                      ? "Accepted: .xml only (MyAnimeList export; unzip .xml.gz first). The file size is shown after you choose it."
+                      : "Accepted: .json or .txt (TenZora backup). The file size is shown after you choose it."}
+                  </p>
                 </div>
               )}
 
@@ -471,19 +511,19 @@ export default function ImportExport() {
                   <p className="tz-import-hint text-xs text-[#666]">How to handle existing items.</p>
                 </div>
                 <div className="tz-import-seg flex w-full rounded-lg border border-white/10 bg-black/30 p-1 md:w-auto">
-                  {['Merge', 'Replace'].map(mode => <button key={mode} type="button" onClick={() => setImportMode(mode)} className={`tz-import-seg-btn ${importMode === mode ? 'tz-import-seg-active' : ''} flex-1 rounded-md px-6 py-2 text-xs font-bold md:flex-none ${importMode === mode ? 'bg-white text-[#111]' : 'text-white/40'}`}>{mode}</button>)}
+                  {['Merge', 'Replace'].map(mode => <button key={mode} type="button" aria-pressed={importMode === mode} onClick={() => setImportMode(mode)} className={`tz-import-seg-btn ${importMode === mode ? 'tz-import-seg-active' : ''} flex-1 rounded-md px-6 py-2 text-xs font-bold md:flex-none ${importMode === mode ? 'bg-white text-[#111]' : 'text-white/40'}`}>{mode}</button>)}
                 </div>
               </div>
 
               {/* Progress & Result */}
               {importProgress && (
-                <div className="tz-import-progress p-4 bg-discord-600/10 border border-discord-600/20 rounded-lg text-xs text-discord-400 text-center">
+                <div role="status" className="tz-import-progress p-4 bg-discord-600/10 border border-discord-600/20 rounded-lg text-xs text-discord-400 text-center">
                   {importProgress}
                 </div>
               )}
 
               {importResult && (
-                <div className={`tz-import-result ${importResult.success ? 'tz-import-result-ok' : 'tz-import-result-err'} p-4 rounded-lg text-xs text-center ${
+                <div role={importResult.success ? "status" : "alert"} className={`tz-import-result ${importResult.success ? 'tz-import-result-ok' : 'tz-import-result-err'} p-4 rounded-lg text-xs text-center ${
                   importResult.success 
                     ? 'bg-green-500/10 text-green-400 border border-green-500/20' 
                     : 'bg-discord-500/10 text-discord-400 border border-discord-500/20'
@@ -492,9 +532,14 @@ export default function ImportExport() {
                 </div>
               )}
 
+              {!canImport && !isImporting && (
+                <p className="tz-import-hint text-center text-xs text-[#666]">
+                  {importFrom === "AL" ? "Enter your AniList username above to enable import." : "Choose a file above to enable import."}
+                </p>
+              )}
               <button
                 type="submit"
-                disabled={isImporting}
+                disabled={isImporting || !canImport}
                 className="tz-import-submit w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
               >
                 {isImporting ? <Loader2 size={18} className="animate-spin mx-auto" /> : "Start Import"}
@@ -509,7 +554,7 @@ export default function ImportExport() {
               <div className="tz-import-export-head text-center space-y-2">
                 <h3 className="tz-import-export-title text-base font-medium text-white">Backup Collection</h3>
                 <p className="tz-import-hint text-xs text-[#666] max-w-xs mx-auto">
-                  Download your entire watchlist as a file to keep it safe or move to other services.
+                  Download your entire watchlist ({watchlistCount} {watchlistCount === 1 ? "title" : "titles"}) as a file to keep it safe or move to other services.
                 </p>
               </div>
 
@@ -520,6 +565,8 @@ export default function ImportExport() {
                     <button
                       key={f}
                       type="button"
+                      aria-pressed={exportFormat === f}
+                      aria-label={`Export format ${f}: ${EXPORT_FORMATS[f]}`}
                       onClick={() => setExportFormat(f)}
                        className={`tz-import-seg-btn ${exportFormat === f ? 'tz-import-seg-active' : ''} rounded-md px-5 py-2 text-xs font-bold transition-all ${
                          exportFormat === f ? 'bg-white text-[#111]' : 'text-white/40 hover:text-white'
@@ -530,13 +577,16 @@ export default function ImportExport() {
                   ))}
                 </div>
               </div>
+              <p className="tz-import-hint text-xs leading-relaxed text-[#666]" role="status">
+                <span className="font-semibold text-white/70">{exportFormat}:</span> {EXPORT_FORMATS[exportFormat]}
+              </p>
 
               <button
                 onClick={handleExport}
                 disabled={isExporting}
                  className="tz-import-submit w-full rounded-xl bg-white py-3.5 text-sm font-bold text-[#111] transition-all hover:bg-white/90 disabled:opacity-50"
               >
-                {isExporting ? <Loader2 size={18} className="animate-spin mx-auto" /> : "Download Backup"}
+                {isExporting ? <Loader2 size={18} className="animate-spin mx-auto" /> : `Download ${exportFormat} Backup`}
               </button>
             </div>
           )}

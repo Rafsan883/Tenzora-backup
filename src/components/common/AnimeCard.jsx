@@ -87,7 +87,8 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
     ? Math.max(0, Math.min(100, ((hasSavedTime ? rawCurrentTime : 0) / rawDuration) * 100))
     : 0;
   const totalEpisodesNum = Number(totalEpisodes);
-  const hasTotalEpisodes = Number.isFinite(totalEpisodesNum) && totalEpisodesNum > 0;
+  // Hide an impossible total (e.g. "Episode 2 / 1" for a still-airing show).
+  const hasTotalEpisodes = Number.isFinite(totalEpisodesNum) && totalEpisodesNum > 0 && (!hasEpisode || totalEpisodesNum >= episodeNumber);
   
   // Format watch URL
   const queryParams = new URLSearchParams();
@@ -190,7 +191,7 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
         </div>
 
         {hasBottomBadges && (
-          <div className="absolute bottom-0 left-0 right-0 z-10 flex items-center gap-1 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-2 pb-1.5 pt-5 font-sans text-[10px] font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
+          <div className="absolute bottom-2 left-2 right-2 z-10 flex items-center gap-1 font-sans text-[10px] font-bold text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)]">
             {!isMovie && subtitleEpisodes && (
               <span className="inline-flex items-center gap-1 rounded-[3px] bg-black/70 px-1.5 py-0.5 text-white/90">
                 <span className="text-[9px] uppercase leading-none">cc</span>
@@ -212,7 +213,7 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
         )}
 
         {showProgressOverlay && hasEpisode && (
-          <div className={`pointer-events-none absolute right-2 z-10 rounded-[4px] border border-white/10 bg-black/80 px-2 py-0.5 font-sans text-[11px] font-bold leading-tight tracking-[0.02em] text-white shadow-[0_4px_12px_rgba(0,0,0,0.65)] backdrop-blur-sm ${hasBottomBadges ? "bottom-[28px]" : "bottom-2"}`}>
+          <div className={`pointer-events-none absolute right-2 z-10 rounded-[4px] border border-white/10 bg-black/80 px-2 py-0.5 font-sans text-[11px] font-bold leading-tight tracking-[0.02em] text-white shadow-[0_4px_12px_rgba(0,0,0,0.65)] backdrop-blur-sm ${hasBottomBadges ? "bottom-[34px]" : "bottom-2"}`}>
             {hasSavedTime ? `EP ${episodeNumber} • ${formatProgressTime(rawCurrentTime)}` : `EP ${episodeNumber}`}
           </div>
         )}
@@ -230,6 +231,8 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
       {/* Quick Add Button (Top Right) - Extracted from Link to prevent navigation */}
       <div className="pointer-events-none absolute right-2 top-2 z-20 opacity-0 transition-opacity duration-200 group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 max-md:pointer-events-auto max-md:opacity-100">
         <button 
+          aria-label="Save to list"
+          title="Save to list"
           onClick={(e) => {
             e.preventDefault();
             e.stopPropagation();
@@ -253,11 +256,11 @@ const AnimeCard = memo(({ anime, showProgressOverlay = false }) => {
       {/* Title Below Poster (Senpaiflix Style) */}
       <div className="mt-3 px-1 text-center">
         <Link to={cardUrl}>
-          <h3 className="line-clamp-2 text-center font-sans text-[11px] font-bold leading-[1.45] tracking-[0.015em] text-white/90 transition-colors group-hover:text-indigo-200 md:text-xs">
+          <h3 title={title} className="line-clamp-2 text-center font-sans text-[11px] font-bold leading-[1.45] tracking-[0.015em] text-white/90 transition-colors group-hover:text-indigo-200 md:text-xs">
             {title}
           </h3>
           {showProgressOverlay && hasEpisode && (
-            <p className="mt-1 text-center font-sans text-[11px] font-medium leading-tight text-white/45">
+            <p className="mt-1 text-center font-sans text-[11px] font-medium leading-tight text-white/60">
               {hasTotalEpisodes ? `Episode ${episodeNumber} / ${totalEpisodesNum}` : `Episode ${episodeNumber}`}
             </p>
           )}
