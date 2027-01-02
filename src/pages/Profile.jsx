@@ -16,8 +16,14 @@ import {
   Mail,
   Check,
   LogOut,
+  Pencil,
+  Share2,
+  Settings as SettingsIcon,
 } from "lucide-react";
 import AvatarModal from "../components/user/AvatarModal";
+import DecoratedAvatar from "../components/user/DecoratedAvatar";
+import { fetchOwnBannerOptions, resolveProfileBanner } from "../utils/profileBanner";
+import { manaRankOf } from "../components/mana/ManaSection.jsx";
 import { updateMetaTags, SEO_SITE_URL } from "../utils/seo";
 import AccountShell from "../components/account/AccountShell";
 import "./AccountA.css";
@@ -44,6 +50,7 @@ function ProfileSettings({ customizationKey }) {
     username: cleanTypography(user?.username || ""),
     email: user?.email || "",
     displayName: cleanTypography(/\(Demo\)\s*$/.test(user?.displayName || "") && !authReady ? (user?.username || "") : (user?.displayName || user?.username || "")),
+    bio: user?.bio || "",
     currentPassword: "",
     password: "",
     confirmPassword: ""
@@ -65,6 +72,8 @@ function ProfileSettings({ customizationKey }) {
   const [error, setError] = useState(null);
   const [usernameError, setUsernameError] = useState(null);
   const [emailVerificationUrl, setEmailVerificationUrl] = useState('');
+  const [ownBanners, setOwnBanners] = useState([]);
+  const [ownBannersLoading, setOwnBannersLoading] = useState(true);
 
   useEffect(() => {
     updateMetaTags({
@@ -87,6 +96,15 @@ function ProfileSettings({ customizationKey }) {
       navigate("/");
     }
   }, [user, navigate]);
+
+  useEffect(() => {
+    let active = true;
+    fetchOwnBannerOptions()
+      .then((list) => { if (active) setOwnBanners(list); })
+      .catch(() => {})
+      .finally(() => { if (active) setOwnBannersLoading(false); });
+    return () => { active = false; };
+  }, [user?._id]);
 
   useEffect(() => {
     if (!showAvatarModal) return;
@@ -157,6 +175,7 @@ function ProfileSettings({ customizationKey }) {
         username,
         email: formData.email,
         displayName: formData.displayName,
+        bio: formData.bio,
         ...(formData.currentPassword ? { currentPassword: formData.currentPassword } : {}),
       };
 
@@ -194,7 +213,7 @@ function ProfileSettings({ customizationKey }) {
     }
   };
 
-  const handleCustomizationSave = async ({ avatar: selectedAvatar, frame: selectedFrame, title: selectedTitle }) => {
+  const handleCustomizationSave = async ({ avatar: selectedAvatar, frame: selectedFrame, title: selectedTitle, banner: selectedBanner }) => {
     const nextCustomization = { avatar: selectedAvatar, frame: selectedFrame, title: selectedTitle };
     try {
       // Keep all three selections together across reloads across all user key variations
@@ -230,6 +249,7 @@ function ProfileSettings({ customizationKey }) {
       userTitle: selectedTitle,
       frame: selectedFrame,
       title: selectedTitle,
+      profileBanner: selectedBanner ?? null,
     });
     setShowAvatarModal(false);
     try {
@@ -239,6 +259,7 @@ function ProfileSettings({ customizationKey }) {
         userTitle: selectedTitle,
         frame: selectedFrame,
         title: selectedTitle,
+        profileBanner: selectedBanner ?? null,
       });
       if (response?.user) {
         if (response.token) localStorage.setItem('token', response.token);
@@ -272,6 +293,80 @@ function ProfileSettings({ customizationKey }) {
         )}
 
         <div className="animate-in fade-in slide-in-from-bottom-4 space-y-6 duration-700">
+          {/* Profile banner hero (AniXo-style): wide banner, avatar
+              overlapping bottom-left, name + Mana rank, @handle since,
+              Edit / share / settings / logout, bio. */}
+          {(() => {
+            const banner = resolveProfileBanner(user?.profileBanner, ownBanners);
+            const rank = manaRankOf(user?.mana ?? user?.totalMana ?? 0).current;
+            const since = user?.createdAt
+              ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+              : null;
+            return (
+              <div className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#111318] shadow-[0_20px_60px_rgba(0,0,0,.16)]">
+                <div className="relative h-36 overflow-hidden bg-[#11131a] sm:h-44 md:h-52">
+                  {banner?.image ? (
+                    <img src={banner.image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(90,110,180,0.25),transparent_60%),linear-gradient(180deg,#14161f,#0d0f16)]" />
+                  )}
+                  <div className="absolute inset-0 bg-gradient-to-t from-[#111318] via-transparent to-transparent" />
+                </div>
+                <div className="relative px-5 pb-5 sm:px-6">
+                  <div className="-mt-12 h-24 w-24 overflow-visible rounded-full border-4 border-[#111318] bg-neutral-800 shadow-2xl ring-2 ring-white/10 sm:-mt-14 sm:h-28 sm:w-28">
+                    <DecoratedAvatar avatar={avatar} userFrame={frame} userTitle={title}
+                      sizeClassName="h-full w-full" fallbackText={user?.username}
+                      alt={user?.username} showTitle={false} className="rounded-full" />
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
+                    <h2 className="text-[22px] font-extrabold tracking-[-0.02em] text-white sm:text-2xl">
+                      {user?.displayName || user?.username}
+                    </h2>
+                    <span className={`inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-0.5 text-[11px] font-bold ${rank.color}`}>
+                      {rank.icon} {rank.name}
+                    </span>
+                    {user?.role === 'admin' && (
+                      <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">ADMIN</span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-[13px] text-white/45">
+                    @{user?.username}{since ? ` · here since ${since}` : ''}
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2.5">
+                    <button type="button" onClick={openCustomization}
+                      className="inline-flex h-11 items-center gap-2 rounded-full border border-white/12 bg-white/[0.06] px-5 text-[13.5px] font-semibold text-white transition-colors hover:bg-white/[0.12]">
+                      <Pencil size={15} /> Edit profile
+                    </button>
+                    <button type="button" aria-label="Copy public profile link"
+                      onClick={() => {
+                        const url = `${window.location.origin}/user/${user?.profileId || user?.username}`;
+                        navigator.clipboard?.writeText(url).catch(() => {});
+                        triggerAuthToast("Profile link copied", "success");
+                      }}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white/80 transition-colors hover:bg-white/[0.12] hover:text-white">
+                      <Share2 size={16} />
+                    </button>
+                    <Link to="/settings" aria-label="Settings"
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white/80 transition-colors hover:bg-white/[0.12] hover:text-white">
+                      <SettingsIcon size={16} />
+                    </Link>
+                    <button type="button" aria-label="Sign out" onClick={logoutAuth}
+                      className="flex h-11 w-11 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] text-white/80 transition-colors hover:bg-red-500/15 hover:text-red-300">
+                      <LogOut size={16} />
+                    </button>
+                  </div>
+                  {formData.bio ? (
+                    <p className="mt-4 max-w-[640px] text-[13.5px] leading-relaxed text-white/65">{formData.bio}</p>
+                  ) : (
+                    <a href="#profile-bio" className="mt-4 inline-block text-[13.5px] text-white/55 underline decoration-white/30 underline-offset-4 hover:text-white">
+                      Write a few words about yourself
+                    </a>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+
           {/* Header Block with Anixo Animated Wave & Grid */}
           <div className="relative overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] md:px-8">
             {/* Embedded CSS for seamless loop animations */}
@@ -500,6 +595,22 @@ function ProfileSettings({ customizationKey }) {
                     />
                   </div>
 
+                  {/* Bio */}
+                  <div className="flex flex-col gap-2 md:col-span-2">
+                    <label htmlFor="profile-bio" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/50 font-sans">
+                      <User size={13} className="text-white/60" /> BIO
+                    </label>
+                    <textarea
+                      id="profile-bio"
+                      rows={2}
+                      maxLength={500}
+                      placeholder="Write a few words about yourself"
+                      value={formData.bio}
+                      onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
+                      className="w-full resize-none rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
+                    />
+                  </div>
+
                   {/* Username (@handle) */}
                   <div className="flex flex-col gap-2">
                     <label htmlFor="profile-username" className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/50 font-sans">
@@ -670,6 +781,9 @@ function ProfileSettings({ customizationKey }) {
           currentAvatar={avatar}
           currentFrame={frame}
           currentTitle={title}
+          currentBanner={user?.profileBanner || null}
+          ownBanners={ownBanners}
+          ownBannersLoading={ownBannersLoading}
           decorations={decorations}
           titles={titles}
           isLoading={isLoading}

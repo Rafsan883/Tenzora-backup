@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { X, Check, Search, Crown, Loader2, User, ChevronLeft, ChevronRight } from 'lucide-react';
+import { X, Check, Search, Crown, Loader2, User, ChevronLeft, ChevronRight, Upload, Link2, Sparkles } from 'lucide-react';
+import { fetchCatalogBanners, searchCatalogBanners } from '../../utils/profileBanner';
 import AVATAR_DATA from '../../data/avatarSections.json';
 
 const LEGACY_CATEGORY_RULES = [
@@ -31,12 +32,21 @@ const ALL_AVATARS = Object.entries(AVATAR_DATA).flatMap(([category, list]) =>
   list.map((item) => ({ ...item, category }))
 );
 
-export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '', currentFrame = null, currentTitle = null, decorations = [], titles = [], isLoading = false, catalogError = null }) {
+export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '', currentFrame = null, currentTitle = null, currentBanner = null, ownBanners = [], ownBannersLoading = false, decorations = [], titles = [], isLoading = false, catalogError = null }) {
   const [activeTab, setActiveTab] = useState('avatars');
   const [activeCategory, setActiveCategory] = useState(() => findCategoryForAvatar(currentAvatar));
   const [selectedAvatar, setSelectedAvatar] = useState(currentAvatar);
   const [selectedDecoration, setSelectedDecoration] = useState(currentFrame);
   const [selectedTitle, setSelectedTitle] = useState(currentTitle);
+  // Banner: null = automatic (first saved/watched title).
+  const [selectedBanner, setSelectedBanner] = useState(currentBanner);
+  const [bannerSource, setBannerSource] = useState('yours');
+  const [catalogBanners, setCatalogBanners] = useState([]);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [bannerSearch, setBannerSearch] = useState('');
+  const [bannerUrl, setBannerUrl] = useState('');
+  const [bannerError, setBannerError] = useState('');
   // UI-only filter state (search + catalog category chips).
   const [query, setQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('');
@@ -71,12 +81,17 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
       setSelectedAvatar(currentAvatar);
       setSelectedDecoration(currentFrame);
       setSelectedTitle(currentTitle);
+      setSelectedBanner(currentBanner);
+      setBannerSource('yours');
+      setBannerSearch('');
+      setBannerUrl('');
+      setBannerError('');
       setActiveCategory(findCategoryForAvatar(currentAvatar));
       setQuery('');
       setCatalogCategory('');
     }
     wasOpenRef.current = isOpen;
-  }, [isOpen, currentAvatar, currentFrame, currentTitle]);
+  }, [isOpen, currentAvatar, currentFrame, currentTitle, currentBanner]);
 
   // Lock body scroll when modal is open
   useEffect(() => {
@@ -89,6 +104,88 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
       document.body.style.overflow = 'unset';
     };
   }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'banner' || bannerSource !== 'catalog' || catalogBanners.length) return;
+    let active = true;
+    setCatalogLoading(true);
+    fetchCatalogBanners(1)
+      .then((list) => { if (active) { setCatalogBanners(list); setCatalogPage(1); } })
+      .catch(() => { if (active) setBannerError('Could not load catalog banners. Check your connection and retry.'); })
+      .finally(() => { if (active) setCatalogLoading(false); });
+    return () => { active = false; };
+  }, [isOpen, activeTab, bannerSource, catalogBanners.length]);
+
+  const loadMoreCatalog = async () => {
+    setCatalogLoading(true);
+    try {
+      const next = await fetchCatalogBanners(catalogPage + 1);
+      setCatalogBanners((prev) => {
+        const seen = new Set(prev.map((b) => b.animeId));
+        return [...prev, ...next.filter((b) => !seen.has(b.animeId))];
+      });
+      setCatalogPage((p) => p + 1);
+    } catch {
+      setBannerError('Could not load more banners.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  const runBannerSearch = async () => {
+    const q = bannerSearch.trim();
+    if (!q) return;
+    setCatalogLoading(true);
+    setBannerError('');
+    try {
+      setCatalogBanners(await searchCatalogBanners(q));
+      setCatalogPage(1);
+    } catch {
+      setBannerError('Banner search failed. Try again.');
+    } finally {
+      setCatalogLoading(false);
+    }
+  };
+
+  const applyBannerUrl = () => {
+    const url = bannerUrl.trim();
+    if (!/^https:\/\/[^\s"'<>]+$/i.test(url) || url.length > 500) {
+      setBannerError('Paste a direct https image link.');
+      return;
+    }
+    setBannerError('');
+    setSelectedBanner({ animeId: '', title: 'Custom banner', image: url });
+  };
+
+  const applyBannerUpload = (file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setBannerError('Choose a JPG, PNG or WebP image.');
+      return;
+    }
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      // Resize to a wide banner and compress so the account record stays small.
+      const width = 1280;
+      const height = Math.max(1, Math.round((img.height / img.width) * width));
+      const canvas = document.createElement('canvas');
+      canvas.width = width;
+      canvas.height = Math.min(height, 720);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      if (dataUrl.length > 340000) {
+        setBannerError('That image is too detailed to store. Try a smaller one.');
+        return;
+      }
+      setBannerError('');
+      setSelectedBanner({ animeId: '', title: 'Uploaded banner', image: dataUrl });
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); setBannerError('Could not read that image.'); };
+    img.src = objectUrl;
+  };
 
   const catalogItems = activeTab === 'frames' ? decorations : titles;
   const catalogCategories = useMemo(
@@ -116,12 +213,15 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
 
   const categories = Object.keys(AVATAR_DATA);
   const switchTab = (tab) => { setActiveTab(tab); setQuery(''); setCatalogCategory(''); };
-  const resultCount = activeTab === 'avatars' ? visibleAvatars.length : visibleCatalog.length;
+  const bannerOptions = bannerSource === 'yours' ? ownBanners : catalogBanners;
+  const resultCount = activeTab === 'avatars' ? visibleAvatars.length : activeTab === 'banner' ? bannerOptions.length : visibleCatalog.length;
   const selectedLabel = activeTab === 'avatars'
     ? (ALL_AVATARS.find((item) => item.url === selectedAvatar)?.name || 'Current avatar')
     : activeTab === 'frames'
       ? (selectedDecoration ? selectedDecoration.item_name : 'No frame selected')
-      : (selectedTitle ? selectedTitle.item_name : 'No title selected');
+      : activeTab === 'banner'
+        ? (selectedBanner ? selectedBanner.title || 'Custom banner' : 'Automatic')
+        : (selectedTitle ? selectedTitle.item_name : 'No title selected');
 
   return createPortal(
     <div className="fixed inset-0 z-[10000] flex items-center justify-center p-3 md:p-6">
@@ -131,7 +231,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
         <div className="tz-cust-head">
           <div>
             <h2 id="avatar-customization-title">Profile Customization</h2>
-            <p>Pick an avatar, frame and title — then save.</p>
+            <p>Pick an avatar, frame, title and banner — then save.</p>
           </div>
           <button type="button" aria-label="Close customization" onClick={onClose} className="tz-cust-close">
             <X size={16} />
@@ -144,6 +244,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
               { id: 'avatars', label: 'Avatars', count: ALL_AVATARS.length },
               { id: 'frames', label: 'Frames', count: decorations.length },
               { id: 'titles', label: 'Titles', count: titles.length },
+              { id: 'banner', label: 'Banner', count: 0 },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -168,6 +269,55 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           </div>
         </div>
 
+        {activeTab === 'banner' ? (
+          <div className="tz-banner-tools">
+            <div className="tz-banner-sources" aria-label="Banner sources">
+              {[
+                { id: 'yours', label: 'Your titles' },
+                { id: 'catalog', label: 'Popular & trending' },
+                { id: 'custom', label: 'Upload / URL' },
+              ].map((src) => (
+                <button key={src.id} type="button" aria-pressed={bannerSource === src.id}
+                  className={bannerSource === src.id ? 'on' : ''}
+                  onClick={() => { setBannerSource(src.id); setBannerError(''); }}>
+                  {src.label}
+                </button>
+              ))}
+            </div>
+            <button type="button" aria-pressed={selectedBanner === null}
+              className={`tz-banner-auto${selectedBanner === null ? ' on' : ''}`}
+              onClick={() => setSelectedBanner(null)}>
+              <Sparkles size={14} aria-hidden="true" /> Choose automatically
+            </button>
+            {bannerSource === 'catalog' && (
+              <div className="tz-banner-search">
+                <Search size={15} aria-hidden="true" />
+                <input type="search" aria-label="Search banners" placeholder="Search any anime banner…"
+                  value={bannerSearch} onChange={(e) => setBannerSearch(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') runBannerSearch(); }} />
+                <button type="button" onClick={runBannerSearch}>Search</button>
+              </div>
+            )}
+            {bannerSource === 'custom' && (
+              <div className="tz-banner-custom">
+                <label className="tz-banner-upload">
+                  <Upload size={15} aria-hidden="true" /> Upload image
+                  <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+                    onChange={(e) => applyBannerUpload(e.target.files?.[0])} />
+                </label>
+                <div className="tz-banner-search">
+                  <Link2 size={15} aria-hidden="true" />
+                  <input type="url" aria-label="Banner image URL" placeholder="Paste https image link…"
+                    value={bannerUrl} onChange={(e) => setBannerUrl(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') applyBannerUrl(); }} />
+                  <button type="button" onClick={applyBannerUrl}>Use</button>
+                </div>
+              </div>
+            )}
+            {bannerError && <p className="tz-banner-error" role="alert">{bannerError}</p>}
+            <p className="tz-banner-hint">Everyone sees this banner on your profile. Pick from your saved or watched titles, the whole catalog, or your own image.</p>
+          </div>
+        ) : (
         <div className="tz-cust-chiprow">
           <button type="button" aria-label="Scroll categories left" disabled={!chipScroll.left} onClick={() => scrollChips(-1)} className="tz-cust-chipnav">
             <ChevronLeft size={16} aria-hidden="true" />
@@ -214,9 +364,54 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           </button>
           <span className="tz-cust-count">{resultCount} {activeTab}</span>
         </div>
+        )}
 
         <div className="tz-cust-scroll">
-          {activeTab === 'avatars' ? (
+          {activeTab === 'banner' ? (
+            bannerSource === 'custom' ? (
+              selectedBanner && !selectedBanner.animeId ? (
+                <div className="tz-banner-preview">
+                  <img src={selectedBanner.image} alt="Your custom banner" />
+                  <span>{selectedBanner.title}</span>
+                </div>
+              ) : (
+                <p className="tz-cust-empty" role="status">Upload an image or paste a link above — it will preview here.</p>
+              )
+            ) : (bannerSource === 'yours' ? ownBannersLoading : catalogLoading) && !bannerOptions.length ? (
+              <div role="status" className="tz-cust-empty flex items-center justify-center gap-2">
+                <Loader2 size={16} className="animate-spin" /> Loading banners…
+              </div>
+            ) : bannerOptions.length ? (
+              <>
+                <div className="tz-banner-grid">
+                  {bannerOptions.map((option) => {
+                    const selected = selectedBanner?.image === option.image;
+                    return (
+                      <button key={`${option.animeId}-${option.image}`} type="button"
+                        aria-label={`Select banner ${option.title}`} aria-pressed={selected}
+                        onClick={() => setSelectedBanner(option)}
+                        className={`tz-banner-card${selected ? ' on' : ''}`}>
+                        {selected && <span className="tz-cust-check" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>}
+                        <img src={option.image} alt="" loading="lazy" decoding="async" />
+                        <span title={option.title}>{option.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+                {bannerSource === 'catalog' && !bannerSearch.trim() && (
+                  <button type="button" className="tz-banner-more" onClick={loadMoreCatalog} disabled={catalogLoading}>
+                    {catalogLoading ? 'Loading…' : 'Load more banners'}
+                  </button>
+                )}
+              </>
+            ) : (
+              <p className="tz-cust-empty" role="status">
+                {bannerSource === 'yours'
+                  ? 'No saved or watched titles yet — try Popular & trending, or upload your own.'
+                  : 'No banners found. Try another search.'}
+              </p>
+            )
+          ) : activeTab === 'avatars' ? (
             visibleAvatars.length ? (
               <div className="tz-cust-grid-avatars">
                 {visibleAvatars.map((item, index) => (
@@ -306,7 +501,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           <button
             type="button"
             className="tz-cust-save"
-            onClick={() => onSave({ avatar: selectedAvatar, frame: selectedDecoration, title: selectedTitle })}
+            onClick={() => onSave({ avatar: selectedAvatar, frame: selectedDecoration, title: selectedTitle, banner: selectedBanner })}
           >
             Save Changes
           </button>

@@ -11,6 +11,7 @@ import sendEmail from '../utils/sendEmail.js';
 import { claimDailyMana } from '../services/manaService.js'; // MANA_SERVER_V2
 import bcrypt from 'bcryptjs';
 import { getSplitCollection } from '../config/db.js';
+import { validateProfileBanner } from '../utils/profileBanner.js';
 
 // Data API Removed for Standard Mongoose Driver
 
@@ -667,6 +668,19 @@ export const updateMe = async (req, res) => {
       user.userTitle = req.body.userTitle || req.body.title || null;
       user.markModified('userTitle');
       appearanceChanged = true;
+    }
+    if (req.body.profileBanner !== undefined) {
+      const result = validateProfileBanner(req.body.profileBanner);
+      if (!result.ok) return res.status(400).json({ success: false, message: result.message });
+      user.profileBanner = result.banner;
+      user.markModified('profileBanner');
+      appearanceChanged = true;
+    }
+    if (req.body.bio !== undefined) {
+      if (typeof req.body.bio !== 'string' || req.body.bio.length > 500) {
+        return res.status(400).json({ success: false, message: 'Bio must be 500 characters or less.' });
+      }
+      user.bio = req.body.bio.trim();
     }
 
     if (req.body.password) {

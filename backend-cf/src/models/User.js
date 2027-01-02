@@ -81,6 +81,12 @@ const userSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: null,
   },
+  // Chosen profile banner { animeId, title, image }; null = automatic
+  // (first saved/watched title). Account-bound, shown on public profile.
+  profileBanner: {
+    type: mongoose.Schema.Types.Mixed,
+    default: null,
+  },
   resetPasswordToken: String,
   resetPasswordExpire: Date,
   watchlist: [{

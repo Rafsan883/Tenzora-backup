@@ -6,7 +6,7 @@ import Navbar from "../components/layout/Navbar";
 import Footer from "../components/layout/Footer";
 import { User, Calendar, PlayCircle, Clock, Heart, Eye, Tv, MessageCircle, Ban, Crown, Shield, ChevronLeft, ChevronRight } from "lucide-react";
 import DecoratedAvatar from "../components/user/DecoratedAvatar";
-import ManaSection from "../components/mana/ManaSection.jsx"; // MANA_SERVER_V2
+import ManaSection, { manaRankOf } from "../components/mana/ManaSection.jsx"; // MANA_SERVER_V2
 import "./AccountD.css";
 
 export default function PublicProfile() {
@@ -70,6 +70,7 @@ export default function PublicProfile() {
  id
  title { romaji english }
  coverImage { large }
+ bannerImage
  genres
  duration
  averageScore
@@ -228,19 +229,30 @@ export default function PublicProfile() {
  <div className="pp-top w-full relative mt-[56px] sm:mt-[64px] md:mt-[80px]">
  {/* Banner */}
   <div className="pp-banner relative mx-4 h-36 overflow-hidden rounded-2xl border border-white/[0.08] bg-[#11131a] sm:mx-6 sm:h-44 md:mx-auto md:h-52 md:max-w-[1200px]">
- {(watchlist[0]?.anime?.coverImage?.large || watchlist[0]?.coverImage) ? (
- <>
- <img src={watchlist[0].anime?.coverImage?.large || watchlist[0].coverImage} alt="" className="pp-banner-img w-full h-full object-cover opacity-20 blur-sm scale-110" />
- <div className="pp-banner-shade absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-[#0a0a0a]/30" />
- </>
- ) : (
- <div className="pp-banner-fallback absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(90,110,180,0.25),transparent_60%),linear-gradient(180deg,#14161f,#0d0f16)]" />
- )}
+ {(() => {
+   // Chosen banner wins; automatic = first saved title's wide banner.
+   const chosen = profile.profileBanner?.image;
+   const auto = watchlist[0]?.anime?.bannerImage;
+   const cover = watchlist[0]?.anime?.coverImage?.large || watchlist[0]?.coverImage;
+   if (chosen || auto) return (
+     <>
+       <img src={chosen || auto} alt="" className="pp-banner-img w-full h-full object-cover" />
+       <div className="pp-banner-shade absolute inset-0 bg-gradient-to-t from-[#0a0a0a]/70 via-transparent to-transparent" />
+     </>
+   );
+   if (cover) return (
+     <>
+       <img src={cover} alt="" className="pp-banner-img w-full h-full object-cover opacity-20 blur-sm scale-110" />
+       <div className="pp-banner-shade absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-[#0a0a0a]/30" />
+     </>
+   );
+   return <div className="pp-banner-fallback absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(90,110,180,0.25),transparent_60%),linear-gradient(180deg,#14161f,#0d0f16)]" />;
+ })()}
  </div>
 
  {/* Profile Info */}
   <div className="pp-headwrap relative z-10 mx-auto -mt-12 max-w-[1200px] px-4 sm:-mt-16 sm:px-6 md:-mt-20">
-  <div className="pp-head flex flex-col items-center gap-3 border-b border-white/[0.08] pb-4 sm:gap-5 sm:pb-6">
+  <div className="pp-head flex flex-col items-start gap-3 border-b border-white/[0.08] pb-4 sm:gap-4 sm:pb-6">
  {/* Avatar */}
  <div className="relative">
    <div className="pp-avatar h-20 w-20 shrink-0 overflow-visible rounded-full border-[3px] border-[#0a0a0a] bg-neutral-800 shadow-2xl ring-2 ring-white/10 sm:h-28 sm:w-28 sm:border-4 md:h-36 md:w-36">
@@ -270,26 +282,29 @@ export default function PublicProfile() {
  </div>
  
  {/* Name & Meta */}
- <div className="pp-namewrap flex-1 text-center mb-1 md:mb-3">
-  <h1 className="pp-name mb-0.5 flex flex-wrap items-center justify-center gap-2 text-xl font-black tracking-tight text-white sm:mb-1 sm:text-2xl md:text-3xl lg:text-4xl">
+ <div className="pp-namewrap flex-1 text-left mb-1 md:mb-3">
+  <h1 className="pp-name mb-0.5 flex flex-wrap items-center gap-2.5 text-xl font-black tracking-tight text-white sm:mb-1 sm:text-2xl md:text-3xl lg:text-4xl">
  {profile.displayName || profile.username}
+ {(() => { const rank = manaRankOf(profile.mana ?? profile.totalMana ?? 0).current; return (
+ <span className={`inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-0.5 text-[11px] font-bold ${rank.color}`}>{rank.icon} {rank.name}</span>
+ ); })()}
  {profile.profileId === 'c34e7bbb' && (
  <span className="pp-badge px-2 py-0.5 bg-rose-600 text-white text-[10px] md:text-[12px] font-black uppercase tracking-wider rounded border border-rose-500/50 leading-none mt-1">RANDI KA BACCHA</span>
  )}
  </h1>
- <div className="pp-meta flex flex-wrap items-center justify-center gap-2 text-[12px] font-medium text-white/50 sm:text-[13px]">
+ <div className="pp-meta flex flex-wrap items-center gap-2 text-[12px] font-medium text-white/50 sm:text-[13px]">
  <span className="pp-chip">@{profile.username}</span>
  {(profile.userTitle?.item_name || profile.userTitle?.name || (typeof profile.userTitle === 'string' ? profile.userTitle : null)) && (
  <><span className="pp-dot">•</span><span className="pp-chip inline-flex items-center gap-1 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2.5 py-0.5 text-[11px] font-bold text-cyan-200">{profile.userTitle?.item_name || profile.userTitle?.name || profile.userTitle}</span></>
  )}
  <span className="pp-dot">•</span>
- <span className="pp-chip">Joined {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}</span>
+ <span className="pp-chip">here since {new Date(profile.createdAt).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span>
  </div>
-
+ {profile.bio ? <p className="mt-2.5 max-w-[640px] text-[13.5px] leading-relaxed text-white/65">{profile.bio}</p> : null}
  </div>
  </div>
  
- <div className="pp-actions flex flex-col items-center gap-2.5 pb-1 pt-1">
+ <div className="pp-actions flex flex-col items-start gap-2.5 pb-1 pt-1">
  <button type="button" onClick={copyProfileUrl} className="pp-copy rounded-lg border border-white/10 bg-white/[0.06] px-4 py-2 text-[13px] font-bold text-white transition-colors hover:bg-white/[0.12]">⧉&nbsp; Copy profile URL</button>
  </div>
  {/* MANA_SERVER_V2: Mana rank ladder (approved preview) */}

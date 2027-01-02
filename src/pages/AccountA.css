@@ -502,3 +502,42 @@ main:has(>section:is(.tz-profile,.tz-continue,.tz-bookmark))>[data-profile-ui] a
   .tz-cust-selected{display:none}
   .tz-cust-cancel,.tz-cust-save{flex:1}
 }
+
+/* Profile banner picker (Banner tab in customization modal) */
+.tz-banner-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 2px}
+.tz-banner-sources{display:flex;gap:3px;padding:4px;border-radius:999px;border:1px solid rgba(255,255,255,.09);background:rgba(255,255,255,.04);overflow-x:auto;scrollbar-width:none}
+.tz-banner-sources::-webkit-scrollbar{display:none}
+.tz-banner-sources button{flex:none;height:30px;padding:0 13px;border-radius:999px;border:0;background:transparent;color:#a1a1aa;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s}
+.tz-banner-sources button:hover{color:#fff}
+.tz-banner-sources button.on{background:#fff;color:#000;font-weight:600}
+.tz-banner-auto{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 15px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#e4e4e7;font-size:12.5px;font-weight:550;transition:border-color .2s,background .2s}
+.tz-banner-auto:hover{border-color:rgba(255,46,99,.5)}
+.tz-banner-auto.on{border-color:rgba(255,46,99,.65);background:rgba(255,46,99,.12);color:#ff9db8}
+.tz-banner-search{position:relative;display:flex;align-items:center;flex:1 1 240px;max-width:420px}
+.tz-banner-search svg{position:absolute;left:13px;color:#71717a;pointer-events:none}
+.tz-banner-search input{width:100%;height:38px;padding:0 76px 0 36px;border-radius:999px;border:1px solid #333338;background:rgba(255,255,255,.045);color:#fff;font-size:12.5px;outline:none}
+.tz-banner-search input::placeholder{color:#71717a}
+.tz-banner-search input:focus{border-color:rgba(255,46,99,.6);box-shadow:0 0 0 3px rgba(255,46,99,.16)}
+.tz-banner-search button{position:absolute;right:4px;height:30px;padding:0 14px;border-radius:999px;border:0;background:#fff;color:#000;font-size:12px;font-weight:600;cursor:pointer}
+.tz-banner-custom{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%}
+.tz-banner-upload{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 16px;border-radius:999px;cursor:pointer;border:1px dashed rgba(255,255,255,.25);background:rgba(255,255,255,.04);color:#e4e4e7;font-size:12.5px;font-weight:550}
+.tz-banner-upload:hover{border-color:rgba(255,46,99,.55);color:#fff}
+.tz-banner-error{flex:1 1 100%;font-size:12px;color:#ff9db8}
+.tz-banner-hint{flex:1 1 100%;font-size:12px;color:#8b8b93}
+.tz-banner-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.tz-banner-card{position:relative;padding:0;border:0;background:#151517;border-radius:14px;overflow:hidden;cursor:pointer;text-align:left}
+.tz-banner-card img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover;border:2px solid rgba(255,255,255,.10);border-radius:14px;transition:border-color .2s,transform .2s}
+.tz-banner-card:hover img{border-color:rgba(255,255,255,.35)}
+.tz-banner-card.on img{border-color:#ff2e63;box-shadow:0 0 0 3px rgba(255,46,99,.25)}
+.tz-banner-card span:last-child{display:block;padding:7px 10px 9px;font-size:11.5px;font-weight:550;color:#d4d4d8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tz-banner-card.on span:last-child{color:#fff}
+.tz-banner-more{display:block;margin:16px auto 4px;height:38px;padding:0 22px;border-radius:999px;cursor:pointer;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#fff;font-size:12.5px;font-weight:550}
+.tz-banner-more:disabled{opacity:.5;cursor:default}
+.tz-banner-preview{border-radius:16px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+.tz-banner-preview img{display:block;width:100%;aspect-ratio:21/9;object-fit:cover}
+.tz-banner-preview span{display:block;padding:9px 12px;font-size:12px;font-weight:550;color:#d4d4d8;background:#151517}
+@media(max-width:640px){
+  .tz-banner-tools{padding-inline:14px}
+  .tz-banner-grid{grid-template-columns:1fr}
+  .tz-banner-search{max-width:none}
+}
