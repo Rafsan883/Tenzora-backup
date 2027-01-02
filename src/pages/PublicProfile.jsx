@@ -232,18 +232,18 @@ export default function PublicProfile() {
  {(() => {
    // Chosen banner wins; automatic = first saved title's wide banner.
    const chosen = profile.profileBanner?.image;
-   const auto = watchlist[0]?.anime?.bannerImage;
+   const auto = watchlist.find((w) => w?.anime?.bannerImage)?.anime?.bannerImage;
    const cover = watchlist[0]?.anime?.coverImage?.large || watchlist[0]?.coverImage;
    if (chosen || auto) return (
      <>
        <img src={chosen || auto} alt="" className="pp-banner-img w-full h-full object-cover" />
-       <div className="pp-banner-shade absolute inset-0 bg-gradient-to-t from-[#0a0a0a]/70 via-transparent to-transparent" />
+       <div className="pp-banner-shade absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#050505]/70 to-transparent" />
      </>
    );
    if (cover) return (
      <>
-       <img src={cover} alt="" className="pp-banner-img w-full h-full object-cover opacity-20 blur-sm scale-110" />
-       <div className="pp-banner-shade absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-[#0a0a0a]/80 to-[#0a0a0a]/30" />
+       <img src={cover} alt="" className="pp-banner-img w-full h-full object-cover object-[center_30%]" />
+       <div className="pp-banner-shade absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-[#050505]/70 to-transparent" />
      </>
    );
    return <div className="pp-banner-fallback absolute inset-0 bg-[radial-gradient(ellipse_at_50%_120%,rgba(90,110,180,0.25),transparent_60%),linear-gradient(180deg,#14161f,#0d0f16)]" />;
