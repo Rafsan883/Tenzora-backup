@@ -1514,8 +1514,13 @@ export const requestMagicLink = async (req, res) => {
         html: `<div style="font-family:sans-serif;max-width:520px;margin:auto;background:#0d0d0d;color:#fff;border-radius:16px;padding:32px"><h1 style="font-size:22px">Sign in to TenZora</h1><p style="color:#aaa">Click the button within 15 minutes to sign in. The link works once.</p><p style="text-align:center;margin:28px 0"><a href="${link}" style="background:#E50914;color:#fff;padding:13px 30px;border-radius:10px;text-decoration:none;font-weight:700">Sign in</a></p><p style="color:#666;font-size:12px">If you did not request this, ignore this email. Never share this link.</p></div>`,
       });
     } catch (mailError) {
+      // Do not claim a link is on its way when delivery failed (the
+      // 2027-01-02 sender outage hid behind this generic success).
+      // This reveals nothing about whether the email has an account:
+      // a link is attempted for every address.
       console.error('MAGIC LINK EMAIL ERROR:', mailError.message);
       await LoginToken.deleteMany({ kind: 'magic', email });
+      return res.status(503).json({ success: false, code: 'EMAIL_SEND_FAILED', message: 'We could not send the sign-in link right now. Please try again in a few minutes, or sign in with Google or your password.' });
     }
     return res.json(generic);
   } catch (error) {
