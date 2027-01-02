@@ -25,6 +25,9 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  // Off by default: public profile hides watchlist + recent episodes
+  // until the user turns 'Share what I watch' on.
+  shareWatching: { type: Boolean, default: false },
   role: {
     type: String,
     enum: ['user', 'moderator', 'admin'],

@@ -21,6 +21,7 @@ export default function PublicProfile() {
  const [errorType, setErrorType] = useState(null);
  const [retryCount, setRetryCount] = useState(0);
  const [totalEpisodes, setTotalEpisodes] = useState(0);
+ const [shareWatching, setShareWatching] = useState(false);
 
  const [activeTab, setActiveTab] = useState("overview");
  const [listPage, setListPage] = useState(1);
@@ -116,6 +117,7 @@ export default function PublicProfile() {
  setRecentComments(comments);
  setActivityFeed(combined);
  setTotalEpisodes(res.data.stats?.totalEpisodesWatched || 0);
+ setShareWatching(res.data.shareWatching === true);
  } else {
  setErrorType("not_found");
  setError(res.data.message || "User not found");
@@ -344,7 +346,12 @@ export default function PublicProfile() {
  )}
  
  {/* OVERVIEW TAB */}
- {activeTab === "overview" && (
+ {activeTab === "overview" && !shareWatching && (
+ <div className="pp-panel rounded-2xl border border-white/[0.08] bg-[#0b0c0e] p-8 text-center">
+ <p className="text-sm text-white/50">This user keeps what they watch private.</p>
+ </div>
+ )}
+ {activeTab === "overview" && shareWatching && (
  <div className="pp-overview space-y-4 sm:space-y-6">
  <div className="pp-panel rounded-2xl border border-white/[0.08] bg-[#0b0c0e] p-5 sm:p-6">
  <h3 className="pp-panel-title text-lg font-bold text-white sm:text-xl">Watching Statistics</h3>
