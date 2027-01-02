@@ -475,12 +475,18 @@ export default function LoginModal({ isOpen, onClose }) {
               <div className="flex-grow border-t border-white/10"></div>
             </div>
 
-            <div className="flex justify-center w-full">
+            {/* Official Google button (login flow unchanged), forced to
+                English and framed like the AniList/Discord/MAL buttons
+                below so all four match. */}
+            <div className="w-full overflow-hidden rounded-lg border border-white/10 bg-white/5 backdrop-blur-md [&>div]:!w-full [&_iframe]:!w-full">
               <GoogleLogin
                 onSuccess={handleGoogleSuccess}
                 onError={() => setError("Google Login was unsuccessful")}
                 theme="filled_black"
                 shape="rectangular"
+                size="large"
+                logo_alignment="center"
+                locale="en"
                 width="100%"
                 text={isLogin ? "signin_with" : "signup_with"}
               />
