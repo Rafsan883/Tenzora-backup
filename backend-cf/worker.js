@@ -150,10 +150,11 @@ export class BackendCore extends DurableObject {
 // old version id minutes later, verification/magic emails still failing),
 // and the */5 cron keeps it warm so it may never evict. A fresh instance
 // name guarantees new code; DO storage only held the idle alarm, all data
-// is in MongoDB/D1/KV. Bumped to v5 2027-01-02 for the avatar-upload validation deploy so the
-// warm v4 instance cannot serve pre-validation code.
+// is in MongoDB/D1/KV. Bumped to v5 2027-01-02 for the avatar-upload validation deploy, then
+// to v6 2027-01-02 when ANILIST_OAUTH_ENABLED flipped to true: the warm
+// v5 instance kept serving the old env (anilist_not_configured).
 const backend = (env) =>
-  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v5'), {
+  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v6'), {
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
