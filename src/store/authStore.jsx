@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { AuthContext } from "../context/AuthContext";
-import { getMe, verifyMagicLink, completeAnilistConnect, completeAnilistLogin } from "../services/authService";
+import { getMe, verifyMagicLink } from "../services/authService";
 import { getWatchlist } from "../services/watchlistService";
 import { getProgress } from "../services/progressService";
 import { getSettings } from "../services/settingsService";
@@ -220,36 +220,6 @@ export const AuthProvider = ({ children }) => {
       // localStorage and clean the fragment before anything else reads it.
       try {
         const hash = window.location.hash || "";
-        const anilistAccessMatch = hash.match(/#anilist_access_token=([^&]+)/);
-        if (anilistAccessMatch) {
-          const accessToken = decodeURIComponent(anilistAccessMatch[1]);
-          const stateMatch = hash.match(/&anilist_state=([^&]+)/);
-          const returnedState = stateMatch ? decodeURIComponent(stateMatch[1]) : '';
-          const connectState = localStorage.getItem('tz_anilist_connect_state') || '';
-          const loginState = localStorage.getItem('tz_anilist_login_state') || '';
-          window.history.replaceState(null, "", window.location.pathname + window.location.search);
-          try {
-            if (connectState && localStorage.getItem("token")) {
-              await completeAnilistConnect(accessToken, returnedState || connectState);
-              localStorage.removeItem('tz_anilist_connect_state');
-              window.location.assign('/settings?success=anilist_connected');
-              return;
-            }
-            if (loginState) {
-              const res = await completeAnilistLogin(accessToken, returnedState || loginState);
-              localStorage.removeItem('tz_anilist_login_state');
-              if (res?.token) {
-                localStorage.setItem("token", res.token);
-                localStorage.removeItem("cached_user");
-              }
-            }
-          } catch {
-            localStorage.removeItem('tz_anilist_connect_state');
-            localStorage.removeItem('tz_anilist_login_state');
-            setAuthToast("AniList connection could not be completed. Please try again.");
-            setTimeout(() => setAuthToast(null), 5000);
-          }
-        }
         const sessionMatch = hash.match(/#(?:auth|anilist|discord|mal|magic)_token=([^&]+)/);
         const magicMatch = hash.match(/#magic_link=([a-f0-9]{64})/);
         if (sessionMatch || magicMatch) {

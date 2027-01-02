@@ -1,5 +1,6 @@
 import Progress from '../models/Progress.js';
 import axios from 'axios';
+import { relayAnilistGraphql } from '../utils/anilistRelay.js';
 import User from '../models/User.js';
 import { awardWatchMana } from '../services/manaService.js'; // MANA_SERVER_V2
 
@@ -31,16 +32,7 @@ const syncToAnilist = async (user, animeId, anilistId, episode) => {
       progress: Math.max(0, parseInt(episode) - 1)
     };
 
-    await axios.post('https://graphql.anilist.co', {
-      query,
-      variables
-    }, {
-      headers: {
-        Authorization: `Bearer ${user.anilist.accessToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      }
-    });
+    await relayAnilistGraphql({}, { accessToken: user.anilist.accessToken, query, variables });
     console.log(`[AniList] Progress synced for ${user.username}: Media ${mediaId}, Ep ${episode}`);
   } catch (error) {
     console.error("[AniList] Sync Error:", error.response?.data || error.message);

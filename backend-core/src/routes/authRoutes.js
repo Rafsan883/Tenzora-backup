@@ -1,6 +1,7 @@
 import express from 'express';
 const router = express.Router();
 import { register, login, googleLogin, getMe, updateMe, forgotPassword, resetPassword, connectAnilist, anilistCallback, disconnectAnilist, syncAnilistLibrary, confirmEmailChange } from '../controllers/authController.js';
+import { relayAnilistExchange, relayAnilistGraphql } from '../controllers/anilistRelayController.js';
 import { protect } from '../middleware/authMiddleware.js';
 import rateLimit from 'express-rate-limit';
 import { verifyTurnstile } from '../middleware/turnstileMiddleware.js';
@@ -22,5 +23,8 @@ router.post('/anilist', protect, connectAnilist);
 router.get('/anilist/callback', anilistCallback);
 router.post('/anilist/disconnect', protect, disconnectAnilist);
 router.post('/anilist/sync', protect, syncAnilistLibrary);
+// HMAC-signed relay for the Cloudflare backend (AniList blocks its IP)
+router.post('/anilist/relay-exchange', authLimiter, relayAnilistExchange);
+router.post('/anilist/relay-graphql', relayAnilistGraphql);
 
 export default router;

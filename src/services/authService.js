@@ -45,9 +45,6 @@ export const resetPassword = async (token, password) => {
 // when the provider is not configured yet.
 export const loginWithProvider = async (provider, turnstileToken) => {
   const { data } = await authApi.post(`/auth/${provider}/login`, { turnstileToken });
-  // AniList implicit flow returns via URL fragment; keep the state so
-  // authStore can finish the sign-in when the token lands back here.
-  if (provider === 'anilist' && data.state) localStorage.setItem('tz_anilist_login_state', data.state);
   return data.url;
 };
 
@@ -67,39 +64,7 @@ export const verifyMagicLink = async (token) => {
 
 export const getAnilistAuthUrl = async () => {
   const { data } = await authApi.post('/auth/anilist');
-  if (data.state) localStorage.setItem('tz_anilist_connect_state', data.state);
   return data.url;
-};
-
-// AniList blocks the backend Worker's IP, so the browser (user IP)
-// fetches the Viewer profile and library directly with the implicit
-// token, then hands the result to the backend to save.
-export const fetchAnilistViewer = async (accessToken) => {
-  const res = await fetch('https://graphql.anilist.co', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
-    body: JSON.stringify({ query: '{ Viewer { id name avatar { large } } }' }),
-  });
-  const data = await res.json().catch(() => null);
-  const viewer = data?.data?.Viewer;
-  if (!viewer?.id) throw new Error('AniList profile could not be loaded.');
-  return viewer;
-};
-
-export const completeAnilistConnect = async (accessToken, state) => {
-  const viewer = await fetchAnilistViewer(accessToken);
-  const { data } = await authApi.post('/auth/anilist/complete', { accessToken, state, viewer });
-  localStorage.setItem('tz_anilist_access_token', accessToken);
-  localStorage.setItem('tz_anilist_id', String(viewer.id));
-  return data;
-};
-
-export const completeAnilistLogin = async (accessToken, state) => {
-  const viewer = await fetchAnilistViewer(accessToken);
-  const { data } = await authApi.post('/auth/anilist/complete-login', { accessToken, state, viewer });
-  localStorage.setItem('tz_anilist_access_token', accessToken);
-  localStorage.setItem('tz_anilist_id', String(viewer.id));
-  return data;
 };
 
 // Connected accounts (Settings)
@@ -120,29 +85,10 @@ export const connectGoogle = async (token) => {
 
 export const disconnectAnilist = async () => {
   const { data } = await authApi.post("/auth/anilist/disconnect");
-  localStorage.removeItem('tz_anilist_access_token');
-  localStorage.removeItem('tz_anilist_id');
   return data;
 };
 
 export const syncAnilist = async () => {
-  const accessToken = localStorage.getItem('tz_anilist_access_token');
-  const anilistId = Number(localStorage.getItem('tz_anilist_id'));
-  if (accessToken && anilistId) {
-    const res = await fetch('https://graphql.anilist.co', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({
-        query: `query ($userId: Int) { MediaListCollection(userId: $userId, type: ANIME) { lists { status entries { status progress score(format: POINT_10) media { id title { english romaji native } coverImage { extraLarge large } } } } } }`,
-        variables: { userId: anilistId },
-      }),
-    });
-    const payload = await res.json().catch(() => null);
-    const lists = payload?.data?.MediaListCollection?.lists;
-    if (!Array.isArray(lists)) throw new Error('AniList library could not be loaded. Please reconnect AniList in Settings.');
-    const { data } = await authApi.post('/auth/anilist/sync-import', { lists });
-    return data;
-  }
   const { data } = await authApi.post("/auth/anilist/sync");
   return data;
 };

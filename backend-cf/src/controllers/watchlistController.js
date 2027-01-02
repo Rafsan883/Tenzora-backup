@@ -1,5 +1,6 @@
 import User from '../models/User.js';
 import axios from 'axios';
+import { relayAnilistGraphql } from '../utils/anilistRelay.js';
 import { resolveAnimeIds } from '../utils/animeIds.js';
 
 // Helper to sync watchlist to AniList
@@ -32,16 +33,7 @@ const syncWatchlistToAnilist = async (user, animeId, status, progress, score) =>
       }
     `;
 
-    await axios.post('https://graphql.anilist.co', {
-      query,
-      variables
-    }, {
-      headers: {
-        Authorization: `Bearer ${user.anilist.accessToken}`,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      }
-    });
+    await relayAnilistGraphql({}, { accessToken: user.anilist.accessToken, query, variables });
     console.log(`[AniList] Watchlist synced for ${user.username}: Media ${mediaId}`);
   } catch (error) {
     console.error("[AniList] Watchlist Sync Error:", error.response?.data || error.message);

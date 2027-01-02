@@ -154,7 +154,7 @@ export class BackendCore extends DurableObject {
 // to v6 2027-01-02 when ANILIST_OAUTH_ENABLED flipped to true: the warm
 // v5 instance kept serving the old env (anilist_not_configured).
 const backend = (env) =>
-  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v7'), {
+  env.BACKEND.get(env.BACKEND.idFromName('backend-core-v8'), {
     locationHint: env.LOCATION_HINT || 'apac',
   });
 
