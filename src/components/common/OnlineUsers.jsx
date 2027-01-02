@@ -136,13 +136,16 @@ const OnlineUsers = () => {
 
   return (
     <>
-      <div 
+      <button
+        type="button"
         onClick={() => setIsModalOpen(true)}
-        className="flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all cursor-pointer"
+        aria-label={isConnected ? `${onlineStats.total} users online. View online users` : 'Online users'}
+        title={isConnected ? `${onlineStats.total} online (${onlineStats.registered} registered, ${onlineStats.guests} guests) — view online users` : 'View online users'}
+        className="relative z-10 mb-[env(safe-area-inset-bottom)] flex shrink-0 items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:border-white/20 transition-all cursor-pointer"
       >
-        <div className={`w-2.5 h-2.5 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-500 animate-pulse'}`} />
-        <Users size={14} className="text-white/70" />
-        <span className="text-xs font-medium text-white/90">
+        <span className={`w-2 h-2 rounded-full ${isConnected ? 'bg-green-500 animate-pulse' : 'bg-gray-500 animate-pulse'}`} />
+        <Users size={13} className="text-white/70" />
+        <span className="text-[11px] font-medium text-white/90">
           {isConnected ? `${onlineStats.total} Online` : connectTimedOut ? 'Online unavailable' : 'Connecting...'}
         </span>
         {isConnected && (
@@ -151,23 +154,24 @@ const OnlineUsers = () => {
               <User size={9} className="text-discord-400" />
               <span className="text-white/70">{onlineStats.registered}</span>
             </div>
-            <span className="text-white/30">|</span>
+            <span className="text-white/45">|</span>
             <div className="flex items-center gap-1">
               <User size={9} className="text-white/50" />
-              <span className="text-white/50">{onlineStats.guests}</span>
+              <span className="text-white/60">{onlineStats.guests}</span>
             </div>
           </div>
         )}
-      </div>
+      </button>
 
       {/* Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="bg-[#111] border border-white/10 rounded-2xl p-4 max-w-2xl w-full max-h-[80vh] overflow-y-auto relative overscroll-behavior-contain">
             {/* Close button */}
-            <button 
-              onClick={() => setIsModalOpen(false)} 
-              className="absolute top-3 right-3 text-white/50 hover:text-white transition"
+            <button
+              aria-label="Close online users"
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-3 right-3 text-white/60 hover:text-white transition"
             >
               <X size={18} />
             </button>
@@ -242,7 +246,7 @@ const OnlineUsers = () => {
                               </div>
                             )}
                           </div>
-                          <p className="text-[10px] text-white/40 truncate">
+                          <p className="text-[10px] text-white/55 truncate">
                             @{(onlineUser.displayName && onlineUser.displayName !== onlineUser.username) 
                               ? onlineUser.profileId 
                               : onlineUser.username}
@@ -251,7 +255,7 @@ const OnlineUsers = () => {
 
                         <div className="flex items-center gap-1">
                           <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
-                          <span className="text-[10px] text-white/40 hidden sm:inline">Online</span>
+                          <span className="text-[10px] text-white/55 hidden sm:inline">Online</span>
                         </div>
                       </Link>
                     ))}
@@ -259,7 +263,7 @@ const OnlineUsers = () => {
                 </div>
               ) : (
                 <div className="mt-4 text-center py-8">
-                  <p className="text-white/40 text-xs">No registered users online right now</p>
+                  <p className="text-white/55 text-xs">No registered users online right now</p>
                 </div>
               ))}
             </div>

@@ -55,7 +55,7 @@ function ProfileSettings({ customizationKey }) {
     password: "",
     confirmPassword: ""
   });
-  const [showPasswordFields, setShowPasswordFields] = useState(true);
+  const [showPasswordFields, setShowPasswordFields] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
   const [copiedUid, setCopiedUid] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -304,7 +304,7 @@ function ProfileSettings({ customizationKey }) {
               : null;
             return (
               <div className="overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#111318] shadow-[0_20px_60px_rgba(0,0,0,.16)]">
-                <div className="relative h-36 overflow-hidden bg-[#11131a] sm:h-44 md:h-52">
+                <div className={`relative overflow-hidden bg-[#11131a] ${banner?.image ? "h-36 sm:h-44 md:h-52" : "h-20 sm:h-24 md:h-28"}`}>
                   {banner?.image ? (
                     <img src={banner.image} alt="" className="h-full w-full object-cover" />
                   ) : (
@@ -313,7 +313,8 @@ function ProfileSettings({ customizationKey }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#111318] via-transparent to-transparent" />
                 </div>
                 <div className="relative px-5 pb-5 sm:px-6">
-                  <div className="-mt-12 h-24 w-24 overflow-visible rounded-full border-4 border-[#111318] bg-neutral-800 shadow-2xl ring-2 ring-white/10 sm:-mt-14 sm:h-28 sm:w-28">
+                  {/* Padding insets the avatar so its 120%-sized frame stays inside the ring instead of spilling/clipping. */}
+                  <div className="-mt-14 h-[120px] w-[120px] overflow-visible rounded-full border-4 border-[#111318] bg-neutral-800 p-3 shadow-2xl ring-2 ring-white/10 sm:-mt-16 sm:h-[132px] sm:w-[132px]">
                     <DecoratedAvatar avatar={avatar} userFrame={frame} userTitle={title}
                       sizeClassName="h-full w-full" fallbackText={user?.username}
                       alt={user?.username} showTitle={false} className="rounded-full" />
@@ -329,7 +330,7 @@ function ProfileSettings({ customizationKey }) {
                       <span className="rounded-full border border-rose-400/30 bg-rose-500/15 px-2.5 py-0.5 text-[11px] font-bold text-rose-300">ADMIN</span>
                     )}
                   </div>
-                  <p className="mt-1 text-[13px] text-white/45">
+                  <p className="mt-1 text-[13px] text-white/60">
                     @{user?.username}{since ? ` · here since ${since}` : ''}
                   </p>
                   <div className="mt-4 flex flex-wrap items-center gap-2.5">
@@ -520,13 +521,13 @@ function ProfileSettings({ customizationKey }) {
 
             {/* Foreground Content - Pure z-10 for 100% Readability */}
             <div className="relative z-10">
-              <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/40 font-sans">
+              <p className="mb-2 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.22em] text-white/55 font-sans">
                 <span className="h-1.5 w-1.5 rounded-full bg-white/60" /> ACCOUNT OVERVIEW
               </p>
               <h1 className="text-2xl font-extrabold tracking-[-0.03em] text-white md:text-[27px] font-sans">
                 PROFILE SETTINGS
               </h1>
-              <p className="mt-1 text-[13px] text-white/40 font-sans">
+              <p className="mt-1 text-[13px] text-white/55 font-sans">
                 Manage your personal information, security credentials, and account preferences.
               </p>
             </div>
@@ -543,7 +544,7 @@ function ProfileSettings({ customizationKey }) {
             >
               Customize
             </button>
-            <span className="text-white/30">×</span>
+            <span className="text-white/55">×</span>
           </div>
 
           {/* Main Card */}
@@ -558,7 +559,7 @@ function ProfileSettings({ customizationKey }) {
                       <label className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-widest text-white/50 font-sans">
                         <Globe size={13} className="text-white/60" /> PUBLIC PROFILE ID
                       </label>
-                      <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold text-white/40 font-sans">UID</span>
+                      <span className="rounded border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[9px] font-bold text-white/55 font-sans">UID</span>
                     </div>
                     <div className="relative flex items-center">
                       <input
@@ -591,7 +592,7 @@ function ProfileSettings({ customizationKey }) {
                         setFormData({ ...formData, displayName: cleanTypography(e.target.value) });
                         if (error) setError(null);
                       }}
-                      className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
+                      className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all focus:border-white/20 font-sans"
                     />
                   </div>
 
@@ -607,7 +608,7 @@ function ProfileSettings({ customizationKey }) {
                       placeholder="Write a few words about yourself"
                       value={formData.bio}
                       onChange={(e) => setFormData({ ...formData, bio: e.target.value })}
-                      className="w-full resize-none rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
+                      className="w-full resize-none rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all focus:border-white/20 font-sans"
                     />
                   </div>
 
@@ -617,7 +618,7 @@ function ProfileSettings({ customizationKey }) {
                       <User size={13} className="text-white/60" /> USERNAME
                     </label>
                     <div className="relative flex items-center">
-                      <span className="pointer-events-none absolute left-4 text-[13px] text-white/40 font-sans">@</span>
+                      <span className="pointer-events-none absolute left-4 text-[13px] text-white/55 font-sans">@</span>
                       <input
                         id="profile-username"
                         type="text"
@@ -631,13 +632,13 @@ function ProfileSettings({ customizationKey }) {
                           if (error) setError(null);
                         }}
                         aria-invalid={Boolean(usernameError)}
-                        className={`w-full rounded-md border bg-[#111111] py-2.5 pl-8 pr-4 text-[13px] text-white placeholder:text-white/30 outline-none transition-all font-sans ${usernameError ? "border-red-500" : "border-white/10 focus:border-white/20"}`}
+                        className={`w-full rounded-md border bg-[#111111] py-2.5 pl-8 pr-4 text-[13px] text-white placeholder:text-white/55 outline-none transition-all font-sans ${usernameError ? "border-red-500" : "border-white/10 focus:border-white/20"}`}
                       />
                     </div>
                     {usernameError ? (
                       <p className="text-[11px] text-red-400 font-sans">{usernameError}</p>
                     ) : (
-                      <p className="text-[11px] text-white/35 font-sans">3-32 characters: letters, numbers, _ or -. Shown as @{formData.username.trim().replace(/^@+/, "").toLowerCase() || "username"}; your login email stays the same.</p>
+                      <p className="text-[11px] text-white/55 font-sans">3-32 characters: letters, numbers, _ or -. Shown as @{formData.username.trim().replace(/^@+/, "").toLowerCase() || "username"}; your login email stays the same.</p>
                     )}
                   </div>
 
@@ -650,7 +651,7 @@ function ProfileSettings({ customizationKey }) {
                       type="email"
                       value={formData.email}
                       onChange={(e) => { setFormData({ ...formData, email: e.target.value }); if (error) setError(null); }}
-                      className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
+                      className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all focus:border-white/20 font-sans"
                     />
                   </div>
 
@@ -693,12 +694,13 @@ function ProfileSettings({ customizationKey }) {
                           placeholder="Current password"
                           value={formData.currentPassword}
                           onChange={(e) => setFormData({ ...formData, currentPassword: e.target.value })}
-                          className={`w-full rounded-md border bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all font-sans ${error && error.toLowerCase().includes("current password") ? "border-red-500 animate-shake" : "border-white/10 focus:border-white/20"}`}
+                          className={`w-full rounded-md border bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all font-sans ${error && error.toLowerCase().includes("current password") ? "border-red-500 animate-shake" : "border-white/10 focus:border-white/20"}`}
                         />
                         <button
                           type="button"
                           onClick={() => setShowPasswords(!showPasswords)}
-                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white transition-colors cursor-pointer"
+                          aria-label={showPasswords ? "Hide passwords" : "Show passwords"}
+                          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-white/55 hover:text-white transition-colors cursor-pointer"
                         >
                           {showPasswords ? <EyeOff size={15} /> : <Eye size={15} />}
                         </button>
@@ -712,7 +714,7 @@ function ProfileSettings({ customizationKey }) {
                             placeholder="New password"
                             value={formData.password}
                             onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                            className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all focus:border-white/20 font-sans"
+                            className="w-full rounded-md border border-white/10 bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all focus:border-white/20 font-sans"
                           />
                         </div>
 
@@ -722,7 +724,7 @@ function ProfileSettings({ customizationKey }) {
                             placeholder="Confirm password"
                             value={formData.confirmPassword}
                             onChange={(e) => setFormData({ ...formData, confirmPassword: e.target.value })}
-                            className={`w-full rounded-md border bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/30 outline-none transition-all font-sans ${error && error.toLowerCase().includes("match") ? "border-red-500 animate-shake" : "border-white/10 focus:border-white/20"}`}
+                            className={`w-full rounded-md border bg-[#111111] px-4 py-2.5 text-[13px] text-white placeholder:text-white/55 outline-none transition-all font-sans ${error && error.toLowerCase().includes("match") ? "border-red-500 animate-shake" : "border-white/10 focus:border-white/20"}`}
                           />
                         </div>
                       </div>
@@ -735,8 +737,8 @@ function ProfileSettings({ customizationKey }) {
                 {emailVerificationUrl && <Link to={new URL(emailVerificationUrl).pathname} className="text-sm text-discord-400 underline font-sans">Verify new email (local preview)</Link>}
 
                 <div className="flex items-center justify-between gap-4 pt-2">
-                  <p className="flex items-center gap-2 text-[11px] text-white/40 font-sans">
-                    <Shield size={14} className="text-white/40" />
+                  <p className="flex items-center gap-2 text-[11px] text-white/55 font-sans">
+                    <Shield size={14} className="text-white/55" />
                     Personal information is private and securely encrypted
                   </p>
                   <button
@@ -760,7 +762,7 @@ function ProfileSettings({ customizationKey }) {
               </div>
               <div>
                 <h3 className="text-sm font-bold text-white font-sans">Active Session</h3>
-                <p className="text-xs text-white/40 font-sans">Sign out from your current device session.</p>
+                <p className="text-xs text-white/55 font-sans">Sign out from your current device session.</p>
               </div>
             </div>
             <button

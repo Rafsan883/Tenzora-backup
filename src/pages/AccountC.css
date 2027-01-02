@@ -352,3 +352,30 @@
   .tz-settings [class*="bg-black/30"] button{padding:6px 10px!important}
   .tz-settings>div:first-child{padding:16px!important}
 }
+
+/* ===== Profile-fix round: theme cards, accent labels, switches, selects =====
+   The global pill-button rules above (radius 999 + padding/min-height) must
+   not crush theme preview cards, labelled accent swatches or toggle
+   switches; these scoped classes restore their intended shapes. */
+.tz-settings button.tz-theme-card{border-radius:14px!important;padding:0!important;
+  min-height:0!important}
+.tz-settings button.tz-theme-card[aria-pressed="true"]{border-color:#ff2e63!important}
+.tz-settings button.tz-accent-swatch{border-radius:12px!important;padding:6px 2px!important;
+  min-height:0!important;background:transparent!important;border:1px solid transparent!important;
+  box-shadow:none!important}
+.tz-settings button.tz-accent-swatch:hover{background:rgba(255,255,255,.04)!important}
+.tz-settings button.tz-accent-swatch[aria-pressed="true"]{border-color:rgba(255,255,255,.22)!important;
+  background:rgba(255,255,255,.05)!important}
+.tz-settings button.tz-toggle{width:36px!important;height:20px!important;min-height:20px!important;
+  padding:0!important;flex:none;border:1px solid rgba(255,255,255,.14)!important;
+  box-shadow:inset 0 1px 4px rgba(0,0,0,.5)!important}
+.tz-settings button.tz-toggle[class~="bg-white"]{
+  background:linear-gradient(135deg,#ff2e63,#5865f2)!important;border-color:transparent!important;
+  box-shadow:0 6px 18px rgba(255,46,99,.35)!important}
+.tz-settings button.tz-toggle[class*="bg-white/"]{background:rgba(255,255,255,.08)!important}
+.tz-settings button.tz-toggle .tz-toggle-knob{width:14px!important;height:14px!important;
+  top:3px!important;background:#fff!important;box-shadow:0 2px 6px rgba(0,0,0,.45)}
+.tz-settings button.tz-toggle[class~="bg-white"] .tz-toggle-knob{left:19px!important}
+.tz-settings button.tz-toggle[class*="bg-white/"] .tz-toggle-knob{left:3px!important;background:#a1a1aa!important}
+/* native dropdowns: pill/dark to match, incl. the opened option list */
+.tz-settings select,.tz-admin select{color-scheme:dark;background-color:rgba(255,255,255,.045)!important}

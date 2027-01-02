@@ -216,3 +216,16 @@
   .tz-stats-donut.tz-stats-donut{width:120px!important;height:120px!important}
   .tz-stats-donut-row.tz-stats-donut-row{gap:14px!important}
 }
+
+/* ---------- round 3: profile-fix-all (disabled actions, equal panels, roomier labels) ---------- */
+.tz-notif-action.tz-notif-action:disabled{opacity:.35;cursor:not-allowed}
+.tz-notif-action.tz-notif-action:disabled:hover{background:rgba(255,255,255,.03);color:rgba(255,255,255,.5)!important;border-color:rgba(255,255,255,.1)}
+.tz-stats-cols.tz-stats-cols{align-items:stretch}
+.tz-stats-cols>.tz-stats-panel{align-self:stretch;height:100%}
+.tz-stats-grid>.tz-stats-card{height:100%}
+.tz-stats-bar-label.tz-stats-bar-label{width:128px!important}
+.tz-stats-bar-value.tz-stats-bar-value{width:64px!important;white-space:nowrap}
+@media (max-width:640px){
+  .tz-stats-bar-label.tz-stats-bar-label{width:92px!important}
+  .tz-stats-bar-value.tz-stats-bar-value{width:56px!important}
+}

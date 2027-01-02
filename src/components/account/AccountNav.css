@@ -1,0 +1,51 @@
+/* Shared account navigation — ONE style for every account page.
+   Canonical look = Profile page tabs (AccountA): white pill active,
+   glass pill inactive, 12.5px, padding 7px 13px, radius 999px.
+   Imported by AccountSidebar so Profile / Continue Watching /
+   Bookmarks / Notifications / Stats / Import-Export / Themes /
+   Settings / Admin all render identical buttons (colour + size),
+   regardless of which per-page AccountA/B/C sheet a page loads. */
+[data-profile-ui] nav.tz-account-nav{display:flex;flex-wrap:wrap;gap:4px}
+[data-profile-ui] nav.tz-account-nav a{
+  display:inline-flex;align-items:center;gap:12px;white-space:nowrap;
+  border-radius:999px!important;padding:7px 13px!important;
+  font-size:12.5px!important;font-weight:500!important;line-height:1.2;
+  color:rgba(255,255,255,.55)!important;background:rgba(255,255,255,.045)!important;
+  border:1px solid rgba(255,255,255,.07);transition:background .2s,color .2s}
+[data-profile-ui] nav.tz-account-nav a svg{width:17px;height:17px;flex:none}
+[data-profile-ui] nav.tz-account-nav a:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+[data-profile-ui] nav.tz-account-nav a[aria-current="page"]{
+  background:#fff!important;color:#000!important;font-weight:600!important;
+  border-color:#fff;box-shadow:0 10px 28px rgba(255,255,255,.16)!important}
+[data-profile-ui] nav.tz-account-nav a:focus-visible{outline:2px solid #ff2e63;outline-offset:2px}
+
+/* Identity card: same compact Profile look on every account page
+   (was AccountA-only, so other pages showed a taller card). */
+[data-profile-ui]>div[class*="max-w-[1418px]"]{
+  max-width:960px!important;padding:18px 20px!important;margin-top:10px!important;border-radius:18px!important}
+[data-profile-ui]>div[class*="max-w-[1418px]"]>div:first-child{
+  flex-direction:row!important;align-items:center!important;gap:14px!important;text-align:left!important}
+[data-profile-ui] [class*="h-[104px]"]{height:64px!important;width:64px!important}
+[data-profile-ui]>div[class*="max-w-[1418px]"]>div:first-child>div:last-child{
+  margin-top:0!important;text-align:left!important}
+[data-profile-ui]>div[class*="max-w-[1418px]"]>div:last-child{
+  margin-top:14px!important;padding-top:14px!important}
+[data-profile-ui] [class*="space-y-3"]{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px!important}
+[data-profile-ui] [class*="space-y-3"]>div{
+  margin-top:0!important;flex-direction:column!important;align-items:flex-start!important;gap:3px!important;
+  padding:10px 12px!important;border:1px solid rgba(255,255,255,.07);border-radius:12px;
+  background:rgba(255,255,255,.03);font-size:11.5px!important}
+[data-profile-ui] [class*="space-y-3"] strong{font-size:13.5px!important;font-weight:600!important}
+[data-profile-ui] a[class*="rounded-xl"]{
+  border-radius:999px!important;font-weight:550!important;background:rgba(255,255,255,.045)!important;
+  padding:8px 14px!important;font-size:12px!important;margin-top:12px!important}
+[data-profile-ui] a[class*="rounded-xl"]:hover{background:#fff!important;color:#000!important}
+[data-profile-ui] nav.tz-account-nav a[class*="rounded-xl"]{
+  padding:7px 13px!important;font-size:12.5px!important;margin-top:0!important}
+[data-profile-ui] nav.tz-account-nav a[aria-current="page"]{background:#fff!important;color:#000!important}
+@media(max-width:640px){
+  [data-profile-ui] [class*="space-y-3"]{grid-template-columns:1fr!important}
+  [data-profile-ui] [class*="space-y-3"]>div{flex-direction:row!important;align-items:center!important}
+  [data-profile-ui] nav.tz-account-nav a{padding:7px 11px!important}
+}

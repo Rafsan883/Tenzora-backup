@@ -104,7 +104,7 @@ export default function ContinueWatching() {
         <div className="mb-6 flex flex-col justify-between gap-5 rounded-[20px] border border-white/[0.08] bg-[#151517] px-7 py-7 shadow-[0_20px_60px_rgba(0,0,0,.16)] sm:flex-row sm:items-center">
           <div>
             <h2 className="text-[25px] font-extrabold tracking-[-0.04em] text-white">CONTINUE WATCHING</h2>
-            <p className="mt-1 text-[13px] text-white/45">Resume your latest episodes and watch sessions across all devices.</p>
+            <p className="mt-1 text-[13px] text-white/60">Resume your latest episodes and watch sessions across all devices.</p>
           </div>
           
           {user && user?.anilist?.username && (
@@ -113,7 +113,7 @@ export default function ContinueWatching() {
               disabled={isSyncing || syncCooldown > 0}
               className={`flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-[10px] font-black uppercase tracking-wider transition-all md:py-2 sm:w-auto ${
                 (isSyncing || syncCooldown > 0)
-                ? 'bg-white/5 border-white/10 text-white/30 cursor-not-allowed' 
+                ? 'bg-white/5 border-white/10 text-white/55 cursor-not-allowed' 
                 : 'bg-[#8b9bff]/10 border-[#8b9bff]/20 text-[#8b9bff] hover:bg-[#8b9bff] hover:text-white hover:border-[#8b9bff]'
               }`}
             >
@@ -143,8 +143,9 @@ export default function ContinueWatching() {
                       e.stopPropagation();
                       handleRemove(anime.id);
                     }}
-                    className="absolute right-2 top-2 z-50 rounded-lg border border-white/10 bg-black/70 p-2.5 text-white/90 shadow-xl backdrop-blur-md transition-all duration-300 hover:bg-black hover:text-cyan-300 md:opacity-0 md:group-hover:opacity-100"
+                    className="absolute right-2 top-2 z-50 rounded-lg border border-white/10 bg-black/70 p-2.5 text-white/90 shadow-xl backdrop-blur-md transition-all duration-300 hover:bg-black hover:text-cyan-300 md:opacity-90 md:hover:opacity-100 focus-visible:opacity-100"
                     title={t('continueWatching.removeFromHistory')}
+                    aria-label={t('continueWatching.removeFromHistory')}
                   >
                     <Trash2 size={16} strokeWidth={2.5} />
                   </button>
@@ -168,10 +169,10 @@ export default function ContinueWatching() {
         ) : (
           <div className="relative mx-auto flex max-w-3xl flex-col items-center justify-center overflow-hidden rounded-[20px] border border-white/[0.08] bg-[#151517] py-24 shadow-xl">
             <div className="relative w-20 h-20 mb-6 rounded-full bg-white/5 flex items-center justify-center border border-white/10">
-              <Clock size={32} className="text-white/20" strokeWidth={1.5} />
+              <Clock size={32} className="text-white/40" strokeWidth={1.5} />
             </div>
             <h2 className="text-xl font-black text-white mb-2 uppercase tracking-tight">{t('continueWatching.noSession')}</h2>
-            <p className="text-white/30 mb-8 text-[13px] max-w-xs text-center leading-relaxed">
+            <p className="text-white/60 mb-8 text-[13px] max-w-xs text-center leading-relaxed">
               {t('continueWatching.desc')}
             </p>
             <div className="flex flex-col sm:flex-row gap-4 items-center">
