@@ -47,6 +47,8 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
   const [bannerSearch, setBannerSearch] = useState('');
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerError, setBannerError] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [avatarError, setAvatarError] = useState('');
   // UI-only filter state (search + catalog category chips).
   const [query, setQuery] = useState('');
   const [catalogCategory, setCatalogCategory] = useState('');
@@ -86,6 +88,8 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
       setBannerSearch('');
       setBannerUrl('');
       setBannerError('');
+      setAvatarUrl('');
+      setAvatarError('');
       setActiveCategory(findCategoryForAvatar(currentAvatar));
       setQuery('');
       setCatalogCategory('');
@@ -187,6 +191,47 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
     img.src = objectUrl;
   };
 
+  const applyAvatarUrl = () => {
+    const url = avatarUrl.trim();
+    if (!/^https:\/\/[^\s"'<>]+$/i.test(url) || url.length > 500) {
+      setAvatarError('Paste a direct https image link.');
+      return;
+    }
+    setAvatarError('');
+    setSelectedAvatar(url);
+  };
+
+  const applyAvatarUpload = (file) => {
+    if (!file) return;
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) {
+      setAvatarError('Choose a JPG, PNG or WebP image.');
+      return;
+    }
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+      // Center-crop to a square and compress so the account record (and
+      // comment avatar snapshots) stay small.
+      const size = 256;
+      const side = Math.min(img.width, img.height);
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+      if (dataUrl.length > 120000) {
+        setAvatarError('That image is too detailed to store. Try a smaller one.');
+        return;
+      }
+      setAvatarError('');
+      setSelectedAvatar(dataUrl);
+    };
+    img.onerror = () => { URL.revokeObjectURL(objectUrl); setAvatarError('Could not read that image.'); };
+    img.src = objectUrl;
+  };
+
   const catalogItems = activeTab === 'frames' ? decorations : titles;
   const catalogCategories = useMemo(
     () => [...new Set(catalogItems.map((item) => item.category).filter(Boolean))].sort(),
@@ -216,7 +261,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
   const bannerOptions = bannerSource === 'yours' ? ownBanners : catalogBanners;
   const resultCount = activeTab === 'avatars' ? visibleAvatars.length : activeTab === 'banner' ? bannerOptions.length : visibleCatalog.length;
   const selectedLabel = activeTab === 'avatars'
-    ? (ALL_AVATARS.find((item) => item.url === selectedAvatar)?.name || 'Current avatar')
+    ? (ALL_AVATARS.find((item) => item.url === selectedAvatar)?.name || (selectedAvatar?.startsWith('data:') ? 'Your uploaded avatar' : selectedAvatar ? 'Custom avatar' : 'Current avatar'))
     : activeTab === 'frames'
       ? (selectedDecoration ? selectedDecoration.item_name : 'No frame selected')
       : activeTab === 'banner'
@@ -318,6 +363,26 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
             <p className="tz-banner-hint">Everyone sees this banner on your profile. Pick from your saved or watched titles, the whole catalog, or your own image.</p>
           </div>
         ) : (
+        <>
+        {activeTab === 'avatars' && (
+          <div className="tz-banner-tools">
+            <div className="tz-banner-custom">
+              <label className="tz-banner-upload">
+                <Upload size={15} aria-hidden="true" /> Upload image
+                <input type="file" accept="image/jpeg,image/png,image/webp" hidden
+                  onChange={(e) => applyAvatarUpload(e.target.files?.[0])} />
+              </label>
+              <div className="tz-banner-search">
+                <Link2 size={15} aria-hidden="true" />
+                <input type="url" aria-label="Avatar image URL" placeholder="Paste https image link…"
+                  value={avatarUrl} onChange={(e) => setAvatarUrl(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') applyAvatarUrl(); }} />
+                <button type="button" onClick={applyAvatarUrl}>Use</button>
+              </div>
+            </div>
+            {avatarError && <p className="tz-banner-error" role="alert">{avatarError}</p>}
+          </div>
+        )}
         <div className="tz-cust-chiprow">
           <button type="button" aria-label="Scroll categories left" disabled={!chipScroll.left} onClick={() => scrollChips(-1)} className="tz-cust-chipnav">
             <ChevronLeft size={16} aria-hidden="true" />
@@ -364,6 +429,7 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           </button>
           <span className="tz-cust-count">{resultCount} {activeTab}</span>
         </div>
+        </>
         )}
 
         <div className="tz-cust-scroll">
@@ -414,6 +480,19 @@ export default function AvatarModal({ isOpen, onClose, onSave, currentAvatar = '
           ) : activeTab === 'avatars' ? (
             visibleAvatars.length ? (
               <div className="tz-cust-grid-avatars">
+                {selectedAvatar && !ALL_AVATARS.some((item) => item.url === selectedAvatar) && (
+                  <button
+                    type="button"
+                    aria-label="Select your uploaded avatar"
+                    aria-pressed="true"
+                    onClick={() => setSelectedAvatar(selectedAvatar)}
+                    className="tz-cust-avatar on"
+                  >
+                    <span className="tz-cust-check" aria-hidden="true"><Check size={12} strokeWidth={3.5} /></span>
+                    <img src={selectedAvatar} alt="Your uploaded avatar" decoding="async" />
+                    <span>Your avatar</span>
+                  </button>
+                )}
                 {visibleAvatars.map((item, index) => (
                   <button
                     key={`${item.category}-${item.url}`}

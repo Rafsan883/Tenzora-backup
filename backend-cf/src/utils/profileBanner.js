@@ -25,3 +25,20 @@ export function validateProfileBanner(value) {
   }
   return { ok: true, banner: { animeId, title, image } };
 }
+
+// Avatar: a built-in /avatars/... path, an https image URL, or a small
+// uploaded image the client center-cropped to a data URL. The upload cap
+// is tighter than the banner's because the avatar is copied into comment
+// snapshots.
+export function validateAvatar(value) {
+  if (typeof value !== 'string') return { ok: false, message: 'Invalid avatar.' };
+  const avatar = value.trim();
+  if (!avatar) return { ok: true, avatar: '' };
+  const isBuiltIn = avatar.length <= 300 && /^\/[^\s"'<>]+$/.test(avatar);
+  const isHttps = avatar.length <= 500 && /^https:\/\/[^\s"'<>]+$/i.test(avatar);
+  const isUpload = avatar.length <= 120000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(avatar);
+  if (!isBuiltIn && !isHttps && !isUpload) {
+    return { ok: false, message: 'Invalid avatar image.' };
+  }
+  return { ok: true, avatar };
+}
