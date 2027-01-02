@@ -134,7 +134,7 @@ export default function Navbar() {
 
           {/* COMPACT MOBILE STRIP (Hidden on sm and above) */}
           <div className="flex sm:hidden items-center gap-1.5 sm:gap-3 px-1 sm:px-2 flex-1 justify-end">
-            <Link to="/home" className="max-[400px]:hidden text-textMuted hover:text-white text-[10px] font-semibold transition-colors">Home</Link>
+            <Link to="/home" className="shrink-0 whitespace-nowrap text-textMuted hover:text-white text-[10px] font-semibold transition-colors">Home</Link>
             <button aria-label="Open AI chat" onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="flex items-center gap-1 text-textMuted hover:text-discord-400 transition-colors h-7 px-1">
               <MessageSquare className="w-3.5 h-3.5" />
               <span className="text-[10px] font-semibold max-[400px]:hidden">AI</span>
