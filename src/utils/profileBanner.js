@@ -58,11 +58,7 @@ export async function fetchOwnBannerOptions() {
   }
   if (!ordered.length) return [];
   try {
-    // AniList caps id_in pages at 50 — fetch every chunk so all saved /
-    // watched titles show (and are searchable), not just the first 50.
-    const chunks = [];
-    for (let i = 0; i < ordered.length; i += 50) chunks.push(ordered.slice(i, i + 50));
-    const found = (await Promise.all(chunks.map((ids) => anilistBanners({ ids, page: 1 })))).flat();
+    const found = await anilistBanners({ ids: ordered.slice(0, 50), page: 1 });
     const byId = new Map(found.map((o) => [o.animeId, o]));
     return ordered.map((id) => byId.get(String(id))).filter(Boolean);
   } catch {
