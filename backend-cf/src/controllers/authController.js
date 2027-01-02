@@ -682,9 +682,9 @@ export const updateMe = async (req, res) => {
       }
       user.bio = req.body.bio.trim();
     }
-    if (req.body.shareWatching !== undefined) {
-      if (typeof req.body.shareWatching !== 'boolean') return res.status(400).json({ success: false, message: 'Invalid share setting.' });
-      user.shareWatching = req.body.shareWatching;
+    if (req.body.hideWatching !== undefined) {
+      if (typeof req.body.hideWatching !== 'boolean') return res.status(400).json({ success: false, message: 'Invalid hide setting.' });
+      user.hideWatching = req.body.hideWatching;
     }
 
     if (req.body.password) {

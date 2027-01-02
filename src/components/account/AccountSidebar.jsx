@@ -91,20 +91,20 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   const manaInfo = manaRankOf(user.mana ?? user.totalMana ?? 0);
   const progress = manaInfo.progress;
   const [manaOpen, setManaOpen] = useState(false);
-  const [shareWatching, setShareWatching] = useState(user.shareWatching === true);
-  const [shareSaving, setShareSaving] = useState(false);
-  useEffect(() => { setShareWatching(user.shareWatching === true); }, [user.shareWatching]);
-  const toggleShareWatching = async () => {
-    if (shareSaving) return;
-    const next = !shareWatching;
-    setShareWatching(next);
-    setShareSaving(true);
+  const [hideWatching, setHideWatching] = useState(user.hideWatching === true);
+  const [hideSaving, setHideSaving] = useState(false);
+  useEffect(() => { setHideWatching(user.hideWatching === true); }, [user.hideWatching]);
+  const toggleHideWatching = async () => {
+    if (hideSaving) return;
+    const next = !hideWatching;
+    setHideWatching(next);
+    setHideSaving(true);
     try {
-      await updateMe({ shareWatching: next });
+      await updateMe({ hideWatching: next });
     } catch {
-      setShareWatching(!next);
+      setHideWatching(!next);
     } finally {
-      setShareSaving(false);
+      setHideSaving(false);
     }
   };
   const roleLabel = user.role && user.role !== "user"
@@ -198,17 +198,17 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
           </div>
           <Link to={`/user/${profileId}`} className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] py-3 text-[13px] font-bold text-white/70 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white">View Public Profile <ExternalLink size={14} /></Link>
           <div className="mt-2 flex items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[0.035] px-4 py-3">
-            <span className="text-[13px] font-bold text-white/70">Share what I watch</span>
+            <span className="text-[13px] font-bold text-white/70">Hide what I watch</span>
             <button
               type="button"
               role="switch"
-              aria-checked={shareWatching}
-              aria-label="Share what I watch"
-              disabled={shareSaving}
-              onClick={toggleShareWatching}
-              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${shareWatching ? "bg-[#ff2e63]" : "bg-white/15"}`}
+              aria-checked={hideWatching}
+              aria-label="Hide what I watch"
+              disabled={hideSaving}
+              onClick={toggleHideWatching}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${hideWatching ? "bg-[#ff2e63]" : "bg-white/15"}`}
             >
-              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${shareWatching ? "left-[22px]" : "left-0.5"}`} />
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${hideWatching ? "left-[22px]" : "left-0.5"}`} />
             </button>
           </div>
         </div>

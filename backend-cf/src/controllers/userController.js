@@ -51,8 +51,8 @@ export const getPublicProfile = async (req, res) => {
     });
 
     // Map watchlist to a public format (hiding any internal IDs if necessary, though they are usually safe)
-    const shareWatching = user.shareWatching === true;
-    const publicWatchlist = shareWatching ? (user.watchlist || []) : [];
+    const hideWatching = user.hideWatching === true;
+    const publicWatchlist = hideWatching ? [] : (user.watchlist || []);
 
     // Calculate accurate total episodes watched using aggregation
     const statsAgg = await Progress.aggregate([
@@ -82,11 +82,11 @@ export const getPublicProfile = async (req, res) => {
       },
       stats: {
         totalAnime: publicWatchlist.length,
-        totalEpisodesWatched: shareWatching ? trueTotalEpisodes : 0
+        totalEpisodesWatched: hideWatching ? 0 : trueTotalEpisodes
       },
-      shareWatching,
+      hideWatching,
       watchlist: publicWatchlist,
-      recentProgress: shareWatching ? progressList : [],
+      recentProgress: hideWatching ? [] : progressList,
       recentComments: publicRecentComments
     });
   } catch (error) {
