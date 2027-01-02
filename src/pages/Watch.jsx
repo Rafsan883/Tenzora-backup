@@ -26,6 +26,7 @@ import { WT_SERVER } from "../services/api";
 import { createNativeSocket } from "../services/nativeSocket";
 import { backendApi } from '../services/api';
 import { slugify } from "../utils/url";
+import { defaultPlayerLang } from "../utils/playerLanguage";
 // Extracted Watch sub-components
 import PlayerToolbar from "../components/watch/PlayerToolbar";
 import WatchTogetherSidebar from "../components/watch/WatchTogetherSidebar";
@@ -180,7 +181,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   );
   const [prefetchedStream, setPrefetchedStream] = useState(null);
   const chainAbortRef = useRef(null);
-  const userToggledLangRef = useRef(false);
+  const userToggledLangRef = useRef(null); // anime id where user manually picked sub/dub
 
 
 
@@ -277,9 +278,12 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   useEffect(() => {
     if (globalSettings) {
       setTimeout(() => {
-        if (globalSettings.videoLanguage === 'Dub' || globalSettings.videoLanguage === 'Soft Sub' || globalSettings.videoLanguage === 'Hard Sub') {
-          const nextLang = globalSettings.videoLanguage === 'Dub' ? 'dub' : 'sub';
-          if (!userToggledLangRef.current && initialSavedServer != null && resolvedContextRef.current) {
+        // Always Dub (account setting): on -> dub, off -> sub, applied on
+        // every anime open. A manual sub/dub pick wins for that anime only.
+        if (!isWatch2GetherMode && userToggledLangRef.current !== String(id)) {
+          const nextLang = defaultPlayerLang(globalSettings);
+          if (initialSavedServer != null && resolvedContextRef.current
+              && resolvedContextRef.current.id === String(id)) {
             const nextCtx = { ...resolvedContextRef.current, lang: nextLang };
             resolvedContextRef.current = nextCtx;
             setResolvedContext(nextCtx);
@@ -291,7 +295,7 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
         if (globalSettings.autoNext !== undefined) setAutoNext(globalSettings.autoNext);
       }, 0);
     }
-  }, [globalSettings, initialSavedServer]);
+  }, [globalSettings, initialSavedServer, id]);
 
 
   // --- Watch Together Socket Setup ---
@@ -442,9 +446,9 @@ export default function Watch({ isWatch2GetherMode, resolvedCatalog = null, cano
   }, [id, isInWatchTogether]);
 
   const handleSelectLang = useCallback((nextOrUpdater) => {
-    userToggledLangRef.current = true;
+    userToggledLangRef.current = String(id);
     setPlayerLang(nextOrUpdater);
-  }, []);
+  }, [id]);
 
   const handleCreateWtRoom = () => {
     if (!user) return setShowLoginModal(true);
