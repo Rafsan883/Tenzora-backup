@@ -112,16 +112,6 @@ export default function Watchlist() {
     return () => { active = false; };
   }, [user, navigate, setWatchlist]);
 
-  if (isLoading) {
-    return (
-      <AccountShell contentClassName="tz-bookmark">
-        <div className="flex min-h-[50vh] items-center justify-center">
-          <div className="w-8 h-8 border-4 border-discord-600 border-t-transparent rounded-full animate-spin"></div>
-        </div>
-      </AccountShell>
-    );
-  }
-
   const tabCounts = useMemo(() => {
     const counts = { All: watchlist.length };
     watchlist.forEach(item => { counts[item.status] = (counts[item.status] || 0) + 1; });
@@ -150,6 +140,18 @@ export default function Watchlist() {
     const nums = [...new Set([1, safePage - 1, safePage, safePage + 1, pageCount])].filter(n => n >= 1 && n <= pageCount).sort((a, b) => a - b);
     return nums.flatMap((n, i) => (i > 0 && n - nums[i - 1] > 1 ? ["…", n] : [n]));
   }, [pageCount, safePage]);
+
+  // Loading return must stay AFTER every hook above: returning earlier
+  // changes the hook count once loading finishes (React error #310).
+  if (isLoading) {
+    return (
+      <AccountShell contentClassName="tz-bookmark">
+        <div className="flex min-h-[50vh] items-center justify-center">
+          <div className="w-8 h-8 border-4 border-discord-600 border-t-transparent rounded-full animate-spin"></div>
+        </div>
+      </AccountShell>
+    );
+  }
 
   return (
     <AccountShell contentClassName="tz-bookmark">
