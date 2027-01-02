@@ -3,6 +3,7 @@ import { useAuth } from "../../hooks/useAuth";
 import DecoratedAvatar from "../user/DecoratedAvatar";
 import { useState, useRef, useEffect, useCallback } from "react"; // MANA_SERVER_V2
 import { ManaModal, manaRankOf } from "../mana/ManaSection.jsx"; // MANA_SERVER_V2
+import { updateMe } from "../../services/authService";
 import {
   User,
   Clock3,
@@ -90,6 +91,22 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
   const manaInfo = manaRankOf(user.mana ?? user.totalMana ?? 0);
   const progress = manaInfo.progress;
   const [manaOpen, setManaOpen] = useState(false);
+  const [hideWatching, setHideWatching] = useState(user.hideWatching === true);
+  const [hideSaving, setHideSaving] = useState(false);
+  useEffect(() => { setHideWatching(user.hideWatching === true); }, [user.hideWatching]);
+  const toggleHideWatching = async () => {
+    if (hideSaving) return;
+    const next = !hideWatching;
+    setHideWatching(next);
+    setHideSaving(true);
+    try {
+      await updateMe({ hideWatching: next });
+    } catch {
+      setHideWatching(!next);
+    } finally {
+      setHideSaving(false);
+    }
+  };
   const roleLabel = user.role && user.role !== "user"
     ? user.role.charAt(0).toUpperCase() + user.role.slice(1)
     : "Standard Member";
@@ -180,6 +197,20 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
             <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.08]"><div className="h-full rounded-full bg-cyan-400 shadow-[0_0_12px_rgba(34,211,238,.55)] transition-all duration-700" style={{ width: `${progress}%` }} /></div>
           </div>
           <Link to={`/user/${profileId}`} className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] py-3 text-[13px] font-bold text-white/70 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white">View Public Profile <ExternalLink size={14} /></Link>
+          <div className="mt-2 flex items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[0.035] px-4 py-3">
+            <span className="text-[13px] font-bold text-white/70">Hide what I watch</span>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={hideWatching}
+              aria-label="Hide what I watch"
+              disabled={hideSaving}
+              onClick={toggleHideWatching}
+              className={`relative h-6 w-11 shrink-0 rounded-full transition-colors cursor-pointer disabled:opacity-50 ${hideWatching ? "bg-[#ff2e63]" : "bg-white/15"}`}
+            >
+              <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${hideWatching ? "left-[22px]" : "left-0.5"}`} />
+            </button>
+          </div>
         </div>
       </div>
     </div>

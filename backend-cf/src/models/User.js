@@ -25,6 +25,9 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: '',
   },
+  // Off by default: public profile shows watchlist + recent episodes.
+  // On ('Hide what I watch'): everything hidden from public profile.
+  hideWatching: { type: Boolean, default: false },
   role: {
     type: String,
     enum: ['user', 'moderator', 'admin'],
