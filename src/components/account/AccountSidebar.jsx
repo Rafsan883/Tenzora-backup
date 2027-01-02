@@ -198,7 +198,10 @@ export default function AccountSidebar({ onAvatarEdit, customization }) {
           </div>
           <Link to={`/user/${profileId}`} className="mt-4 flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.035] py-3 text-[13px] font-bold text-white/70 transition-all hover:border-white/20 hover:bg-white/[0.08] hover:text-white">View Public Profile <ExternalLink size={14} /></Link>
           <div className="mt-2 flex items-center justify-between gap-3 rounded-full border border-white/10 bg-white/[0.035] px-4 py-3">
-            <span className="text-[13px] font-bold text-white/70">Hide what I watch</span>
+            <span className="flex flex-col">
+              <span className="text-[13px] font-bold text-white/70">Hide what I watch</span>
+              <span className="text-[11px] text-white/40">{hideWatching ? "Currently not showing what I watch" : "Currently showing what I watch"}</span>
+            </span>
             <button
               type="button"
               role="switch"
