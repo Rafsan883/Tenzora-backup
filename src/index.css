@@ -472,3 +472,26 @@ html[data-theme]:not([data-theme="dark"]) :is(
 html[data-theme]:not([data-theme="dark"]) :is(
   [class*="bg-[#ff2e63]"], [class*="bg-[#5865F2]"], [class*="bg-[#5865f2]"]
 ):not([class*="/"]) { background-color: var(--tz-accent); }
+
+/* Old-browser fallback (e.g. Galaxy J7 Prime, Samsung Internet 9 / Chrome 67):
+   Tailwind v4 + color-mix/:has() need Chrome 105-111+. Without them the page
+   lost its dark background/colours and looked totally messed up. These plain
+   fallbacks keep it dark and readable; modern browsers ignore this block. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  html, body { background-color: #050505; color: #f4f4f5; }
+  img, video { max-width: 100%; height: auto; }
+  html[data-theme]:not([data-theme="dark"]) {
+    --color-surface-hover: var(--tz-surface);
+    --color-surfaceHover: var(--tz-surface);
+    --color-discord-400: var(--tz-accent);
+    --color-discord-600: var(--tz-accent);
+    --color-discord-700: var(--tz-accent);
+  }
+  html[data-theme]:not([data-theme="dark"]) body { background-image: none; }
+  /* Tailwind v4 opacity utilities compile to color-mix(); give the common
+     ones plain rgba equivalents so surfaces/borders stay visible. */
+  [class*="bg-black/"] { background-color: rgba(0,0,0,.55); }
+  [class*="bg-white/"] { background-color: rgba(255,255,255,.08); }
+  [class*="border-white/"] { border-color: rgba(255,255,255,.14); }
+  [class*="text-white/"] { color: rgba(255,255,255,.85); }
+}

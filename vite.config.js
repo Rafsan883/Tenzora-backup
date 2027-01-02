@@ -14,6 +14,8 @@ export default defineConfig({
     tailwindcss()
   ],
   build: {
+    // Older phones (e.g. Galaxy J7 Prime, Chrome 67) cannot parse newer JS syntax
+    target: ['es2018', 'chrome67', 'safari12'],
     rollupOptions: {
       output: {
         manualChunks(id) {

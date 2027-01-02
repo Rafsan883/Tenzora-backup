@@ -128,16 +128,16 @@ export default function Navbar() {
           {/* LOGO */}
           <div className="flex-shrink-0 mr-1 sm:mr-4 pl-1 sm:pl-2">
             <Link to="/home" className="flex items-center gap-1">
-              <span className="tz-logo text-lg sm:text-xl tracking-tight uppercase">Tenzora</span>
+              <span className="tz-logo text-lg max-[400px]:text-[15px] sm:text-xl tracking-tight uppercase">Tenzora</span>
             </Link>
           </div>
 
           {/* COMPACT MOBILE STRIP (Hidden on sm and above) */}
           <div className="flex sm:hidden items-center gap-1.5 sm:gap-3 px-1 sm:px-2 flex-1 justify-end">
-            <Link to="/home" className="text-textMuted hover:text-white text-[10px] font-semibold transition-colors">Home</Link>
+            <Link to="/home" className="max-[400px]:hidden text-textMuted hover:text-white text-[10px] font-semibold transition-colors">Home</Link>
             <button onClick={() => window.dispatchEvent(new CustomEvent('open-ai-chat'))} className="flex items-center gap-1 text-textMuted hover:text-discord-400 transition-colors h-7 px-1">
               <MessageSquare className="w-3.5 h-3.5" />
-              <span className="text-[10px] font-semibold">AI</span>
+              <span className="text-[10px] font-semibold max-[400px]:hidden">AI</span>
             </button>
             <button onClick={toggleLanguage} className="flex items-center bg-black/35 backdrop-blur-md rounded-full p-0.5 border border-white/10 cursor-pointer shrink-0">
               <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full transition-colors ${language === 'EN' ? 'bg-white/10 text-white' : 'text-textMuted'}`}>EN</span>
@@ -187,7 +187,7 @@ export default function Navbar() {
 
              {/* Search Dropdown Overlay */}
              {showDropdown && (
-                <div className="absolute top-[50px] right-0 w-[300px] bg-surface border border-border rounded-xl shadow-2xl overflow-hidden z-[120]">
+                <div className="absolute top-[50px] right-0 w-[min(300px,88vw)] bg-surface border border-border rounded-xl shadow-2xl overflow-hidden z-[120]">
                   {isSearching ? (
                     <div className="p-4 text-center text-textMuted text-xs font-senpai">Searching...</div>
                   ) : searchResults.length > 0 ? (
